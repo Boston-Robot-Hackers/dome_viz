@@ -1,0 +1,9 @@
+# dome_viz bridge parameters, loaded by launch/remote.launch.py.
+# The launch arguments (host, port, sim_time, teleop) are not here: they are
+# passed on the command line. The defaults in bridge_node.py must match these.
+
+dome_viz_bridge:
+  ros__parameters:
+    # Speeds for the page's Drive panel arrows (only used with --teleop True).
+    teleop_linear_mps: 0.15     # forward and back
+    teleop_angular_radps: 0.25  # turn left and right

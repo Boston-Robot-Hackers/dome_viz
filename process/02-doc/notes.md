@@ -292,7 +292,9 @@ bl dome_viz remote.launch.py --teleop True
 ```
 
 Off by default; forced off with `--sim_time True`. Speeds are the
-`teleop_linear_mps` (0.15) and `teleop_angular_radps` (0.50) parameters.
+`teleop_linear_mps` (0.15) and `teleop_angular_radps` (0.25) parameters,
+set in `config/bridge.yaml` (loaded by `remote.launch.py`; the code defaults
+must match, and `test_bridge_node` checks they do).
 **Run one teleop at a time**: the page, the pad and Nav2 all publish
 `/cmd_vel` and nothing arbitrates.
 

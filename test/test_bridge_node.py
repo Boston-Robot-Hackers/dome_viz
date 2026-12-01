@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-11-14
-# Updated: 2026-11-30
+# Updated: 2026-12-01
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 import rclpy
+import yaml
 from dome_semantic_msgs.msg import SemanticTarget, SemanticTargetArray
 from dome_telemetry_msgs.msg import BatteryStats
 from geometry_msgs.msg import TransformStamped
@@ -84,6 +85,25 @@ def bridge_with(monkeypatch, **parameters) -> BridgeNode:
     monkeypatch.setattr(bridge_node, "WebServer", FakeServer)
     overrides = [Parameter(name, value=value) for name, value in parameters.items()]
     return BridgeNode(parameter_overrides=overrides)
+
+
+BRIDGE_YAML = Path(__file__).resolve().parent.parent / "config" / "bridge.yaml"
+
+
+def test_config_yaml_matches_the_declared_parameters(monkeypatch):
+    """A misspelt key in the yaml is ignored by ROS without a word, and a
+    default that drifts from the yaml changes the speed without the launch
+    file. Every key must be a parameter the node declares, at that default."""
+    config = yaml.safe_load(BRIDGE_YAML.read_text())
+    assert list(config) == ["dome_viz_bridge"]
+    values = config["dome_viz_bridge"]["ros__parameters"]
+    bridge = bridge_with(monkeypatch)
+    try:
+        for name, value in values.items():
+            assert bridge.has_parameter(name), name
+            assert bridge.get_parameter(name).value == value, name
+    finally:
+        bridge.destroy_node()
 
 
 @pytest.fixture
@@ -439,7 +459,7 @@ def test_a_held_arrow_is_published_at_the_configured_speed(driving_node):
 def test_turning_uses_the_default_angular_speed(driving_node):
     driving_node.server.on_drive(PAGE, Direction(0.0, -1.0))
     driving_node.push_drive()
-    assert driving_node.cmd_vel.twists == [(0.0, -0.5)]
+    assert driving_node.cmd_vel.twists == [(0.0, -0.25)]
 
 
 def test_nothing_is_published_while_no_arrow_is_held(driving_node):

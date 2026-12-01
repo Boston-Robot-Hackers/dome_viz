@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # remote.launch.py — dome_viz's bridge and web page, on the remote computer
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-11-15
-# Updated: 2026-11-30
+# Updated: 2026-12-01
 # Open Source Under MIT license
 #
 # Usage:
@@ -27,6 +27,10 @@ through `params`, which are the two mechanisms observed to work.
 **`--teleop True` lets the page drive the robot**, by publishing `/cmd_vel`.
 It is off by default because the page has no login: with it on, anyone who
 can open the page can move the robot. The bridge ignores it on sim time.
+
+**The Drive panel's speeds are in `config/bridge.yaml`**, passed as a
+parameter file. The launch arguments below go in `params` and are not in the
+yaml.
 
 `host` defaults to 0.0.0.0 so the page is reachable from the Mac as well as
 from the VM's own browser.
@@ -59,10 +63,12 @@ def remote_launch(
         Show the page's Drive panel and publish its commands on /cmd_vel.
     """
     bl = BetterLaunch()
+    config = bl.find("dome_viz", "bridge.yaml")
     bl.node(
         "dome_viz",
         "bridge_node",
         "dome_viz_bridge",
+        param_files=[config],
         params={
             "host": host,
             "port": port,

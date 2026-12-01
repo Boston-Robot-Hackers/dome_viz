@@ -26,7 +26,7 @@ When a launch stops the node, Kilted's rclpy has already shut the context down a
 
 ## `setup.py`
 
-- **`static/` and `launch/`** are installed into `share/dome_viz/` by glob. The bridge will find the page there with `get_package_share_directory`, and pass that path to the web server.
+- **`static/`, `launch/` and `config/`** are installed into `share/dome_viz/` by glob. The bridge will find the page there with `get_package_share_directory`, and pass that path to the web server.
 - **One console script**, `bridge_node`.
 
 ## `package.xml`

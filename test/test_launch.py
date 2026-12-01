@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_launch — the remote launchfile's arguments, and the URLs it prints
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-11-15
-# Updated: 2026-11-30
+# Updated: 2026-12-01
 # Open Source Under MIT license
 """Reads the launchfile as source, and tests the URL helper for real.
 
@@ -125,3 +125,19 @@ def test_page_urls_adds_the_lan_address_when_there_is_one():
 
 def test_page_urls_uses_the_port_it_is_given():
     assert all(":4242/" in url for url in page_urls(4242))
+
+
+def test_the_node_reads_config_bridge_yaml():
+    """The Drive panel's speeds live in the yaml, not in the launchfile."""
+    function = launch_function()
+    finds = [
+        node
+        for node in ast.walk(function)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "find"
+    ]
+    (find,) = finds
+    assert [ast.literal_eval(arg) for arg in find.args] == ["dome_viz", "bridge.yaml"]
+    keywords = {keyword.arg: keyword.value for keyword in node_call().keywords}
+    assert [name.id for name in keywords["param_files"].elts] == ["config"]

@@ -20,12 +20,16 @@ parameters are the launch arguments*:
 def remote_launch(sim_time: bool = False, host: str = "0.0.0.0",
                   port: int = 8080, teleop: bool = False):
     bl = BetterLaunch()
+    config = bl.find("dome_viz", "bridge.yaml")
     bl.node("dome_viz", "bridge_node", "dome_viz_bridge",
+            param_files=[config],
             params={"host": host, "port": port, "use_sim_time": sim_time,
                     "teleop": teleop})
 ```
 
 **`teleop` is off by default** because the page has no login: with it on, anyone who can open the page can move the robot (`09-teleop.md`).
+
+**Tuning goes in `config/bridge.yaml`; launch arguments go in `params`.** The yaml holds the Drive panel's speeds (`teleop_linear_mps`, `teleop_angular_radps`), the same way dome_pad loads its `pad.yaml`. ROS ignores a misspelt key without any warning, so `test_bridge_node` checks that every key in the yaml is a parameter the node declares, with the same default value.
 
 ### Why the name `remote.launch.py`
 

@@ -160,3 +160,10 @@
 - **TF03.5 and TF03.7 done, F03 closed.** The user saw the Drive panel on
   the VM, then drove the real robot from the page and reported the tab-close,
   Wi-Fi-drop and teleop-off checks all worked. The base takes `Twist`.
+
+## 2026-12-01
+
+- **Drive panel turn speed 0.50 → 0.25 rad/s**, at the user's request. The
+  teleop speed parameters moved into `config/bridge.yaml`, loaded by
+  `remote.launch.py` (chore). A test checks every yaml key is a declared
+  parameter at the same default.

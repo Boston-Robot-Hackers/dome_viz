@@ -55,7 +55,7 @@ Out-of-range numbers are *clamped* rather than refused. That is the one delibera
 
 ## The speed lives on the robot's side
 
-`on_drive` scales the clamped direction by `DriveLimits`, which come from the node's parameters (defaults 0.15 m/s and 0.50 rad/s, the pad's values):
+`on_drive` scales the clamped direction by `DriveLimits`, which come from the node's parameters, set in `config/bridge.yaml` (0.15 m/s and 0.25 rad/s; the turn was halved from the pad's 0.5 on 2026-12-01):
 
 ```python
 self.velocity = Velocity(

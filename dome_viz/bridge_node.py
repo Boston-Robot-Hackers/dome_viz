@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-11-14
-# Updated: 2026-11-30
+# Updated: 2026-12-01
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -250,7 +250,7 @@ class BridgeNode(Node):
         is_wanted = self.declare_parameter("teleop", False).value
         limits = DriveLimits(
             self.declare_parameter("teleop_linear_mps", 0.15).value,
-            self.declare_parameter("teleop_angular_radps", 0.50).value,
+            self.declare_parameter("teleop_angular_radps", 0.25).value,
         )
         if not is_wanted:
             return None
