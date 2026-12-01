@@ -32,7 +32,7 @@ bl dome_viz remote.launch.py --teleop True
 ```
 
 A **Drive** panel appears at the bottom of the sidebar. Hold an arrow to
-move; let go to stop. Speeds are low (0.15 m/s, 0.25 rad/s), set in `config/bridge.yaml`.
+move; let go to stop. Speeds are low (0.15 m/s, 0.35 rad/s), set in `config/bridge.yaml`.
 
 - **The page has no login.** With teleop on, anyone who can open the page can
   drive the robot, so it is off unless you launch it this way.

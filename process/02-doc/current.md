@@ -4,9 +4,9 @@
 
 ### Pick up here (2026-12-01)
 
-- **The Drive panel turns at 0.25 rad/s** (was 0.50). Both speeds are now set
-  in `config/bridge.yaml`, which `remote.launch.py` loads. Checked on the VM
-  by launching the bridge and reading the parameters back.
+- **The Drive panel turns at 0.35 rad/s** (was 0.50; briefly 0.25). Both
+  speeds are now set in `config/bridge.yaml`, which `remote.launch.py`
+  loads, and a test keeps the code defaults equal to the yaml.
 - **Not yet felt on the robot**: try the slower turn at the next live run.
 - **Next: the live session**, TF01.12 and F02's deferred check. The two
   teleop gaps from the 2026-11-30 review are still open (below).

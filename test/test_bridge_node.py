@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-11-14
 # Updated: 2026-12-01
 # Open Source Under MIT license
@@ -459,7 +459,7 @@ def test_a_held_arrow_is_published_at_the_configured_speed(driving_node):
 def test_turning_uses_the_default_angular_speed(driving_node):
     driving_node.server.on_drive(PAGE, Direction(0.0, -1.0))
     driving_node.push_drive()
-    assert driving_node.cmd_vel.twists == [(0.0, -0.25)]
+    assert driving_node.cmd_vel.twists == [(0.0, -0.35)]
 
 
 def test_nothing_is_published_while_no_arrow_is_held(driving_node):

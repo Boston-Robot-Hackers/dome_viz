@@ -163,7 +163,7 @@
 
 ## 2026-12-01
 
-- **Drive panel turn speed 0.50 → 0.25 rad/s**, at the user's request. The
-  teleop speed parameters moved into `config/bridge.yaml`, loaded by
+- **Drive panel turn speed 0.50 → 0.25 → 0.35 rad/s**, at the user's
+  request. The teleop speed parameters moved into `config/bridge.yaml`, loaded by
   `remote.launch.py` (chore). A test checks every yaml key is a declared
   parameter at the same default.

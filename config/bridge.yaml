@@ -6,4 +6,4 @@ dome_viz_bridge:
   ros__parameters:
     # Speeds for the page's Drive panel arrows (only used with --teleop True).
     teleop_linear_mps: 0.15     # forward and back
-    teleop_angular_radps: 0.25  # turn left and right
+    teleop_angular_radps: 0.35  # turn left and right

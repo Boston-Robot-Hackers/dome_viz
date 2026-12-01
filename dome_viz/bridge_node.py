@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-11-14
 # Updated: 2026-12-01
 # Open Source Under MIT license
@@ -250,7 +250,7 @@ class BridgeNode(Node):
         is_wanted = self.declare_parameter("teleop", False).value
         limits = DriveLimits(
             self.declare_parameter("teleop_linear_mps", 0.15).value,
-            self.declare_parameter("teleop_angular_radps", 0.25).value,
+            self.declare_parameter("teleop_angular_radps", 0.35).value,
         )
         if not is_wanted:
             return None
