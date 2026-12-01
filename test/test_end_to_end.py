@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_end_to_end — fake messages in at the ROS side, JSON out at a websocket
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-15
-# Updated: 2026-11-15
+# Updated: 2026-11-30
 # Open Source Under MIT license
 """The one test that exercises the whole chain with nothing faked in between.
 
@@ -20,17 +20,21 @@ graph, discovery or timing is involved; TF is injected into the node's buffer.
 import asyncio
 import json
 import socket
+import time
 
 import aiohttp
 import pytest
 import rclpy
 from dome_semantic.class_profiles import TargetClassProfile
 from dome_semantic_msgs.msg import SemanticTarget, SemanticTargetArray
-from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import TransformStamped, Twist
 from nav_msgs.msg import OccupancyGrid
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.parameter import Parameter
 
 from dome_viz import bridge_node
-from dome_viz.bridge_node import BridgeNode
+from dome_viz.bridge_node import CMD_VEL_TOPIC, BridgeNode
+from dome_viz.teleop import SILENCE_S
 
 HOST = "127.0.0.1"
 RECEIVE_TIMEOUT_S = 3.0
@@ -62,13 +66,11 @@ def ros():
     rclpy.shutdown()
 
 
-@pytest.fixture
-def node(monkeypatch):
+def bridge_on_a_free_port(monkeypatch, is_teleop_on: bool) -> BridgeNode:
     """The bridge with its real web server, forced onto a free port.
 
-    `BridgeNode` reads host and port from ROS parameters, which a unit test
-    cannot override without a separate context, so the config it builds is
-    rewritten on the way through instead.
+    The config `BridgeNode` builds is rewritten on the way through, so the
+    server binds to localhost on a port nothing else holds.
     """
     port = free_port()
     config = bridge_node.ServerConfig
@@ -77,10 +79,66 @@ def node(monkeypatch):
         "ServerConfig",
         lambda static_dir, host, given_port: config(static_dir, HOST, port),
     )
-    bridge = BridgeNode()
+    bridge = BridgeNode([Parameter("teleop", value=is_teleop_on)])
     bridge.view.profiles = PROFILES
     bridge.port = port
+    return bridge
+
+
+@pytest.fixture
+def node(monkeypatch):
+    bridge = bridge_on_a_free_port(monkeypatch, is_teleop_on=False)
     yield bridge
+    bridge.destroy_node()
+
+
+class Robot:
+    """Stands in for the base: spins the bridge and hears its `/cmd_vel`.
+
+    Safe to run beside the real robot only because `conftest.py` puts the
+    whole test run on a ROS domain of its own.
+    """
+
+    def __init__(self, bridge: BridgeNode):
+        self.heard: list = []
+        self.listener = rclpy.create_node("stand_in_base")
+        self.listener.create_subscription(Twist, CMD_VEL_TOPIC, self.take, 10)
+        self.executor = SingleThreadedExecutor()
+        self.executor.add_node(bridge)
+        self.executor.add_node(self.listener)
+
+    def take(self, twist: Twist) -> None:
+        self.heard.append((twist.linear.x, twist.angular.z))
+
+    async def spin_until(self, condition, timeout_s: float = 5.0, each=None) -> None:
+        """Spin both nodes until `condition()`, awaiting `each()` every turn."""
+        end_s = time.monotonic() + timeout_s
+        while not condition():
+            assert time.monotonic() < end_s, f"timed out; heard {self.heard[-5:]}"
+            if each is not None:
+                await each()
+            self.executor.spin_once(timeout_sec=0.02)
+            await asyncio.sleep(0.01)
+
+    async def spin_for(self, duration_s: float) -> None:
+        end_s = time.monotonic() + duration_s
+        while time.monotonic() < end_s:
+            self.executor.spin_once(timeout_sec=0.02)
+            await asyncio.sleep(0.01)
+
+    def close(self) -> None:
+        self.executor.shutdown()
+        self.listener.destroy_node()
+
+
+@pytest.fixture
+def driving(monkeypatch):
+    """A bridge with teleop on, and a stand-in base listening to it."""
+    bridge = bridge_on_a_free_port(monkeypatch, is_teleop_on=True)
+    robot = Robot(bridge)
+    robot.port = bridge.port
+    yield robot
+    robot.close()
     bridge.destroy_node()
 
 
@@ -166,3 +224,87 @@ def test_a_page_opened_late_still_gets_the_snapshot(node):
     second = asyncio.run(collect(node.port, {"floor_plan", "status"}))
     assert first["floor_plan"]["floor"] == second["floor_plan"]["floor"]
     assert second["status"]["ages_s"]["map"] is not None
+
+
+FORWARD = {"type": "drive", "linear": 1, "angular": 0}
+FORWARD_TWIST = (0.15, 0.0)
+STOP_TWIST = (0.0, 0.0)
+
+
+async def drive_forward(robot: Robot, session):
+    """Open a page and hold forward until the stand-in base hears it.
+
+    The command is repeated as a real page repeats it, which also covers the
+    moment before the test's publisher and subscriber have found each other.
+    """
+    page = await session.ws_connect(f"http://{HOST}:{robot.port}/ws")
+    await robot.spin_until(
+        lambda: FORWARD_TWIST in robot.heard, each=lambda: page.send_json(FORWARD)
+    )
+    return page
+
+
+def test_holding_an_arrow_drives_at_the_configured_speed(driving):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            await drive_forward(driving, session)
+
+    asyncio.run(talk())
+    assert set(driving.heard) == {FORWARD_TWIST}
+
+
+def test_letting_go_stops_the_robot(driving):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await drive_forward(driving, session)
+            await page.send_json({"type": "drive", "linear": 0, "angular": 0})
+            await driving.spin_until(lambda: STOP_TWIST in driving.heard)
+            await driving.spin_for(0.3)
+
+    asyncio.run(talk())
+    assert driving.heard[-1] == STOP_TWIST
+    assert driving.heard.count(STOP_TWIST) == 1
+
+
+def test_a_page_closed_mid_hold_stops_the_robot(driving):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await drive_forward(driving, session)
+            await page.close()
+            await driving.spin_until(lambda: STOP_TWIST in driving.heard)
+
+    asyncio.run(talk())
+    assert driving.heard[-1] == STOP_TWIST
+
+
+def test_a_page_gone_silent_mid_hold_stops_the_robot(driving):
+    """The page stays connected but stops repeating its command, as a frozen
+    browser would; the bridge must stop the robot without being told."""
+
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await drive_forward(driving, session)
+            await driving.spin_until(
+                lambda: STOP_TWIST in driving.heard, timeout_s=SILENCE_S + 1.0
+            )
+            assert not page.closed
+
+    asyncio.run(talk())
+    assert driving.heard[-1] == STOP_TWIST
+
+
+def test_without_teleop_a_drive_message_moves_nothing(node):
+    robot = Robot(node)
+
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await session.ws_connect(f"http://{HOST}:{node.port}/ws")
+            for _ in range(5):
+                await page.send_json(FORWARD)
+                await robot.spin_for(0.1)
+
+    try:
+        asyncio.run(talk())
+    finally:
+        robot.close()
+    assert robot.heard == []

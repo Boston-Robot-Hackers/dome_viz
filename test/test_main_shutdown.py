@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # test_main_shutdown — node main() functions exit cleanly when a launch is stopped
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-17
-# Updated: 2026-11-17
+# Updated: 2026-11-30
 # Open Source Under MIT license
 """Regression test: stopping a launch must not print a traceback.
 
-On SIGTERM or Ctrl-C, rclpy's signal handler shuts the context down and
-`rclpy.spin` raises `ExternalShutdownException`. Each `main()` must treat
-that as a normal stop and still destroy its node and shut rclpy down.
-`rclpy` and the node class are replaced, so no ROS graph is needed.
+`rclpy.spin` ends with `KeyboardInterrupt` on Ctrl-C or SIGTERM (`main`
+turns SIGTERM into one), or with `ExternalShutdownException` when the context
+is shut down from outside. Each `main()` must treat either as a normal stop
+and still destroy its node and shut rclpy down. `rclpy`, the signal handler
+and the node class are replaced, so no ROS graph is needed.
 """
 
 import importlib
@@ -31,6 +32,7 @@ def test_main_exits_cleanly_on_stop(monkeypatch, module_name, node_class_name, s
     node = Mock()
     monkeypatch.setattr(module, node_class_name, Mock(return_value=node))
     monkeypatch.setattr(module.rclpy, "init", Mock(), raising=False)
+    monkeypatch.setattr(module.signal, "signal", Mock())
     monkeypatch.setattr(module.rclpy, "spin", Mock(side_effect=stop), raising=False)
     try_shutdown = Mock()
     monkeypatch.setattr(module.rclpy, "try_shutdown", try_shutdown, raising=False)

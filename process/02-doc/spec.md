@@ -2,8 +2,9 @@
 
 ## What it is
 
-A **friendly, read-only view of the DOME robot's map as it is built**, for
-people watching the robot work, not for debugging. It shows:
+A **friendly view of the DOME robot's map as it is built**, for people
+watching the robot work, not for debugging. It is **read-only apart from one
+optional teleop control** (see Outputs). It shows:
 
 - the **floor plan** SLAM is building,
 - the **objects** the robot has found (`dome_semantic`'s confirmed targets),
@@ -27,7 +28,8 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 - **A web page the VM serves on the local network**, opened in the VM's
   browser or any browser on that network (e.g. on the Mac). No login; for a
   trusted network. Its HTML, CSS and JS live in their own files.
-- **Read-only**: it never publishes anything to the robot.
+- **Read-only except teleop**: the only thing it ever publishes to the robot
+  is the teleop control's velocity commands (see Outputs).
 - **Topic-driven**, so it works the same against the live robot and against
   `ros2 bag play` of a recorded run.
 
@@ -45,6 +47,23 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 
 Display names and abbrevs for objects come from `dome_semantic`'s
 `config/class_profiles.yaml`.
+
+## Outputs
+
+One, and only when the bridge is launched with teleop turned on (F03):
+
+| Topic | Type | To |
+|---|---|---|
+| `/cmd_vel` | `geometry_msgs/Twist` | the base (`dome2`) |
+
+- **Off by default.** The page has no login, so anyone on the network could
+  drive the robot; a launch argument turns teleop on.
+- **Only while the control is held.** Nothing is published at rest.
+- **Stops by itself**: a zero velocity goes out when the control is released,
+  when the page's websocket drops, or when commands stop arriving.
+- **Capped speeds**: low linear and angular limits, set by parameters.
+- **Never on replay**: with `sim_time` on there is no robot to drive, so the
+  control is not shown and nothing is published.
 
 ## Dependencies
 

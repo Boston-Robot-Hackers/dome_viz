@@ -1,6 +1,6 @@
 ---
-version: "1.1"
-generated: "2026-11-19"
+version: "1.2"
+generated: "2026-11-30"
 ---
 
 # Appendix: the launchfile, and why it is nearly empty
@@ -17,11 +17,15 @@ parameters are the launch arguments*:
 
 ```python
 @launch_this
-def remote_launch(sim_time: bool = False, host: str = "0.0.0.0", port: int = 8080):
+def remote_launch(sim_time: bool = False, host: str = "0.0.0.0",
+                  port: int = 8080, teleop: bool = False):
     bl = BetterLaunch()
     bl.node("dome_viz", "bridge_node", "dome_viz_bridge",
-            params={"host": host, "port": port, "use_sim_time": sim_time})
+            params={"host": host, "port": port, "use_sim_time": sim_time,
+                    "teleop": teleop})
 ```
+
+**`teleop` is off by default** because the page has no login: with it on, anyone who can open the page can move the robot (`09-teleop.md`).
 
 ### Why the name `remote.launch.py`
 

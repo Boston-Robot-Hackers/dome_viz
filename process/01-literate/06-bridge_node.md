@@ -1,6 +1,6 @@
 ---
-version: "1.2"
-generated: "2026-11-16"
+version: "1.3"
+generated: "2026-11-30"
 ---
 
 # bridge_node: the only place ROS and the page meet
@@ -197,6 +197,52 @@ node.reconcile_camera()
 assert node.camera_subscription is not None
 ```
 
+## Teleop: the one output, and the stop it owes
+
+With the `teleop` parameter on, the node publishes `/cmd_vel`. The rules live in `Teleop` (`09-teleop.md`); the bridge only wires them in, and the wiring repeats the camera's lesson.
+
+### Off means absent
+
+`teleop_if_on` returns the rules object or `None`, and everything else keys off that:
+
+```python
+if not is_wanted:
+    return None
+if self.get_parameter("use_sim_time").value:
+    self.get_logger().warning("teleop stays off: this is a replay")
+    return None
+return Teleop(limits)
+```
+
+With `None` there is **no publisher, no timer and no `on_drive` callback** given to the server. A default launch shows no `dome_viz` publisher on `/cmd_vel`. Sim time forces it off because a replay has no robot, and a command published then would reach any real one on the network.
+
+### The same thread discipline as the camera
+
+`on_drive` arrives on the web server's thread, so it only updates the rules under the lock. A 20 Hz timer on the executor's thread does the publishing:
+
+```python
+def push_drive(self) -> None:
+    with self.lock:
+        velocity = self.teleop.due(time.monotonic())
+    if velocity is not None:
+        self.publish_velocity(velocity)
+```
+
+The publish happens *outside* the lock, so a slow publish cannot block the server's thread. The clock is `time.monotonic()`, not `now_s()`: a stopped `/clock` must not hold off the stop-on-silence.
+
+### Why `main` takes the signals itself
+
+A node stopped mid-hold owes the robot a zero. `destroy_node` sends it, but with `rclpy`'s default signal handling that publish fails: its handler **invalidates the context first**, and a publisher on an invalid context raises.
+
+```python
+rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+signal.signal(signal.SIGTERM, stop_on_sigterm)
+```
+
+So `rclpy` installs no handlers. SIGINT raises `KeyboardInterrupt` as Python always does, SIGTERM is turned into one, and `main`'s `finally` destroys the node while the context is still valid.
+
+The first message to a new page is `{"type": "teleop", "is_on": ...}`, ahead of the snapshot, so the page knows whether to show its Drive panel.
+
 ## Conversions as free functions
 
 The ROS-message-to-plain-data translations are module-level functions, not methods: `occupancy_of`, `targets_of`, `scan_of`, `pose2d_of`, `yaw_of`, `stamp_s`. They need no node, so they take none, and they can be read and reasoned about without the class.
@@ -215,6 +261,7 @@ Using `atan2` rather than `asin` keeps all four quadrants, so a robot facing bac
 
 - **`class_profile_path` defaults to empty**, which makes targets display a raw label and a two-letter prefix (`CA7`) instead of `soda can · CN1`. `dome_semantic` does not install its `class_profiles.yaml`; the only installed copy belongs to `dome_vision_ros`. This wants settling at TF01.9, either as a launch default or a vendored copy.
 - **The 10 Hz pose timer does two jobs** — pose pushes and camera reconciliation. It works and it avoids a second timer, but the coupling is incidental; a reader could reasonably expect `reconcile_camera` to live on its own timer.
+- **The stop on shutdown misses one case.** `destroy_node` sends the zero only while a page is driving; a release in the 50 ms before shutdown, whose zero the timer has not yet published, is lost. Logged in `chores.md`.
 - **Topic names are constants, not parameters.** Fine for one robot; the moment a second namespace appears they should become declared parameters.
 - **A silent source is handled, but by `ViewState`, not here.** `/telemetry/battery` is currently disabled on the robot and simply never arrives. Nothing in the bridge notices or needs to, because `is_connected` is an `any` over source ages and the run-gap check uses the most recent message from *any* source.
 - **Under `use_sim_time` nothing can ever go stale**, because a stopped bag stops `/clock` and the node's clock freezes with it, so `TF_STALE_S` is never exceeded. That is the right behaviour for a paused replay, but it does mean the staleness guard protects live running only.

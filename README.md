@@ -1,8 +1,11 @@
 # dome_viz
 
-A friendly, read-only view of the DOME robot's map as it is built, running on a
+A friendly view of the DOME robot's map as it is built, running on a
 viewer machine on the robot's network (served to any browser there): floor plan, found objects, robot position and
 trail, and the camera.
+
+It only watches the robot, with one exception you have to ask for: launched
+with `--teleop True`, the page gains a Drive panel that moves the robot.
 
 ## Installation
 
@@ -21,6 +24,21 @@ source install/setup.bash
 ```bash
 make    # list targets
 ```
+
+### Driving the robot from the page
+
+```bash
+bl dome_viz remote.launch.py --teleop True
+```
+
+A **Drive** panel appears at the bottom of the sidebar. Hold an arrow to
+move; let go to stop. Speeds are fixed and low (0.15 m/s, 0.50 rad/s).
+
+- **The page has no login.** With teleop on, anyone who can open the page can
+  drive the robot, so it is off unless you launch it this way.
+- **Run one teleop at a time.** The pad and navigation use the same
+  `/cmd_vel`, and two sources at once fight each other.
+- It is never available on a bag replay.
 
 ## Development
 

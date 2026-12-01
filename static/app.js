@@ -8,8 +8,9 @@
 //
 // This file owns the map canvas, the view transform, the websocket and the map
 // controls. The DOM panels — objects list, camera, status line, run graphs —
-// and the object markers belong to panels.js, which reaches them through the
-// `window.domeViz` seam defined below.
+// and the object markers belong to panels.js, and the Drive panel to
+// teleop.js; both reach this file through the `window.domeViz` seam defined
+// below.
 (() => {
   const stage = document.getElementById("stage");
   const canvas = document.getElementById("map");
@@ -20,7 +21,7 @@
   const state = {
     scale: 80, cx: 0, cy: 0,       // px per metre, view centre in map metres
     follow: false, showLaser: true, selected: null, isSquared: true,
-    isSocketOpen: false, robotState: "not_connected",
+    isSocketOpen: false, robotState: "not_connected", isTeleopOn: false,
   };
   const world = {
     plan: null, robot: null, trail: [], trailMax: 2000, laser: null,
@@ -423,6 +424,7 @@
       world.status = message;
       state.robotState = message.state;
     },
+    teleop(message) { state.isTeleopOn = message.is_on; },
   };
 
   let socket = null;

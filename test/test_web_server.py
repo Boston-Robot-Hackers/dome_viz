@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_web_server — page, websocket snapshot and broadcast, camera toggle
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-14
-# Updated: 2026-11-14
+# Updated: 2026-11-30
 # Open Source Under MIT license
 
 import asyncio
@@ -14,7 +14,8 @@ import socket
 import aiohttp
 import pytest
 
-from dome_viz.web_server import ServerConfig, WebServer
+from dome_viz.teleop import Direction
+from dome_viz.web_server import Page, ServerConfig, WebServer
 from dome_viz.web_server import logger as server_logger
 
 HOST = "127.0.0.1"
@@ -68,6 +69,23 @@ def server(tmp_path):
         on_camera_change=camera_changes.append,
     )
     web_server.camera_changes = camera_changes
+    web_server.start()
+    yield web_server
+    web_server.stop()
+
+
+@pytest.fixture
+def drive_server(tmp_path):
+    """A server that was given `on_drive`, as the bridge does with teleop on."""
+    (tmp_path / "index.html").write_text("<title>dome_viz</title>")
+    drives = []
+    web_server = WebServer(
+        ServerConfig(tmp_path, HOST, free_port()),
+        on_connect=lambda: SNAPSHOT,
+        on_camera_change=lambda is_wanted: None,
+        on_drive=lambda page, direction: drives.append((page, direction)),
+    )
+    web_server.drives = drives
     web_server.start()
     yield web_server
     web_server.stop()
@@ -163,3 +181,79 @@ def test_unexpected_page_message_is_ignored(server, logged_warnings):
 
     asyncio.run(talk())
     assert server.camera_changes == []
+
+
+async def open_page(session, server: WebServer):
+    """A connected page, with the snapshot already read off it."""
+    page = await session.ws_connect(url(server, "/ws"))
+    for _ in SNAPSHOT:
+        await receive_json(page)
+    return page
+
+
+def was_warned(logged_warnings) -> bool:
+    return any("unexpected page message" in message for message in logged_warnings)
+
+
+def test_a_drive_message_reaches_the_callback(drive_server):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, drive_server)
+            await page.send_json({"type": "drive", "linear": 1, "angular": -0.5})
+            await wait_for(lambda: drive_server.drives)
+
+    asyncio.run(talk())
+    sender, direction = drive_server.drives[0]
+    assert direction == Direction(1.0, -0.5)
+    assert isinstance(sender, Page)
+
+
+def test_a_closing_page_is_reported_to_the_drive_callback(drive_server):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, drive_server)
+            await page.send_json({"type": "drive", "linear": 1, "angular": 0})
+            await wait_for(lambda: drive_server.drives)
+            await page.close()
+            await wait_for(lambda: len(drive_server.drives) == 2)
+
+    asyncio.run(talk())
+    (sender, _), (closed, direction) = drive_server.drives
+    assert direction is None
+    assert closed is sender
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '{"type": "drive", "linear": 1}',
+        '{"type": "drive", "linear": "fast", "angular": 0}',
+        '{"type": "drive", "linear": NaN, "angular": 0}',
+        '{"type": "drive", "linear": true, "angular": 0}',
+    ],
+)
+def test_a_malformed_drive_message_is_not_passed_on(
+    drive_server, logged_warnings, text
+):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, drive_server)
+            await page.send_str(text)
+            await wait_for(lambda: was_warned(logged_warnings))
+
+    asyncio.run(talk())
+    assert all(direction is None for _, direction in drive_server.drives)
+
+
+def test_without_teleop_a_drive_message_is_unexpected(server, logged_warnings):
+    """The fixture's server was given no `on_drive`: there is nothing to call,
+    so the message is dropped like any other the server does not know."""
+
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, server)
+            await page.send_json({"type": "drive", "linear": 1, "angular": 0})
+            await wait_for(lambda: was_warned(logged_warnings))
+
+    asyncio.run(talk())
+    assert server.on_drive is None

@@ -271,6 +271,31 @@ syntax-checked here.
 - `caplog` captures nothing here; see "`caplog` does not work in this
   workspace".
 
+## Working on the Pi
+
+The repo is also cloned on the robot's Pi (`dome-R1`), for editing and tests
+only; nothing is launched there.
+
+- **`python3-aiohttp` is not installed on the Pi**, so the suite fails at
+  collection. To run it without touching the Pi's system packages:
+  `pip install --target <scratch dir> aiohttp`, then add that directory to
+  `PYTHONPATH` for the pytest call.
+- No browser and no `node`: pages written here are unchecked until seen on
+  the VM.
+- Tests run on ROS domain 97 (`test/conftest.py`), so they cannot move the
+  robot.
+
+## Driving from the page (F03)
+
+```
+bl dome_viz remote.launch.py --teleop True
+```
+
+Off by default; forced off with `--sim_time True`. Speeds are the
+`teleop_linear_mps` (0.15) and `teleop_angular_radps` (0.50) parameters.
+**Run one teleop at a time**: the page, the pad and Nav2 all publish
+`/cmd_vel` and nothing arbitrates.
+
 ## The replay bags
 
 **They live in `~/.dome/bags/`**, not `~/bags/`. Over GitHub's 100 MB limit,

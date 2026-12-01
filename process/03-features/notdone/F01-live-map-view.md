@@ -74,6 +74,7 @@ topics, not a debugging tool.**
   publishes the image when someone is subscribed, so a closed panel costs the
   Pi nothing.
 - **Read-only.** The page never publishes anything to the robot.
+  *Amended 2026-11-30: F03 adds one exception, an optional teleop control.*
 - **The objects list mirrors `dome_semantic`'s confirmed map** (user,
   2026-11-16). A target `dome_semantic` withdraws disappears from the page;
   "lost, shown faded" means a target still published but not seen recently.
@@ -82,6 +83,8 @@ topics, not a debugging tool.**
 ## Out of scope
 
 - Driving or commanding the robot from the page (teleop, goals, `/intent`).
+  *Teleop was later added as its own feature, F03; goals and `/intent` remain
+  out of scope.*
 - Editing the map, naming rooms, moving or deleting targets.
 - Opening saved `~/.dome/semantic_maps/*.json` files without ROS running.
 - A layout designed for phones and tablets (desktop browsers only).

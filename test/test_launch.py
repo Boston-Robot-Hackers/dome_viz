@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_launch — the remote launchfile's arguments, and the URLs it prints
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-11-15
-# Updated: 2026-11-19
+# Updated: 2026-11-30
 # Open Source Under MIT license
 """Reads the launchfile as source, and tests the URL helper for real.
 
@@ -60,12 +60,19 @@ def node_call() -> ast.Call:
     return call
 
 
-def test_declares_sim_time_host_and_port():
-    assert set(arguments()) == {"sim_time", "host", "port"}
+def test_declares_sim_time_host_port_and_teleop():
+    assert set(arguments()) == {"sim_time", "host", "port", "teleop"}
 
 
 def test_argument_defaults_serve_the_lan_on_8080():
-    assert arguments() == {"sim_time": False, "host": "0.0.0.0", "port": 8080}
+    defaults = arguments()
+    del defaults["teleop"]
+    assert defaults == {"sim_time": False, "host": "0.0.0.0", "port": 8080}
+
+
+def test_teleop_is_off_unless_asked_for():
+    """The page has no login, so driving the robot must be opted into."""
+    assert arguments()["teleop"] is False
 
 
 def test_it_starts_the_bridge():
@@ -84,8 +91,14 @@ def test_the_arguments_reach_the_node_as_parameters():
         "host",
         "port",
         "use_sim_time",
+        "teleop",
     ]
-    assert [value.id for value in params.values] == ["host", "port", "sim_time"]
+    assert [value.id for value in params.values] == [
+        "host",
+        "port",
+        "sim_time",
+        "teleop",
+    ]
 
 
 def test_no_launch_argument_is_called_use_sim_time():

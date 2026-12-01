@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-11-14
-# Updated: 2026-11-16
+# Updated: 2026-11-30
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -22,19 +22,22 @@ from dome_telemetry_msgs.msg import BatteryStats
 from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.duration import Duration
+from rclpy.parameter import Parameter
 from sensor_msgs.msg import CompressedImage, LaserScan
 
 from dome_viz import bridge_node
-from dome_viz.bridge_node import CAMERA_TOPIC, TF_STALE_S, BridgeNode
+from dome_viz.bridge_node import CAMERA_TOPIC, CMD_VEL_TOPIC, TF_STALE_S, BridgeNode
+from dome_viz.teleop import Direction
 
 
 class FakeServer:
     """Stands in for `WebServer`: records instead of serving."""
 
-    def __init__(self, config, on_connect, on_camera_change):
+    def __init__(self, config, on_connect, on_camera_change, on_drive=None):
         self.config = config
         self.on_connect = on_connect
         self.on_camera_change = on_camera_change
+        self.on_drive = on_drive
         self.messages: list = []
         self.jpegs: list = []
         self.is_started = False
@@ -65,6 +68,35 @@ def node(monkeypatch):
     bridge = BridgeNode()
     yield bridge
     bridge.destroy_node()
+
+
+class FakePublisher:
+    """Stands in for the `/cmd_vel` publisher: records instead of publishing."""
+
+    def __init__(self):
+        self.twists: list = []
+
+    def publish(self, twist) -> None:
+        self.twists.append((twist.linear.x, twist.angular.z))
+
+
+def bridge_with(monkeypatch, **parameters) -> BridgeNode:
+    monkeypatch.setattr(bridge_node, "WebServer", FakeServer)
+    overrides = [Parameter(name, value=value) for name, value in parameters.items()]
+    return BridgeNode(parameter_overrides=overrides)
+
+
+@pytest.fixture
+def driving_node(monkeypatch):
+    """The bridge with teleop on, its publisher swapped for a recorder."""
+    bridge = bridge_with(monkeypatch, teleop=True, teleop_linear_mps=0.2)
+    bridge.cmd_vel = FakePublisher()
+    yield bridge
+    bridge.destroy_node()
+
+
+def published_topics(node: BridgeNode) -> list:
+    return [publisher.topic_name for publisher in node.publishers]
 
 
 def types_in(server: FakeServer) -> list:
@@ -370,3 +402,70 @@ def test_a_stale_pose_leaves_the_state_disconnected(node):
     status = only(node.server, "status")
     assert status["ages_s"]["pose"] is None
     assert status["state"] == "not_connected"
+
+
+PAGE = object()
+FORWARD = Direction(1.0, 0.0)
+
+
+def test_by_default_nothing_can_drive_the_robot(node):
+    assert CMD_VEL_TOPIC not in published_topics(node)
+    assert node.server.on_drive is None
+    assert node.server.on_connect()[0] == {"type": "teleop", "is_on": False}
+
+
+def test_teleop_on_publishes_cmd_vel_and_tells_the_page(driving_node):
+    assert CMD_VEL_TOPIC in published_topics(driving_node)
+    assert driving_node.server.on_drive is not None
+    assert driving_node.server.on_connect()[0] == {"type": "teleop", "is_on": True}
+
+
+def test_teleop_stays_off_on_a_replay(monkeypatch):
+    bridge = bridge_with(monkeypatch, teleop=True, use_sim_time=True)
+    try:
+        assert CMD_VEL_TOPIC not in published_topics(bridge)
+        assert bridge.server.on_drive is None
+        assert bridge.server.on_connect()[0] == {"type": "teleop", "is_on": False}
+    finally:
+        bridge.destroy_node()
+
+
+def test_a_held_arrow_is_published_at_the_configured_speed(driving_node):
+    driving_node.server.on_drive(PAGE, FORWARD)
+    driving_node.push_drive()
+    assert driving_node.cmd_vel.twists == [(0.2, 0.0)]
+
+
+def test_turning_uses_the_default_angular_speed(driving_node):
+    driving_node.server.on_drive(PAGE, Direction(0.0, -1.0))
+    driving_node.push_drive()
+    assert driving_node.cmd_vel.twists == [(0.0, -0.5)]
+
+
+def test_nothing_is_published_while_no_arrow_is_held(driving_node):
+    driving_node.push_drive()
+    assert driving_node.cmd_vel.twists == []
+
+
+def test_a_closed_page_stops_the_robot_once(driving_node):
+    driving_node.server.on_drive(PAGE, FORWARD)
+    driving_node.push_drive()
+    driving_node.server.on_drive(PAGE, None)
+    driving_node.push_drive()
+    driving_node.push_drive()
+    assert driving_node.cmd_vel.twists == [(0.2, 0.0), (0.0, 0.0)]
+
+
+def test_shutting_down_mid_hold_stops_the_robot(monkeypatch):
+    bridge = bridge_with(monkeypatch, teleop=True)
+    bridge.cmd_vel = FakePublisher()
+    bridge.server.on_drive(PAGE, FORWARD)
+    bridge.destroy_node()
+    assert bridge.cmd_vel.twists == [(0.0, 0.0)]
+
+
+def test_shutting_down_at_rest_publishes_nothing(monkeypatch):
+    bridge = bridge_with(monkeypatch, teleop=True)
+    bridge.cmd_vel = FakePublisher()
+    bridge.destroy_node()
+    assert bridge.cmd_vel.twists == []

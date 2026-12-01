@@ -1,6 +1,6 @@
 ---
-version: "1.1"
-generated: "2026-11-16"
+version: "1.2"
+generated: "2026-11-30"
 ---
 
 # app.js: the live map, from websocket to canvas
@@ -9,12 +9,13 @@ generated: "2026-11-16"
 
 It is **plain JavaScript and one `<canvas>`, with no library and no build step** (`notes.md`, "Web stack"). The page must work on a LAN with no internet, so there is nothing to fetch from a CDN and nothing to vendor. The whole file is one IIFE, so none of its names leak into the page. The single exception is the seam described below.
 
-## Two files, one seam
+## Three files, one seam
 
-The page is split in two:
+The page is split in three:
 
 - **`app.js` owns the map**: the canvas, the view transform, the websocket and the map's own buttons.
 - **`panels.js` owns everything else**: the object markers, the objects list, the camera, the status line and the run graphs (chapter 08).
+- **`teleop.js` owns the Drive panel** (chapter 09). It loads last and *wraps* `onPanels` rather than replacing it. `app.js`'s whole share is one handler, which records the bridge's `teleop` message as `state.isTeleopOn`.
 
 They talk through one object on `window`:
 

@@ -16,7 +16,8 @@ browser. The mockup itself is the picture; open it to see the layout.
 - **The map fills the rest**, with a **sidebar on the right** (about
   360 px). Below 760 px wide, the sidebar gives way to floating panels.
 - **Sidebar, top to bottom**: the camera, **This run** (four small graphs),
-  then the objects list.
+  the objects list, the key, and, only when teleop is on, **Drive** (added
+  2026-11-30, F03).
 - **Run ticker** in the top bar after the map name: "Run 7:23", time since
   this run's map started. It stops counting when the robot isn't connected.
 - **Map controls, bottom left**: the scale bar, then zoom + and −, Fit
@@ -80,6 +81,21 @@ browser. The mockup itself is the picture; open it to see the layout.
 
 - **Off by default.** The panel says turning it on adds load on the robot.
   A switch turns it on (the bridge subscribes) and off (it unsubscribes).
+
+## Drive
+
+Added 2026-11-30 (F03). Not in the mockup.
+
+- **Only there when the bridge was launched with teleop on.** Otherwise the
+  panel is absent, not greyed out.
+- **At the foot of the sidebar**, and it stays there: with a long objects
+  list the rest scrolls behind it.
+- **Four arrows around a stop button**, each 44 px so they work by touch:
+  forward, back, turn left, turn right.
+- **Hold to drive.** An arrow is filled in the robot colour while held; the
+  robot stops when it is released, or when the pointer leaves it.
+- **Hidden below 760 px**, with the rest of the sidebar. Not offered as a
+  floating panel.
 
 ## Status
 

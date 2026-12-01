@@ -131,3 +131,29 @@
 - **Diagnosed a blank page**: a bag played from another machine after
   `make view` started, so the wall-time bridge rejected every transform as
   three days stale. Chore logged to warn on this.
+
+## 2026-11-17 to 2026-11-19
+
+- **Fix**: the bridge exits cleanly when a launch is stopped
+  (`ExternalShutdownException`).
+- **`view.launch.py` renamed to `remote.launch.py`** (commit `b3992ec`).
+- **Chore logged**: "Robot not connected" shows while topics are still
+  arriving.
+
+## 2026-11-30
+
+- **F03, teleop control, approved and built**, with a spec amendment: the
+  page's first and only output to the robot (`spec.md`, *Outputs*).
+- **TF03.0 to TF03.4 and TF03.6 done**: docs brought in line, the `Teleop`
+  rules class, drive messages in the web server, the bridge publishing
+  `/cmd_vel`, the `teleop` launch argument, end-to-end tests. Suite: 145
+  passed, 1 skipped.
+- **`main` handles SIGINT and SIGTERM itself**, so the stop owed on shutdown
+  can still be published.
+- **Tests moved to ROS domain 97** (`test/conftest.py`), since they now
+  publish `/cmd_vel`.
+- **TF03.5 written on the Pi, unseen in any browser.** Pushed so it can be
+  tried on the VM.
+- **Checkpoint review found two teleop gaps**, both logged in `chores.md`: a
+  lost stop when shutdown follows a release within 50 ms, and a stop from a
+  non-driving page being ignored.

@@ -2,21 +2,30 @@
 
 ## Open
 
-### Pick up here (2026-11-16, evening)
+### Pick up here (2026-11-30)
 
-- **TF01.16 done**: the robot, trail, laser and object markers show from
-  the first odometry, before any map. By-eye check passed on a replay.
-- **Decided**: a finished replay freezes at its last moment; objects stay
-  "in view" (`notes.md`).
-- **Next after that: the live session** (TF01.12), which needs you and the
-  robot.
+- **F03 teleop is built and pushed, but the Drive panel has never been seen
+  in a browser** (TF03.5). It was written on the Pi, which has no browser or
+  JavaScript runtime.
+- **Next, on the VM**: `git pull`, `colcon build --packages-select dome_viz`,
+  then look at the panel. For layout only, a replay with the panel forced
+  visible (teleop is off on sim time). For behaviour,
+  `bl dome_viz remote.launch.py --teleop True` against the robot.
+- **Then the live session**, which covers TF03.7, TF01.12 and F02's deferred
+  check together. **Wheels off the ground first.**
+- **Before driving**: confirm `ros2 topic info /cmd_vel` shows
+  `geometry_msgs/Twist`, not `TwistStamped`.
 
 ### Next
 
+- **F03**: TF03.5 by-eye check, then TF03.7 live check.
 - **F01**: only TF01.12 left, the live demo plus Pi CPU measurements.
 - **F02**: closes after its one deferred check, at the live session.
-- **Warn once when transforms are rejected as stale** (I02's first fix,
-  `chores.md`): the wrong clock hid the robot three times today.
+
+### Decisions pending
+
+- **Should a stop from any page be honoured?** Today a Stop or release from a
+  page that is not the driver is ignored (`chores.md`).
 
 ### Open issues
 
@@ -26,6 +35,9 @@
 
 ### Check on the next live run
 
+- **Teleop** (TF03.7): the stop when the tab closes mid-hold, and what the
+  base does when the VM's Wi-Fi drops mid-hold. If it keeps moving, file it
+  against `dome2`.
 - **Last heard**: stop the robot's stack and confirm the status line counts
   up from then, not from the camera's older age (`chores.md`).
 - **Selecting an off-screen object** pans it gently into view with Square up
@@ -47,5 +59,9 @@
 
 ### Chores
 
-- Split `static/app.js` (580 lines); F02 has landed, so it is no
-  longer blocked (`chores.md`).
+- **Shutdown stop can be lost** if an arrow was released within 50 ms of
+  shutdown (`chores.md`). Needs a regression test.
+- **Warn once when transforms are rejected as stale** (I02's first fix,
+  `chores.md`).
+- **"Robot not connected" shows while topics still arrive** (`chores.md`).
+- Split `static/app.js` (592 lines; `chores.md`).

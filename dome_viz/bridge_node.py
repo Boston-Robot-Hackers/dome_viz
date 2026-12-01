@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-11-14
-# Updated: 2026-11-17
+# Updated: 2026-11-30
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -35,13 +35,26 @@ thread the moment a page opens.
   callback merely records the wish; `reconcile_camera` on the pose timer
   creates and destroys the subscription, so that work happens on the
   executor's thread rather than the server's.
+- **Teleop is the node's only output to the robot, and off unless asked
+  for.** With the `teleop` parameter on (and never with `use_sim_time`, when
+  there is no robot to drive) the pages may send drive directions. As with the
+  camera, the server's callback only updates `Teleop`'s rules under the lock;
+  `push_drive`, on its own timer, publishes whatever is then due on
+  `/cmd_vel`. With it off there is no publisher at all. **`main` handles
+  SIGINT and SIGTERM itself** rather than leaving them to `rclpy`, whose
+  handler invalidates the context first: `destroy_node` could not then
+  publish the stop it owes a robot that was being driven. `Teleop` is timed by
+  the monotonic clock, not the node's, so a stopped `/clock` cannot hold off
+  its stop-on-silence.
 - Pushes are rate-limited inside `ViewState` already (the laser to ~5 Hz, the
   run graphs to ~1 point per 2 s) and it returns nothing when there is
   nothing new, so a fast topic cannot flood the browser.
 """
 
 import math
+import signal
 import threading
+import time
 from pathlib import Path
 
 import rclpy
@@ -52,6 +65,7 @@ from ament_index_python.packages import (
 from dome_semantic.class_profiles import build_label_map, load_class_profiles
 from dome_semantic_msgs.msg import SemanticTargetArray
 from dome_telemetry_msgs.msg import BatteryStats
+from geometry_msgs.msg import Twist
 from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -61,6 +75,7 @@ from rclpy.qos import (
     QoSReliabilityPolicy,
     qos_profile_sensor_data,
 )
+from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from sensor_msgs.msg import CompressedImage, LaserScan
 from tf2_ros import TransformException
@@ -69,6 +84,7 @@ from tf2_ros.transform_listener import TransformListener
 
 from dome_viz.floor_plan import OccupancyData
 from dome_viz.run_history import Pose2D
+from dome_viz.teleop import STOPPED, Direction, DriveLimits, Teleop, Velocity
 from dome_viz.view_state import ScanData, TargetData, ViewState
 from dome_viz.web_server import ServerConfig, WebServer
 
@@ -76,7 +92,10 @@ MAP_FRAME = "map"
 ODOM_FRAME = "odom"
 ROBOT_FRAME = "base_footprint"
 CAMERA_TOPIC = "/oak/image_annotated_compressed"
+CMD_VEL_TOPIC = "/cmd_vel"
 POSE_PERIOD_S = 0.1
+# Twice the page's 10 Hz, so a command or a stop waits at most 50 ms.
+DRIVE_PERIOD_S = 0.05
 TICK_PERIOD_S = 1.0
 # Generous against slam_toolbox's 20 Hz map -> odom (dome_nav's
 # transform_publish_period is 0.05 s), tight enough that a gone robot stops
@@ -167,8 +186,8 @@ def scan_of(scan: LaserScan) -> ScanData:
 class BridgeNode(Node):
     """Topics in, page messages out; see the module docstring."""
 
-    def __init__(self):
-        super().__init__("dome_viz_bridge")
+    def __init__(self, parameter_overrides: list | None = None):
+        super().__init__("dome_viz_bridge", parameter_overrides=parameter_overrides)
         host = self.declare_parameter("host", "0.0.0.0").value
         port = self.declare_parameter("port", 8080).value
         profile_path = self.declare_parameter(
@@ -180,6 +199,7 @@ class BridgeNode(Node):
         self.is_camera_wanted = False
         self.camera_subscription = None
         self.pending_scan: LaserScan | None = None
+        self.teleop = self.teleop_if_on()
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -189,8 +209,13 @@ class BridgeNode(Node):
             ServerConfig(static_dir, host, port),
             self.on_connect,
             self.on_camera_change,
+            None if self.teleop is None else self.on_drive,
         )
         self.subscribe()
+        if self.teleop is not None:
+            self.cmd_vel = self.create_publisher(Twist, CMD_VEL_TOPIC, 10)
+            self.create_timer(DRIVE_PERIOD_S, self.push_drive)
+            self.get_logger().info(f"teleop is on: the page can drive {CMD_VEL_TOPIC}")
         self.create_timer(POSE_PERIOD_S, self.push_pose)
         self.create_timer(TICK_PERIOD_S, self.push_tick)
         self.server.start()
@@ -214,6 +239,25 @@ class BridgeNode(Node):
         return {
             label: by_canonical[canonical] for label, canonical in label_map.items()
         }
+
+    def teleop_if_on(self) -> Teleop | None:
+        """The drive rules, or None when the page must not drive the robot.
+
+        Off unless the `teleop` parameter asks for it, and off on sim time
+        whatever it says: a replay has no robot, and a command published then
+        would reach any real one that happened to be on the network.
+        """
+        is_wanted = self.declare_parameter("teleop", False).value
+        limits = DriveLimits(
+            self.declare_parameter("teleop_linear_mps", 0.15).value,
+            self.declare_parameter("teleop_angular_radps", 0.50).value,
+        )
+        if not is_wanted:
+            return None
+        if self.get_parameter("use_sim_time").value:
+            self.get_logger().warning("teleop stays off: this is a replay")
+            return None
+        return Teleop(limits)
 
     def subscribe(self) -> None:
         self.create_subscription(OccupancyGrid, "/map", self.take_map, MAP_QOS)
@@ -328,7 +372,31 @@ class BridgeNode(Node):
     def on_connect(self) -> list:
         """A page opened; runs on the web server's thread, hence the lock."""
         with self.lock:
-            return self.view.snapshot(self.now_s())
+            snapshot = self.view.snapshot(self.now_s())
+        return [{"type": "teleop", "is_on": self.teleop is not None}, *snapshot]
+
+    def on_drive(self, page: object, direction: Direction | None) -> None:
+        """The server's thread: only update the rules, never publish.
+
+        `direction` is None when `page` has closed.
+        """
+        with self.lock:
+            if direction is None:
+                self.teleop.on_page_closed(page)
+            else:
+                self.teleop.on_drive(page, direction, time.monotonic())
+
+    def push_drive(self) -> None:
+        with self.lock:
+            velocity = self.teleop.due(time.monotonic())
+        if velocity is not None:
+            self.publish_velocity(velocity)
+
+    def publish_velocity(self, velocity: Velocity) -> None:
+        twist = Twist()
+        twist.linear.x = velocity.linear_mps
+        twist.angular.z = velocity.angular_radps
+        self.cmd_vel.publish(twist)
 
     def on_camera_change(self, is_wanted: bool) -> None:
         """Also the server's thread: only record the wish, never subscribe."""
@@ -351,11 +419,18 @@ class BridgeNode(Node):
 
     def destroy_node(self) -> None:
         self.server.stop()
+        if self.teleop is not None and self.teleop.driver is not None:
+            self.publish_velocity(STOPPED)
         super().destroy_node()
 
 
+def stop_on_sigterm(signal_number, frame) -> None:
+    raise KeyboardInterrupt
+
+
 def main():
-    rclpy.init()
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGTERM, stop_on_sigterm)
     node = BridgeNode()
     try:
         rclpy.spin(node)

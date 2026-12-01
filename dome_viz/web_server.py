@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 # web_server — serves the page and one websocket on the local network
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-14
-# Updated: 2026-11-14
+# Updated: 2026-11-30
 # Open Source Under MIT license
 """aiohttp server for the page, in its own thread with its own asyncio loop.
 
 - `GET /` is `index.html`; `/static/...` is the rest of `static_dir`.
 - `GET /ws` is the websocket. A new page first gets `on_connect()`'s
   messages (the view's snapshot), then every broadcast.
-- The page sends one kind of message, `{"type": "camera", "is_on": bool}`.
+- The page sends `{"type": "camera", "is_on": bool}`.
   `on_camera_change(is_wanted)` is called only when the number of pages with
   the camera on goes from zero to one or back, including when such a page
   closes. Camera JPEGs go only to those pages, as binary frames.
+- **Only when given `on_drive`** does it also accept
+  `{"type": "drive", "linear": n, "angular": n}`, and calls
+  `on_drive(page, direction)`. When a page closes it calls
+  `on_drive(page, None)`, so a held arrow cannot outlive its page. Without
+  `on_drive`, a drive message is unexpected like any other and is dropped.
 
 **Each page has its own outgoing queue**, filled synchronously on the loop
 and drained by that page's writer task. So the snapshot always arrives before
@@ -32,6 +37,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from aiohttp import WSMsgType, web
+
+from dome_viz.teleop import Direction, direction_of
 
 START_TIMEOUT_S = 5.0
 HEARTBEAT_S = 10.0
@@ -55,6 +62,13 @@ class Page:
     is_camera_on: bool = False
 
 
+def camera_wish_of(message: dict) -> bool:
+    is_on = message["is_on"]
+    if not isinstance(is_on, bool):
+        raise ValueError(f"not a camera wish: {is_on!r}")
+    return is_on
+
+
 class WebServer:
     """Start with `start()`, stop with `stop()`; see the module docstring."""
 
@@ -63,10 +77,16 @@ class WebServer:
         config: ServerConfig,
         on_connect: Callable[[], list],
         on_camera_change: Callable[[bool], None],
+        on_drive: Callable[[Page, Direction | None], None] | None = None,
     ):
         self.config = config
         self.on_connect = on_connect
         self.on_camera_change = on_camera_change
+        self.on_drive = on_drive
+        # Message type -> (reads its value or raises, acts on page and value).
+        self.message_kinds = {"camera": (camera_wish_of, self.set_camera)}
+        if on_drive is not None:
+            self.message_kinds["drive"] = (direction_of, on_drive)
         self.pages: list = []
         self.loop = asyncio.new_event_loop()
         self.runner: web.AppRunner | None = None
@@ -153,6 +173,8 @@ class WebServer:
         finally:
             writer.cancel()
             self.set_camera(page, is_on=False)
+            if self.on_drive is not None:
+                self.on_drive(page, None)
             self.pages.remove(page)
         return socket
 
@@ -171,14 +193,12 @@ class WebServer:
     def handle_page_message(self, page: Page, text: str) -> None:
         try:
             message = json.loads(text)
-            is_on = message["is_on"]
-            is_camera = message["type"] == "camera" and isinstance(is_on, bool)
+            read, act = self.message_kinds[message["type"]]
+            value = read(message)
         except (ValueError, KeyError, TypeError):
-            is_camera = False
-        if not is_camera:
             logger.warning(f"ignoring unexpected page message: {text[:200]!r}")
             return
-        self.set_camera(page, is_on)
+        act(page, value)
 
     def set_camera(self, page: Page, is_on: bool) -> None:
         was_wanted = any(other.is_camera_on for other in self.pages)
