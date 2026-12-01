@@ -159,9 +159,9 @@ and reaches the node's parameters.
 
 ## TF03.5 — The Drive panel on the page
 
-**Status**: written 2026-11-30, **not yet seen in a browser**. It was
-written on the robot, which has no browser and no JavaScript runtime, so not
-even its syntax has been checked by a machine. Look at it before TF03.7.
+**Status**: done 2026-11-30. The user checked it in a browser on the VM
+with no robot connected: the panel shows, and holding an arrow publishes
+`/cmd_vel` for as long as it is held. Driving the real robot is TF03.7.
 
 ### What was done
 
@@ -218,7 +218,15 @@ Run the whole suite; it must pass before the feature closes.
 
 ## TF03.7 — Live check with the robot
 
-**Status**: not done
+**Status**: done 2026-11-30, by the user on the real robot.
+
+### What was done
+
+- **The user drove the real robot from the page.** So the base does take
+  `geometry_msgs/Twist` on `/cmd_vel`.
+- **The user reported that all three remaining checks worked**: the stop
+  when the tab is closed mid-hold, the VM's Wi-Fi dropping mid-hold, and the
+  relaunch without `--teleop True`. No detail was recorded beyond that.
 
 **Description**: Needs the user and the robot. **Wheels off the ground
 first.**

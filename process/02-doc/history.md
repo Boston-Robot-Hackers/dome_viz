@@ -157,3 +157,6 @@
 - **Checkpoint review found two teleop gaps**, both logged in `chores.md`: a
   lost stop when shutdown follows a release within 50 ms, and a stop from a
   non-driving page being ignored.
+- **TF03.5 and TF03.7 done, F03 closed.** The user saw the Drive panel on
+  the VM, then drove the real robot from the page and reported the tab-close,
+  Wi-Fi-drop and teleop-off checks all worked. The base takes `Twist`.

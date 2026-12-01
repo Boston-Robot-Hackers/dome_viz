@@ -4,7 +4,7 @@
 
 **Approved:** 2026-11-30, by the user, with the spec change it needs.
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
@@ -66,12 +66,10 @@ finding the pad or opening a terminal.
   commanding will fight it.
 - A login. Teleop being off by default is the only protection.
 
-## Unverified until the live session
+## Verified at the live session
 
-- **That the base takes `Twist`, not `TwistStamped`.** The evidence is
-  indirect: `dome_semantic/process/02-doc/history.md` records that `gendrv`
-  subscribes `Twist`, and `dome_pad` publishes `Twist`. Confirm with
-  `ros2 topic info /cmd_vel` on the robot before driving.
+- **The base takes `Twist`, not `TwistStamped`.** The user drove the robot
+  from the page on 2026-11-30.
 
 ## How to Demo
 

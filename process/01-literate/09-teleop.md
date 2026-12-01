@@ -1,5 +1,5 @@
 ---
-version: "1.0"
+version: "1.1"
 generated: "2026-11-30"
 ---
 
@@ -146,6 +146,6 @@ The panel is hidden unless the bridge's first message says teleop is on and the 
 - **A stop from a non-driving page is ignored.** `on_drive` returns early for any message from another page, zero or not. A stop should arguably be honoured from anyone; logged in `chores.md`.
 - **The Stop button does nothing at rest.** It sends a zero, which `Teleop` drops because nobody is driving. It cannot stop a robot that the pad or Nav2 is moving, which the label might suggest.
 - **A release followed within 50 ms by shutdown loses its zero.** `destroy_node` publishes the stop only while a driver is set, not while `is_stop_owed` is pending. Logged in `chores.md`.
-- **If the VM's network drops mid-hold, the bridge's zero cannot reach the robot either.** The dead-man's switch then depends on the base's own `/cmd_vel` timeout, which is unverified until the live check (TF03.7).
-- **`teleop.js` has never run.** It was written on a machine with no browser and no JavaScript runtime; the safety rules are all tested on the Python side, but the panel itself is unchecked.
+- **If the VM's network drops mid-hold, the bridge's zero cannot reach the robot either.** The dead-man's switch then depends on the base's own `/cmd_vel` timeout. The user reported this case worked on the robot on 2026-11-30.
+- **`teleop.js` has no automated test.** The safety rules are all tested on the Python side; the panel itself was checked by hand, in a browser and on the robot.
 - **`on_drive` calls `on_page_closed` for a zero direction**, which reads oddly: releasing an arrow is not closing a page. A neutral name such as `let_go` would say what both callers mean.

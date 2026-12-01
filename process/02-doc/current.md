@@ -2,23 +2,16 @@
 
 ## Open
 
-### Pick up here (2026-11-30)
+### Pick up here (2026-11-30, evening)
 
-- **F03 teleop is built and pushed, but the Drive panel has never been seen
-  in a browser** (TF03.5). It was written on the Pi, which has no browser or
-  JavaScript runtime.
-- **Next, on the VM**: `git pull`, `colcon build --packages-select dome_viz`,
-  then look at the panel. For layout only, a replay with the panel forced
-  visible (teleop is off on sim time). For behaviour,
-  `bl dome_viz remote.launch.py --teleop True` against the robot.
-- **Then the live session**, which covers TF03.7, TF01.12 and F02's deferred
-  check together. **Wheels off the ground first.**
-- **Before driving**: confirm `ros2 topic info /cmd_vel` shows
-  `geometry_msgs/Twist`, not `TwistStamped`.
+- **F03 teleop is closed.** The user drove the real robot from the page and
+  reported every live check passed.
+- **Two teleop gaps from the checkpoint review are still open** (below): the
+  lost shutdown stop, and whether a stop from any page should be honoured.
+- **Next: the rest of the live session**, TF01.12 and F02's deferred check.
 
 ### Next
 
-- **F03**: TF03.5 by-eye check, then TF03.7 live check.
 - **F01**: only TF01.12 left, the live demo plus Pi CPU measurements.
 - **F02**: closes after its one deferred check, at the live session.
 
@@ -35,9 +28,6 @@
 
 ### Check on the next live run
 
-- **Teleop** (TF03.7): the stop when the tab closes mid-hold, and what the
-  base does when the VM's Wi-Fi drops mid-hold. If it keeps moving, file it
-  against `dome2`.
 - **Last heard**: stop the robot's stack and confirm the status line counts
   up from then, not from the camera's older age (`chores.md`).
 - **Selecting an off-screen object** pans it gently into view with Square up
