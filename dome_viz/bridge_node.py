@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 10
+# Version: 11
 # Created: 2026-11-14
-# Updated: 2026-12-01
+# Updated: 2026-12-02
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -108,10 +108,9 @@ MAP_QOS = QoSProfile(
     durability=QoSDurabilityPolicy.TRANSIENT_LOCAL,
 )
 
-# The robot's own vision config is the authority on class names and
-# abbreviations, so the viewer reads the same file rather than keeping a copy
-# that would drift from what the camera image is labelled with.
-PROFILE_PACKAGE = "dome_vision_ros"
+# dome_semantic owns the class names and abbreviations, and the camera image
+# reads them from the same file, so the viewer cannot drift from either.
+PROFILE_PACKAGE = "dome_semantic"
 PROFILE_RELATIVE = "config/class_profiles.yaml"
 
 
@@ -119,8 +118,7 @@ def default_profile_path() -> str:
     """The installed class profiles, or "" when that package is not here.
 
     Labels are optional: with no profiles a target still shows its raw label,
-    which is `name_and_id`'s designed fallback, so a viewer on a machine
-    without the vision package keeps working.
+    which is `name_and_id`'s designed fallback.
     """
     try:
         share = get_package_share_directory(PROFILE_PACKAGE)

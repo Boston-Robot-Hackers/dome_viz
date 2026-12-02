@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-11-14
-# Updated: 2026-12-01
+# Updated: 2026-12-02
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -203,9 +203,8 @@ def test_targets_become_a_targets_message(node):
 
 def test_targets_are_labelled_from_the_installed_profiles(node):
     """End of the chain the lookup fix was for: a published `can` reads as
-    "soda can · CN7" when the robot's profiles are available."""
-    if not bridge_node.default_profile_path():
-        pytest.skip("dome_vision_ros is not installed here")
+    "soda can · CN7". Never skipped: a skip here hid the profiles file moving
+    to dome_semantic, and every target fell back to `CA7`."""
     node.take_targets(a_target())
     entry = only(node.server, "targets")["targets"][0]
     assert (entry["name"], entry["id"]) == ("soda can", "CN7")
@@ -395,11 +394,11 @@ def test_no_profile_path_gives_empty_profiles(node):
 
 
 def test_the_robots_installed_profiles_are_found_by_default():
-    """Not a mock: the real file, so a rename on the vision side shows up."""
+    """Not a mock: the real file, so a move or rename in dome_semantic fails
+    here instead of silently dropping every label."""
     path = bridge_node.default_profile_path()
-    if path:
-        assert path.endswith("config/class_profiles.yaml")
-        assert Path(path).is_file()
+    assert path.endswith("dome_semantic/config/class_profiles.yaml")
+    assert Path(path).is_file()
 
 
 def test_a_stale_transform_is_treated_as_absent(node):

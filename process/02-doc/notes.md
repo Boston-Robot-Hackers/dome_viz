@@ -247,16 +247,18 @@ Verified 2026-11-14: discovery needs no setup — both machines have
 `ROS_DOMAIN_ID` unset and `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`, and the
 robot answers in ~7 ms.
 
-## Target labels come from the robot's vision config
+## Target labels come from `dome_semantic`'s class profiles
 
-**Fixed 2026-11-15** (`chores.md`). `class_profile_path` defaults to
-`dome_vision_ros`'s installed `class_profiles.yaml`, so the viewer cannot
-drift from the labels on the camera image. The bridge joins the published
+`class_profile_path` defaults to `dome_semantic`'s installed
+`class_profiles.yaml`, the same file the camera image and the RViz markers
+read, so the three cannot drift apart. **Changed 2026-12-02**: it pointed at
+`dome_vision_ros`'s copy, which no longer exists, so every target showed its
+two-letter fallback (`CA1`). The bridge joins the published
 detector label (`can`) to the profile keyed by `canonical_class` (`soda can`)
 through `detector_labels`. Proven against `f36run6`: `soda can · CN1`,
 `coffee cup · CP23`.
 
-If `dome_vision_ros` is ever absent, the warning says so and targets fall
+If `dome_semantic`'s file is ever absent, the warning says so and targets fall
 back to their raw labels, which is `name_and_id`'s designed behaviour.
 
 ## Working on the VM
