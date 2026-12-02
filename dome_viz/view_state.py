@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # view_state — robot data in, the page's JSON messages out
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-11-14
-# Updated: 2026-11-16
+# Updated: 2026-12-02
 # Open Source Under MIT license
 """Everything the page shows, kept as plain state and sent as JSON messages.
 
@@ -198,7 +198,7 @@ class ViewState:
             "yaw": round(math.remainder(robot.yaw_rad, math.tau), 3),
         }
         messages.append(self.robot)
-        trail = self.trail.add(robot_in_odom, map_from_odom)
+        trail = self.trail.add(robot)
         return messages + ([trail] if trail else [])
 
     def on_scan(self, lidar_in_map: Pose2D, scan: ScanData, now_s: float) -> list:

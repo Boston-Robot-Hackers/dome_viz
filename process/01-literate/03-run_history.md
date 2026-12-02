@@ -1,6 +1,6 @@
 ---
-version: "1.0"
-generated: "2026-11-14"
+version: "1.1"
+generated: "2026-12-02"
 ---
 
 # run_history: the trail and the graphs, sent in pieces
@@ -43,20 +43,35 @@ sequenceDiagram
     H->>B: delta [p3]
 ```
 
-## The trail lives in `odom`, not `map`
+## The trail is fixed in `map` when each point is recorded
 
-slam_toolbox corrects the robot's position by adjusting the `map → odom` transform, sometimes by tens of centimetres at a **loop closure**. A trail stored in `map` would keep its old shape and end up cutting through walls.
-
-So `Trail` stores points in **`odom`**, which never jumps, and converts them through the current `map → odom` (`compose`) each time it sends. When that transform has moved by more than 5 cm or 0.02 rad since the last full send, the whole trail is resent:
+`Trail.add` takes the robot's pose **already in `map`**, worked out by `ViewState` from `odom → robot` and the `map → odom` of that same moment, and stores its x, y:
 
 ```python
-if sent is None or has_shifted(sent, map_from_odom):
-    self.history.take_unsent()
-    self.sent_map_from_odom = map_from_odom
-    return self.message(list(self.history.points), is_full=True)
+def add(self, robot_in_map: Pose2D) -> dict | None:
+    self.history.add((round(robot_in_map.x_m, 3), round(robot_in_map.y_m, 3)))
+    new = self.history.take_unsent()
+    return self.message(new, is_full=False) if new else None
 ```
 
-Smaller corrections are ignored. They accumulate against the last *full* send, not the last update, so drift eventually triggers a resend too.
+### Why not store `odom` and convert on send
+
+That was the first design, and it was wrong. **`map → odom` is not a fixed offset.** It is SLAM's *running* correction for wheel-odometry drift, and it changes all run:
+
+- A point recorded at time *t* belongs at `map_from_odom(t) · p`.
+- Converting it later with `map_from_odom(now) · p` applies corrections for drift that happened *after* the point was recorded.
+- Yaw drift on turns is the worst case: each correction **rotates the whole old trail about the `odom` origin**, so the older part swings off the walls while the recent part looks fine.
+
+Fixing each point at record time uses exactly the correction SLAM had for it.
+
+### The trade-off: loop closures
+
+At a **loop closure** SLAM re-estimates *past* poses too. The trail does not follow: old segments stay where SLAM had them at the time.
+
+- That is a small, *local* offset, unlike the wholesale rotation of the old design.
+- Doing it properly would mean redrawing from SLAM's pose graph, which this viewer has no access to.
+
+With no transform state left, every message is either a delta of new points or a full snapshot (`is_full`), and the page needs no change.
 
 ## Pose2D and compose
 
@@ -70,6 +85,6 @@ Smaller corrections are ignored. They accumulate against the last *full* send, n
 
 ## Observations
 
-- **The snapshot transform**: `Trail.snapshot` converts through the last *sent* transform, which can be up to 5 cm stale. That matches what other pages show, which is the point, but deserves a comment.
+- **Loop closures are not followed**: old trail segments keep the position SLAM gave them when recorded. If that ever looks wrong in practice, the fix needs SLAM's corrected pose history, not a different transform.
 - **A cap overflow between sends** clamps `unsent_count` to the deque's length. A trail cap of 2000 points at 5 cm spacing is 100 m of driving, so this is unlikely, but it would be the first place to look if a trail ever came out short.
 - **The page must cap too**: `max_points` is in every message so the page drops its oldest points in step with the server. The rule lives in two places, and TF01.7 must remember it.

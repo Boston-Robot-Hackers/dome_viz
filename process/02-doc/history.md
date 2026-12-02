@@ -181,3 +181,8 @@
   - Selecting an off-screen object pans it into view with Square up on.
 - **F02 closed**: the deferred TF02.2 check passed; 148 tests pass. F02 and
   TF02 moved to `done/`.
+- **Trail fix** (chore): the trail stored `odom` points and drew them all
+  through the current `map -> odom`, so each SLAM drift correction rotated
+  the old trail off the walls. Points are now fixed in `map` when recorded.
+- **TF01.12 step 1 passed**: the `viz01` bag demo, in the VM's browser and
+  on the Mac. The live demo and Pi CPU readings are parked.

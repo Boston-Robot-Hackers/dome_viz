@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 11
+# Version: 12
 # Created: 2026-11-14
 # Updated: 2026-12-02
 # Open Source Under MIT license
@@ -16,8 +16,8 @@ thread the moment a page opens.
 - `/map` uses slam_toolbox's QoS (reliable, transient local), so a page
   opened late still receives the current map.
 - The robot pose is a TF lookup on a timer rather than a topic:
-  `odom -> ROBOT_FRAME` for the trail, which is kept in `odom`, and
-  `map -> odom` to place it. A lookup that fails, **or that answers only with
+  `odom -> ROBOT_FRAME` and `map -> odom`, composed into the robot's pose in
+  `map`. A lookup that fails, **or that answers only with
   a transform older than TF_STALE_S**, is skipped rather than guessed at — see
   `lookup`.
 - **Until this run's first map, `odom` stands in for `map`**, so the robot,

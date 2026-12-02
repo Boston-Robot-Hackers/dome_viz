@@ -4,16 +4,22 @@
 
 ### Pick up here (2026-12-02)
 
-- **Live run passed**: turns at 0.35 rad/s, battery, laser overlay, "Last
-  heard" and Square up panning all checked on the robot (`history.md`).
-- **F02 closed.**
-- **Next: TF01.12**, the live demo plus Pi CPU measurements, which closes
-  F01. The two teleop gaps from the 2026-11-30 review are still open
-  (below).
+- **Live run passed** and **F02 closed** (`history.md`).
+- **Trail fix**: points are now fixed in `map` when recorded, so SLAM's
+  drift corrections no longer rotate the old trail off the walls. Not yet
+  seen live (below).
+- **TF01.12**: the bag demo passed; the live demo and Pi CPU readings are
+  parked for later, and they close F01.
 
 ### Next
 
-- **F01**: only TF01.12 left, the live demo plus Pi CPU measurements.
+- **F01**: only TF01.12's live demo and Pi CPU readings left (commands in
+  TF01.12).
+
+### Check on the next live run
+
+- **Trail stays on the walls** over a long run with turns: points are now
+  fixed in `map` when recorded (`chores.md`). Needs `colcon build`.
 
 ### Decisions pending
 

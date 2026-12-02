@@ -1,6 +1,6 @@
 ---
-version: "1.3"
-generated: "2026-11-30"
+version: "1.4"
+generated: "2026-12-02"
 ---
 
 # bridge_node: the only place ROS and the page meet
@@ -82,7 +82,7 @@ if robot_in_odom is None or map_from_odom is None:
     return
 ```
 
-Why not simply ask for `map → base_footprint`, which is one call and gives the answer directly? Because `ViewState` keeps the **trail in the `odom` frame** and re-projects it through the current `map → odom` on every send. When slam_toolbox closes a loop, `map → odom` jumps, and the whole trail moves with the map instead of being left cutting through walls. The bridge must therefore hand over the two transforms separately — the decomposition is load-bearing, not incidental.
+`ViewState.on_pose` composes the two into the robot's pose in `map`, and the trail stores that pose as it is (see `run_history`). The trail once kept `odom` points and re-projected them through the current `map → odom`; that turned SLAM's drift corrections into a rotation of the whole old trail, so it was dropped. **The two lookups are no longer load-bearing**: a single `lookup_in_map(ROBOT_FRAME)` would give the same pose, stand-in included.
 
 A failed lookup returns `None` and the push is skipped:
 
@@ -113,7 +113,7 @@ return self.lookup(ODOM_FRAME, child, when)
 
 This is a **reasoned assumption, not a guess**: the robot starts at the map's origin anyway, so the two frames coincide when SLAM starts. Once a map has arrived the stand-in switches off. After that, a missing `map → odom` means SLAM has died, and the robot must vanish rather than be drawn in the wrong place.
 
-When SLAM does start, the trail jumps once to its corrected place. Because the trail is kept in `odom`, that jump is just the first real `map → odom` arriving.
+When SLAM does start, the robot is placed by the real `map → odom` from then on. Trail points recorded before that keep their stand-in positions; since the robot started at the map's origin, they are close to right.
 
 ### The absent answer that isn't an exception
 
