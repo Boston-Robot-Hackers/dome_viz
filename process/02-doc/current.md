@@ -2,19 +2,18 @@
 
 ## Open
 
-### Pick up here (2026-12-01)
+### Pick up here (2026-12-02)
 
-- **The Drive panel turns at 0.35 rad/s** (was 0.50; briefly 0.25). Both
-  speeds are now set in `config/bridge.yaml`, which `remote.launch.py`
-  loads, and a test keeps the code defaults equal to the yaml.
-- **Not yet felt on the robot**: try the slower turn at the next live run.
-- **Next: the live session**, TF01.12 and F02's deferred check. The two
-  teleop gaps from the 2026-11-30 review are still open (below).
+- **Live run passed**: turns at 0.35 rad/s, battery, laser overlay, "Last
+  heard" and Square up panning all checked on the robot (`history.md`).
+- **F02 closed.**
+- **Next: TF01.12**, the live demo plus Pi CPU measurements, which closes
+  F01. The two teleop gaps from the 2026-11-30 review are still open
+  (below).
 
 ### Next
 
 - **F01**: only TF01.12 left, the live demo plus Pi CPU measurements.
-- **F02**: closes after its one deferred check, at the live session.
 
 ### Decisions pending
 
@@ -26,17 +25,6 @@
 - **I02**: a backwards or stopped `/clock` misreports source ages, and a
   wrong clock hides the robot silently. Read it before touching `lookup` or
   the status logic.
-
-### Check on the next live run
-
-- **Last heard**: stop the robot's stack and confirm the status line counts
-  up from then, not from the camera's older age (`chores.md`).
-- **Selecting an off-screen object** pans it gently into view with Square up
-  on (TF02.2).
-- **Battery** comes as `/battery`; the bridge reads `/telemetry/battery`,
-  which is temporarily off. See which one returns before changing anything.
-- **Laser overlay missing live**: SLAM published `/map` but no `map -> odom`
-  transform. If it is still missing, file it against `dome_nav`.
 
 ### For other repos (no issues filed yet)
 

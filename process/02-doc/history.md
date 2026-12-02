@@ -167,3 +167,17 @@
   request. The teleop speed parameters moved into `config/bridge.yaml`, loaded by
   `remote.launch.py` (chore). A test checks every yaml key is a declared
   parameter at the same default.
+
+## 2026-12-02
+
+- **Live run, all passing** (checked by the user):
+  - Drive panel turns at 0.35 rad/s feel right on the robot.
+  - Battery shows; it arrives on `/telemetry/battery`, which the bridge
+    reads, so no change was needed.
+  - The laser overlay is correct, so `map -> odom` is published; nothing to
+    file against `dome_nav`.
+  - "Last heard" counts up from when the robot's stack stopped
+    (`chores.md`).
+  - Selecting an off-screen object pans it into view with Square up on.
+- **F02 closed**: the deferred TF02.2 check passed; 148 tests pass. F02 and
+  TF02 moved to `done/`.

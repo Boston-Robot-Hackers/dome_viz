@@ -66,8 +66,7 @@ the `floor_plan` message carries it.
 
 ## TF02.2 — Rotate the view
 
-**Status**: done 2026-11-16, except one check deferred to the next live
-session.
+**Status**: done 2026-11-16; the deferred live check passed 2026-12-02.
 
 ### What was done
 
@@ -93,8 +92,9 @@ On a `viz01` replay, by the user, all passing:
 - the toggle keeps the robot against the walls;
 - the grid labels read right.
 
-**Deferred to the next live session**: selecting an off-screen object pans
-it gently into view. It needs targets, which plain `viz01` lacks.
+**Checked live on 2026-12-02**, by the user, passing: selecting an
+off-screen object pans it gently into view with Square up on. It needed
+targets, which plain `viz01` lacks.
 
 **Description**: In `app.js`, apply the angle in the view transform so every
 drawing routine inherits it:
@@ -137,11 +137,12 @@ survives a reload.
 
 ## TF02.4 — Test suite
 
-**Status**: done 2026-11-16, except the deferred TF02.2 check.
+**Status**: done 2026-12-02. The deferred TF02.2 check passed live, and
+the suite passes (148 tests).
 
 - TF02.1's tests exist and pass (97 in all), and `ruff` is clean.
 - The manual results are recorded in TF02.2 and TF02.3.
-- **F02 closes after the deferred check.**
+- **F02 closed 2026-12-02.**
 
 **Description**: Make sure TF02.1's tests exist and pass, `ruff` is clean,
 and the manual steps from TF02.2 and TF02.3 are recorded in `current.md` with
