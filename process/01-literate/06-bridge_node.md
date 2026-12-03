@@ -1,6 +1,6 @@
 ---
-version: "1.5"
-generated: "2026-12-02"
+version: "1.6"
+generated: "2026-12-03"
 ---
 
 # bridge_node: the only place ROS and the page meet
@@ -78,11 +78,15 @@ There is no pose topic. The robot's position is a TF lookup on a timer, and it t
 ```python
 robot_in_odom = self.lookup(ODOM_FRAME, ROBOT_FRAME, latest)
 map_from_odom = self.lookup(MAP_FRAME, ODOM_FRAME, latest)
+if map_from_odom is not None:
+    self.feed(self.view.saw, "localized")
+else:
+    map_from_odom = self.lookup_in_map(ODOM_FRAME, latest)
 if robot_in_odom is None or map_from_odom is None:
     return
 ```
 
-`ViewState.on_pose` composes the two into the robot's pose in `map`, and the trail stores that pose as it is (see `run_history`). The trail once kept `odom` points and re-projected them through the current `map → odom`; that turned SLAM's drift corrections into a rotation of the whole old trail, so it was dropped. **The two lookups are no longer load-bearing**: a single `lookup_in_map(ROBOT_FRAME)` would give the same pose, stand-in included.
+`ViewState.on_pose` composes the two into the robot's pose in `map`, and the trail stores that pose as it is (see `run_history`). The trail once kept `odom` points and re-projected them through the current `map → odom`; that turned SLAM's drift corrections into a rotation of the whole old trail, so it was dropped. A single `lookup_in_map(ROBOT_FRAME)` would give the same pose, but asking for `map → odom` by itself has a second use: **only the real transform counts as "localized"** for the function lights. The stand-in described below does not.
 
 A failed lookup returns `None` and the push is skipped:
 
@@ -252,6 +256,26 @@ F04 adds `subscribe_nav`: the `navigate_to_pose` action status, `/plan`, and the
 - **The action's feedback is deliberately not subscribed to.** It arrives at 100 Hz, and only a subscriber makes the Pi send it over Wi-Fi. The distance left comes from the plan's length instead, which `nav_state` works out. Same principle as the camera: the viewer costs the Pi nothing.
 
 The converters live in `nav_inputs`, not here, because this file was already well past the style guide's size.
+
+## Function lights: evidence without a subscription
+
+The function lights (F05) need to know whether Nav2 and the object detector are up. Subscribing would tell us, but `/oak/detections` would then cross the Wi-Fi only to be thrown away. The bridge asks the **ROS graph** instead, on the 1 s tick:
+
+```python
+for light, topic in (("nav2", NAV_STATUS_TOPIC), ("vision", VISION_TOPIC)):
+    if self.count_publishers(topic):
+        self.feed(self.view.saw, light)
+```
+
+Discovery already keeps the graph on the VM, so the question sends nothing to the Pi. It also suits Nav2, whose status topic is silent while idle: *a publisher exists* means "ready to take a goal".
+
+The other evidence is noted where it already passes through:
+
+- **Lidar** is the raw `/scan` arrival in `take_scan`, before TF places it. Otherwise a dead SLAM would turn the lidar red too.
+- **Explore** is any explorer status, even one that can't be parsed: the explorer is alive either way.
+- **Localized** is the fresh `map → odom` above. It is not called "SLAM" because AMCL publishes the same transform.
+
+In a replay, `rosbag2_player` is the publisher, so these lights show what the bag recorded.
 
 ## Conversions as free functions
 

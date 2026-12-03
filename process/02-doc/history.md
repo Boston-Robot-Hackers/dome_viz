@@ -207,3 +207,9 @@
   only one viewer is used in practice (`chores.md`).
 - **Trail fix checked live**: after the RViz goal and an explorer run the
   trail "seems better" (user). Watch it on longer runs.
+- **F05, function lights, built to TF05.4**: eight lights in the top bar,
+  green, red or grey, approved by the user in the browser. New
+  `function_lights.py` and `static/lights.js`. TF05.0's checks on the robot
+  settled the evidence. Decisions: **no "Link" light** (it repeated the
+  status line); **"Localized", not "SLAM"** (AMCL publishes the same
+  transform). 205 tests. Only the live check, TF05.5, is left.

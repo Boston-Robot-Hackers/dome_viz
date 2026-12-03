@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-11-14
-# Updated: 2026-12-02
+# Updated: 2026-12-03
 # Open Source Under MIT license
 
 import base64
@@ -13,6 +13,7 @@ import pytest
 from dome_semantic.class_profiles import TargetClassProfile, parse_class_profiles
 
 from dome_viz.floor_plan import OccupancyData
+from dome_viz.function_lights import NOT_SEEN, STOPPED, WORKING
 from dome_viz.nav_state import OUTCOME_SHOW_S, GoalData
 from dome_viz.run_history import Pose2D
 from dome_viz.view_state import (
@@ -209,7 +210,7 @@ def test_snapshot_has_what_a_new_page_needs():
     state.on_targets([can(0.0)], 0.0)
     state.on_pose(Pose2D(0.0, 0.0, 0.0), ORIGIN, 0.0)
     types = [message["type"] for message in state.snapshot(1.0)]
-    assert types == ["robot", "targets", "trail", "nav", "run", "status"]
+    assert types == ["robot", "targets", "trail", "nav", "lights", "run", "status"]
 
 
 def test_snapshot_carries_a_goal_in_progress():
@@ -244,3 +245,55 @@ def test_tick_clears_a_finished_goals_outcome():
     state.nav.on_status([GoalData("a", 0.0, "succeeded")], 1.0)
     (nav,) = by_type(state.tick(1.0 + OUTCOME_SHOW_S), "nav")
     assert nav["outcome"] is None
+
+
+def lights_in(messages: list) -> dict:
+    (lights,) = by_type(messages, "lights")
+    return lights["states"]
+
+
+def test_tick_turns_a_heard_source_working():
+    state = ViewState(PROFILES)
+    state.on_speed(0.0, 0.0)
+    states = lights_in(state.tick(1.0))
+    assert states["base"] == WORKING
+    assert states["lidar"] == NOT_SEEN
+
+
+def test_a_source_quiet_past_quiet_s_turns_stopped():
+    state = ViewState(PROFILES)
+    state.on_speed(0.0, 0.0)
+    state.tick(1.0)
+    states = lights_in(state.tick(QUIET_S + 1.0))
+    assert states["base"] == STOPPED
+
+
+def test_saw_evidence_lights_its_function():
+    state = ViewState(PROFILES)
+    for evidence in ("scan", "localized", "explore", "nav2", "vision"):
+        state.saw(evidence, 0.0)
+    states = lights_in(state.tick(1.0))
+    lit = {light for light, light_state in states.items() if light_state == WORKING}
+    assert lit == {"lidar", "localized", "explore", "nav2", "vision"}
+
+
+def test_saw_neither_connects_nor_starts_a_run():
+    state = ViewState(PROFILES)
+    assert state.saw("nav2", 0.0) == []
+    assert state.run is None
+    assert state.status_message(1.0)["state"] == "not_connected"
+
+
+def test_unchanged_lights_send_no_message():
+    state = ViewState(PROFILES)
+    state.on_speed(0.0, 0.0)
+    state.tick(1.0)
+    assert by_type(state.tick(2.0), "lights") == []
+
+
+def test_a_new_run_starts_every_light_not_seen():
+    state = ViewState(PROFILES)
+    state.on_speed(0.0, 0.0)
+    state.tick(1.0)
+    messages = state.on_speed(0.0, RUN_GAP_S + 10.0)
+    assert set(lights_in(messages).values()) == {NOT_SEEN}

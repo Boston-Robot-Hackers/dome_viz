@@ -13,7 +13,21 @@ graph checks. The page draws the row in the top bar.
 
 ## TF05.0 — Settle the evidence for two lights
 
-**Status**: not done.
+**Status**: done 2026-12-03. Read-only checks from the VM. Robot first on
+drivers and SLAM only, then on `--preset "semantic explore"`, standing
+still:
+
+- **Object memory publishes steadily, not only on change**: 39 messages on
+  `/semantic/targets` in 20 s (about 2 Hz, longest gap 0.5 s) with the robot
+  standing still. So **its age works**: no graph check needed.
+- **Graph names confirmed**: `/oak/detections` and
+  `/navigate_to_pose/_action/status` each have 1 publisher while vision
+  and Nav2 run. With them stopped, Nav2's status has 0 publishers and
+  `/oak/detections` is not on the graph at all; both read as "none".
+- **Explorer sends while idle**: 20 messages on `/explore/status` in 20 s
+  (gaps 0.44–1.0 s) in state `IDLE`; 0 publishers once it is stopped.
+- Method: `ros2 topic info` for publishers. For rates, a 20 s counting
+  script, because `ros2 topic hz` lost its output when stopped by `timeout`.
 
 **Description**: Read-only checks on the live robot, from the VM:
 
@@ -33,7 +47,17 @@ Record the findings here and correct F05 if anything differs.
 
 ## TF05.1 — The lights, as a pure class
 
-**Status**: not done.
+**Status**: done 2026-12-03. 9 tests in `test_function_lights.py`; 194 in
+all; `ruff` clean.
+
+- **States are named by meaning**: `working`, `stopped`, `not_seen`. The
+  page maps them to green, red and grey.
+- **`update` takes no time**: the caller turns ages into yes/no, so the
+  rule needs none.
+- **Evidence must name every light, no others**, else `ValueError`. That
+  catches a misspelt or forgotten light in TF05.2's wiring.
+- Message: `{"type": "lights", "states": {light: state}}`, in `LIGHTS`
+  order.
 
 **Description**: `dome_viz/function_lights.py`, no ROS imports.
 
@@ -50,15 +74,32 @@ green; a light never green stays grey; no message without a change.
 
 ## TF05.2 — Evidence and wiring
 
-**Status**: not done.
+**Status**: done 2026-12-03. 205 tests pass (6 new in `test_view_state.py`,
+5 in `test_bridge_node.py`); `ruff` clean.
+
+- **All evidence is a time.** `ViewState.saw(name, now_s)` notes evidence
+  that is not one of `SOURCES` (`localized`, `scan`, `explore`, `nav2`,
+  `vision`) in `saw_s`, apart from `heard_s`, so it never counts towards
+  "connected" or starts a run. A light is working while its evidence is
+  under QUIET_S old (`LIGHT_EVIDENCE`). **No `link` light** (user,
+  2026-12-03): it repeated the status line's "connected".
+- **Graph lights use the same rule**: the bridge calls `saw` on each 1 s
+  tick while the topic has a publisher, so the light turns red QUIET_S after
+  the publisher goes.
+- **Lidar is the raw `/scan` arrival**, not the TF-placed scan, so a dead
+  SLAM does not also turn the lidar red.
+- **Localized is a fresh real `map -> odom`**; `odom` standing in before
+  the first map does not count. **Renamed from "SLAM"** (user, 2026-12-03):
+  SLAM, AMCL or slam_toolbox localization all publish that transform.
+- `view_state.py` is now 320 lines; added to the split chore.
 
 **Description**:
 
 - **`ViewState`** holds the lights, replaces them on a new run, puts them
   in the snapshot, and on `tick` builds the evidence from what it already
   knows: source ages for base (`odom`), lidar (`laser`), battery, object
-  memory (or the graph, per TF05.0), the explore-status age from `NavState`,
-  and the robot link from `status`.
+  memory (or the graph, per TF05.0), and the explore-status age from
+  `NavState`.
 - **The bridge** records when `map -> odom` was last found fresh (it already
   looks it up 10 times a second) and, on the 1 s tick, asks the graph
   (`count_publishers`) for the Nav2 status topic and `/oak/detections`. No
@@ -72,10 +113,18 @@ with the graph query patched.
 
 ## TF05.3 — The page
 
-**Status**: not done.
+**Status**: done 2026-12-03, approved by the user in the browser.
+
+- **New `static/lights.js`**, loaded after `nav.js`, fills `handlers.lights`
+  and wraps `onPanels`; the row sits in the top bar just left of the status
+  line, hidden until the first message.
+- **Eight lights**: "Link" was dropped (user, 2026-12-03) as a repeat of
+  the status line. A stopped light's name turns red too, not only its dot.
+- `app.css` styles; `layout.md` top bar and Status sections.
+- No JavaScript syntax check: `node` is not installed on the VM.
 
 **Description**: In the top bar, beside the status line: one dot per light
-with a short name ("Link", "Base", "Lidar", "SLAM", "Nav2", "Explore",
+with a short name ("Base", "Lidar", "Localized", "Nav2", "Explore",
 "Vision", "Objects", "Battery"), green, red or grey, using the existing
 `--ok` and `--bad` colours and a muted grey. A tooltip gives the plain-words
 state ("Lidar · stopped"). Below 760 px only the dots show. Hidden until the
@@ -89,7 +138,10 @@ when the bag ends they turn red.
 
 ## TF05.4 — Write the remaining tests
 
-**Status**: not done.
+**Status**: done 2026-12-03. 205 tests pass: `test_function_lights.py`
+(9), and the lights tests in `test_view_state.py` (6) and
+`test_bridge_node.py` (5); `ruff` clean on the changed files. Manual
+results are in TF05.3, and TF05.5 for the live run.
 
 **Description**: Make sure TF05.1 and TF05.2's tests exist and pass, `ruff`
 is clean, and the manual checks are recorded here with their results.

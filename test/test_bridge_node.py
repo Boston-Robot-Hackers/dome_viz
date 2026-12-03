@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 11
+# Version: 12
 # Created: 2026-11-14
-# Updated: 2026-12-02
+# Updated: 2026-12-03
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -30,7 +30,13 @@ from sensor_msgs.msg import CompressedImage, LaserScan
 from std_msgs.msg import String
 
 from dome_viz import bridge_node
-from dome_viz.bridge_node import CAMERA_TOPIC, CMD_VEL_TOPIC, TF_STALE_S, BridgeNode
+from dome_viz.bridge_node import (
+    CAMERA_TOPIC,
+    CMD_VEL_TOPIC,
+    NAV_STATUS_TOPIC,
+    TF_STALE_S,
+    BridgeNode,
+)
 from dome_viz.teleop import Direction
 
 
@@ -521,3 +527,35 @@ def test_nav_inputs_that_cannot_be_used_send_nothing(node):
     node.take_plan(plan)
     node.take_explore(String(data="not json"))
     assert len(node.server.messages) == sent
+
+
+def test_a_fresh_map_to_odom_is_localized_evidence(node):
+    place_robot(node)
+    node.push_pose()
+    assert "localized" in node.view.saw_s
+
+
+def test_odom_standing_in_for_map_is_not_localized_evidence(node):
+    place_on_odom_only(node, x_m=0.5, y_m=0.25)
+    node.push_pose()
+    assert "localized" not in node.view.saw_s
+
+
+def test_a_scan_is_lidar_evidence_before_tf_can_place_it(node):
+    node.take_scan(a_scan())
+    assert "laser" not in types_in(node.server)
+    assert "scan" in node.view.saw_s
+
+
+def test_any_explorer_status_is_explore_evidence(node):
+    node.take_explore(String(data="not json"))
+    assert "explore" in node.view.saw_s
+
+
+def test_tick_takes_graph_publishers_as_evidence(node, monkeypatch):
+    monkeypatch.setattr(
+        node, "count_publishers", lambda topic: int(topic == NAV_STATUS_TOPIC)
+    )
+    node.push_tick()
+    assert "nav2" in node.view.saw_s
+    assert "vision" not in node.view.saw_s

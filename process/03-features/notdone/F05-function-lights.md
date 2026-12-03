@@ -21,15 +21,21 @@ that evidence is already at hand.
 
 | Light | Green when | Evidence |
 |---|---|---|
-| **Robot link** | anything from the robot in the last 5 s | the existing `status` |
 | **Driving base** | odometry is fresh | `/odom`, already subscribed |
 | **Lidar** | scans are fresh | `/scan`, already subscribed |
-| **Mapping (SLAM)** | SLAM is placing the robot on the map | `map -> odom` fresh in TF (20 Hz), already received |
+| **Localized** | something is placing the robot on the map: SLAM, AMCL or slam_toolbox localization | `map -> odom` fresh in TF (20 Hz), already received |
 | **Navigation (Nav2)** | ready to take a goal, driving or idle | the navigator's action status has a publisher on the ROS graph |
 | **Exploring** | the explorer is alive | `/explore/status` fresh (about 1 Hz), already subscribed by F04 |
 | **Object detection** | the detector is up | `/oak/detections` has a publisher on the ROS graph |
-| **Object memory** | `dome_semantic` is keeping targets | `/semantic/targets`, already subscribed (TF05.0 settles how) |
+| **Object memory** | `dome_semantic` is keeping targets | `/semantic/targets` fresh (about 2 Hz, steady while still; TF05.0), already subscribed |
 | **Battery** | telemetry is fresh | `/telemetry/battery`, already subscribed |
+
+**No "Robot link" light** (user's call, 2026-12-03): it was the status
+line's own "connected" test, shown again beside it.
+
+**Localized, not "SLAM"** (user's call, 2026-12-03): `map -> odom` is
+published by whatever localizes the robot, so a light judged by it cannot
+honestly say SLAM; under AMCL it would.
 
 ## Three states
 

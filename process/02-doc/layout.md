@@ -12,7 +12,8 @@ browser. The mockup itself is the picture; open it to see the layout.
 ## Arrangement
 
 - **Top bar**: name and map name on the left, **one status line** on the
-  right.
+  right, with the **function lights** just left of it (added 2026-12-03,
+  F05; see Status).
 - **The map fills the rest**, with a **sidebar on the right** (about
   360 px). Below 760 px wide, the sidebar gives way to floating panels.
 - **Sidebar, top to bottom**: **Navigation**, only while Nav2 has something
@@ -125,6 +126,12 @@ Added 2026-11-30 (F03). Not in the mockup.
   connected · last heard 2 min ago" (red).
 - **Clicking it** opens a small panel with when each source was last heard
   from: Map, Robot, Objects, Laser, Camera.
+- **Function lights** (F05): one dot per robot function, each with a short
+  name: Base, Lidar, Localized, Nav2, Explore, Vision, Objects,
+  Battery. **Green** working, **red** worked earlier this run and stopped
+  (the name turns red too), **grey** not seen this run. A tooltip says it
+  in words ("Lidar · stopped"). Below 760 px only the dots show. Hidden
+  until the bridge sends the first lights.
 - **Robot not connected** also puts a banner over the map ("Showing the last
   map, from 2 min ago") and dims the map. **No map yet** shows a waiting
   screen in place of the map.

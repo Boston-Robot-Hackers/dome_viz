@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # view_state — robot data in, the page's JSON messages out
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-11-14
-# Updated: 2026-12-02
+# Updated: 2026-12-03
 # Open Source Under MIT license
 """Everything the page shows, kept as plain state and sent as JSON messages.
 
@@ -36,6 +36,11 @@ Messages, by `type`:
   start a run. The bridge feeds `self.nav` directly; a new run replaces it.
 - `status`: seconds since each source was heard (None if never), the run's
   elapsed seconds, and one `state`: live, waiting_for_map or not_connected.
+- `lights`: see `function_lights`. Each light is working while its evidence
+  is under QUIET_S old (LIGHT_EVIDENCE). Evidence the bridge has besides
+  SOURCES — `map -> odom` found, a raw scan, the explorer's status, and a
+  publisher on the graph for Nav2 or vision — is noted with `saw`, which,
+  like Nav2's topics, never counts towards "connected" or starts a run.
 """
 
 import base64
@@ -44,6 +49,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from dome_viz.floor_plan import FloorPlan, FloorPlanner, OccupancyData
+from dome_viz.function_lights import FunctionLights
 from dome_viz.nav_state import NavState
 from dome_viz.run_history import Pose2D, RunSeries, Trail, compose
 
@@ -53,6 +59,16 @@ RUN_GAP_S = 30.0
 LASER_PERIOD_S = 0.2
 LASER_RAY_STRIDE = 3
 SOURCES = ("map", "targets", "pose", "laser", "camera", "battery", "odom")
+LIGHT_EVIDENCE = {
+    "base": "odom",
+    "lidar": "scan",
+    "localized": "localized",
+    "nav2": "nav2",
+    "explore": "explore",
+    "vision": "vision",
+    "objects": "targets",
+    "battery": "battery",
+}
 
 
 @dataclass(frozen=True)
@@ -97,6 +113,10 @@ def name_and_id(label: str, target_id: str, profiles: dict) -> tuple:
     name = (profile.display_name or profile.canonical_class) if profile else label
     prefix = profile.abbrev if profile and profile.abbrev else label[:2].upper()
     return name, f"{prefix}{target_id}"
+
+
+def is_fresh(heard_s: dict, name: str, now_s: float) -> bool:
+    return name in heard_s and now_s - heard_s[name] <= QUIET_S
 
 
 def target_entry(target: TargetData, profiles: dict, now_s: float) -> dict:
@@ -158,9 +178,11 @@ class ViewState:
     def __init__(self, profiles: dict):
         self.profiles = profiles
         self.heard_s: dict = {}
+        self.saw_s: dict = {}
         self.planner = FloorPlanner()
         self.trail = Trail()
         self.nav = NavState()
+        self.lights = FunctionLights()
         self.run: RunSeries | None = None
         self.floor_plan: dict | None = None
         self.targets: list = []
@@ -176,8 +198,19 @@ class ViewState:
             return []
         self.planner, self.trail, self.run = FloorPlanner(), Trail(), RunSeries(now_s)
         self.nav = NavState()
+        self.lights = FunctionLights()
         self.has_run_map = False
-        return [self.trail.snapshot(), self.run.snapshot(), self.nav.message()]
+        return [
+            self.trail.snapshot(),
+            self.run.snapshot(),
+            self.nav.message(),
+            self.lights.message(),
+        ]
+
+    def saw(self, evidence: str, now_s: float) -> list:
+        """Note evidence for a light that is not one of SOURCES."""
+        self.saw_s[evidence] = now_s
+        return []
 
     def on_map(self, occupancy: OccupancyData, now_s: float) -> list:
         messages = self.heard("map", now_s)
@@ -244,7 +277,7 @@ class ViewState:
             else None
             for source in SOURCES
         }
-        is_connected = any(age is not None and age <= QUIET_S for age in ages.values())
+        is_connected = self.is_connected(now_s)
         if not is_connected:
             state = "not_connected"
         elif "map" not in self.heard_s:
@@ -254,11 +287,22 @@ class ViewState:
         run_s = None if self.run is None else round(now_s - self.run.start_s, 1)
         return {"type": "status", "state": state, "ages_s": ages, "run_s": run_s}
 
+    def is_connected(self, now_s: float) -> bool:
+        return any(is_fresh(self.heard_s, source, now_s) for source in SOURCES)
+
+    def lights_evidence(self, now_s: float) -> dict:
+        times_s = {**self.heard_s, **self.saw_s}
+        return {
+            light: is_fresh(times_s, name, now_s)
+            for light, name in LIGHT_EVIDENCE.items()
+        }
+
     def tick(self, now_s: float) -> list:
         return [
             self.status_message(now_s),
             self.targets_message(now_s),
             *self.nav.tick(now_s),
+            *self.lights.update(self.lights_evidence(now_s)),
         ]
 
     def snapshot(self, now_s: float) -> list:
@@ -269,6 +313,7 @@ class ViewState:
             self.targets_message(now_s),
             self.trail.snapshot(),
             self.nav.message(),
+            self.lights.message(),
         ]
         if self.run is not None:
             messages.append(self.run.snapshot())

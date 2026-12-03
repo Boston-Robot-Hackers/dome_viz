@@ -1,6 +1,6 @@
 ---
-version: "1.3"
-generated: "2026-12-02"
+version: "1.4"
+generated: "2026-12-03"
 ---
 
 # view_state: everything the page shows, as JSON messages
@@ -38,11 +38,17 @@ if last_s is not None and now_s - last_s <= RUN_GAP_S:
     return []
 self.planner, self.trail, self.run = FloorPlanner(), Trail(), RunSeries(now_s)
 self.nav = NavState()
+self.lights = FunctionLights()
 self.has_run_map = False
-return [self.trail.snapshot(), self.run.snapshot(), self.nav.message()]
+return [
+    self.trail.snapshot(),
+    self.run.snapshot(),
+    self.nav.message(),
+    self.lights.message(),
+]
 ```
 
-The first robot message ever, or the first after **every** source has been silent for over 30 s, starts a run. It returns empty full messages so every page clears its trail and graphs.
+The first robot message ever, or the first after **every** source has been silent for over 30 s, starts a run. It returns empty full messages so every page clears its trail and graphs, and its function lights go back to grey.
 
 A new run also clears **`has_run_map`**, which `on_map` sets. The bridge reads it to decide whether `odom` may still stand in for `map`, so each run waits for its own first map before the stand-in stops.
 
@@ -87,6 +93,26 @@ What it does **not** do is call `heard`. The bridge feeds `view.nav` directly, s
 - A run start should come from the robot, not from a navigation goal arriving after a long pause.
 
 So there are no forwarding `on_nav_*` methods here. `NavState` follows the same contract as `ViewState` (time last, a list of messages back), and that is enough for the bridge's `feed`.
+
+## Function lights: evidence kept apart
+
+`ViewState` also holds a **`FunctionLights`** (`function_lights`, F05) and supplies its evidence on each `tick`. Every kind of evidence is reduced to one thing: **a time it was last seen**. A light is working while that time is under `QUIET_S` old.
+
+```python
+def lights_evidence(self, now_s: float) -> dict:
+    times_s = {**self.heard_s, **self.saw_s}
+    return {
+        light: is_fresh(times_s, name, now_s)
+        for light, name in LIGHT_EVIDENCE.items()
+    }
+```
+
+Two dictionaries feed it, and the split matters:
+
+- **`heard_s`** holds the robot sources. They also decide "connected" and when a run starts.
+- **`saw_s`** holds evidence that must do neither: a raw scan, a fresh `map -> odom`, the explorer's status, and a publisher on the graph for Nav2 or vision. The bridge notes it with `saw`, which only records the time.
+
+The status line and the lights share `is_fresh`, so they can't disagree about what "quiet" means.
 
 ## The floor plan on the wire
 

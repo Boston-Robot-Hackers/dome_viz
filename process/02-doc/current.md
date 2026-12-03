@@ -4,19 +4,18 @@
 
 ### Pick up here (2026-12-03)
 
-- **F04 closed**: the live check passed on the robot (RViz goal, explorer,
-  SLAM-only run). Files in `done/`; 184 tests pass.
-- **Next is F05, function lights**, starting with TF05.0's read-only checks
-  on the robot.
-- Also today: a stop from a non-driver page stays ignored (decided); the
-  trail fix "seems better" live (`history.md`).
+- **F05, function lights, is built** (TF05.0-TF05.4): eight lights in the top
+  bar, approved by the user in the browser; 205 tests pass.
+- **Next is TF05.5, the live check on the robot**: stop and restart the
+  explorer and watch its light; take the Pi's CPU with the viewer stopped
+  and running. Then close F05.
+- **Do TF01.12 in the same robot session**: it needs Pi CPU readings too,
+  and is all that keeps F01 open.
 
 ### Next
 
-- **F05, function lights**: approved 2026-12-02; TF05.0's read-only checks
-  on the robot first.
-- **F01**: only TF01.12's live demo and Pi CPU readings left (commands in
-  TF01.12).
+- **F05**: TF05.5's live check.
+- **F01**: TF01.12's live demo and Pi CPU readings (commands in TF01.12).
 
 ### Open issues
 
@@ -41,5 +40,5 @@
 - **Warn once when transforms are rejected as stale** (I02's first fix,
   `chores.md`).
 - **"Robot not connected" shows while topics still arrive** (`chores.md`).
-- Split `static/app.js` (592 lines) and `dome_viz/bridge_node.py` (497
-  lines) (`chores.md`).
+- Split `static/app.js` (595 lines), `dome_viz/bridge_node.py` (496) and
+  `dome_viz/view_state.py` (320) (`chores.md`).

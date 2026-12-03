@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 13
+# Version: 14
 # Created: 2026-11-14
-# Updated: 2026-12-02
+# Updated: 2026-12-03
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -49,6 +49,11 @@ thread the moment a page opens.
 - **Nav2 (F04)**: the action status, `/plan` and the
   explorer's status feed `view.nav` directly, never `heard`, so an idle Nav2
   cannot make the robot look disconnected. `nav_inputs` does the converting.
+- **Function lights (F05) add no subscription.** Evidence the view does not
+  already get goes to `view.saw`: a raw `/scan` (before TF places it), a
+  fresh `map -> odom` on the pose timer, any explorer status, and, on the
+  1 s tick, a publisher on the graph for Nav2's status or `/oak/detections`.
+  Reading the graph sends nothing to the Pi.
 - Pushes are rate-limited inside `ViewState` already (the laser to ~5 Hz, the
   run graphs to ~1 point per 2 s) and it returns nothing when there is
   nothing new, so a fast topic cannot flood the browser.
@@ -103,6 +108,7 @@ CMD_VEL_TOPIC = "/cmd_vel"
 NAV_STATUS_TOPIC = "/navigate_to_pose/_action/status"
 PLAN_TOPIC = "/plan"
 EXPLORE_TOPIC = "/explore/status"
+VISION_TOPIC = "/oak/detections"  # only its publisher is checked, never received
 POSE_PERIOD_S = 0.1
 # Twice the page's 10 Hz, so a command or a stop waits at most 50 ms.
 DRIVE_PERIOD_S = 0.05
@@ -364,6 +370,7 @@ class BridgeNode(Node):
         self.feed(self.view.nav.on_plan, points)
 
     def take_explore(self, message: String) -> None:
+        self.feed(self.view.saw, "explore")
         try:
             state = explore_state_of(message)
         except ValueError as error:
@@ -376,6 +383,7 @@ class BridgeNode(Node):
         self.feed(self.view.on_speed, math.hypot(linear.x, linear.y))
 
     def take_scan(self, scan: LaserScan) -> None:
+        self.feed(self.view.saw, "scan")
         self.pending_scan = scan
         self.resolve_scan()
 
@@ -401,12 +409,19 @@ class BridgeNode(Node):
         self.resolve_scan()
         latest = Time()
         robot_in_odom = self.lookup(ODOM_FRAME, ROBOT_FRAME, latest)
-        map_from_odom = self.lookup_in_map(ODOM_FRAME, latest)
+        map_from_odom = self.lookup(MAP_FRAME, ODOM_FRAME, latest)
+        if map_from_odom is not None:
+            self.feed(self.view.saw, "localized")
+        else:
+            map_from_odom = self.lookup_in_map(ODOM_FRAME, latest)
         if robot_in_odom is None or map_from_odom is None:
             return
         self.feed(self.view.on_pose, robot_in_odom, map_from_odom)
 
     def push_tick(self) -> None:
+        for light, topic in (("nav2", NAV_STATUS_TOPIC), ("vision", VISION_TOPIC)):
+            if self.count_publishers(topic):
+                self.feed(self.view.saw, light)
         self.feed(self.view.tick)
 
     def on_connect(self) -> list:

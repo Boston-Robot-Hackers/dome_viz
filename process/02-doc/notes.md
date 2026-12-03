@@ -352,3 +352,15 @@ ros2 bag record -o <name> /map /tf /tf_static /odom /scan /plan \
 **`viz01` has no `/semantic/targets`**; running `dome_semantic` against it
 regenerates them (see "Replaying with objects and a floor plan"). One such
 run is saved as `test/fixtures/viz01replay.json`.
+
+## What each robot function shows when it is up
+
+Measured from the VM on 2026-12-03 (TF05.0), robot standing still:
+
+- **`/semantic/targets`**: about 2 Hz, steady, not only on change.
+- **`/explore/status`**: about 1 Hz, also while `IDLE`.
+- **Nav2 and vision**: one publisher each on
+  `/navigate_to_pose/_action/status` and `/oak/detections` while up, none
+  when stopped.
+- `ros2 topic hz` lost its output when stopped by `timeout`; count messages
+  with a short script instead.
