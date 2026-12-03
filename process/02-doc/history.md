@@ -197,3 +197,13 @@
   the user on a `wed03` replay. 184 tests.
 - **F05, function lights, approved**: a row of green/red/grey lights for
   nine robot functions, judged with no extra load on the Pi.
+
+## 2026-12-03
+
+- **F04 closed**: TF04.7's live check passed on the robot — RViz goal,
+  explorer (started with the `/explore_area` action, `explore-split`
+  preset), and a SLAM-only run unchanged. 184 tests.
+- **Decided: a stop from a page that isn't the driver stays ignored** —
+  only one viewer is used in practice (`chores.md`).
+- **Trail fix checked live**: after the RViz goal and an explorer run the
+  trail "seems better" (user). Watch it on longer runs.

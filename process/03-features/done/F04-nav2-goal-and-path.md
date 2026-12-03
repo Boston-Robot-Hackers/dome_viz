@@ -4,13 +4,13 @@
 
 **Approved:** 2026-12-02, by the user.
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: When Nav2 is driving the robot, show **where it is going**:
 the goal, the planned path, and a status line in plain words. A person

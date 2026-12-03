@@ -2,35 +2,21 @@
 
 ## Open
 
-### Pick up here (2026-12-02, later)
+### Pick up here (2026-12-03)
 
-- **F04, Nav2 goal and path**: TF04.0–TF04.6 done. The map shows Nav2's
-  route and goal flag, and a Navigation panel says "Exploring" / "Heading
-  to the goal · 2.3 m left" / "Arrived". Checked on a `wed03` replay.
-- **No extra Pi load**: Nav2's 100 Hz feedback is not subscribed; the
-  distance is the plan's length.
-- **F05, function lights**: approved, starts after F04's live check.
-- Earlier today: live run passed, F02 closed, trail fix (`history.md`).
+- **F04 closed**: the live check passed on the robot (RViz goal, explorer,
+  SLAM-only run). Files in `done/`; 184 tests pass.
+- **Next is F05, function lights**, starting with TF05.0's read-only checks
+  on the robot.
+- Also today: a stop from a non-driver page stays ignored (decided); the
+  trail fix "seems better" live (`history.md`).
 
 ### Next
 
-- **F04**: TF04.0–TF04.6 done; only TF04.7, the live check on the robot,
-  is left (send a goal, watch it end, run the explorer, and a SLAM-only
-  run looks unchanged).
-- **F05, function lights**: approved 2026-12-02; starts after F04, with
-  TF05.0's read-only checks on the robot.
+- **F05, function lights**: approved 2026-12-02; TF05.0's read-only checks
+  on the robot first.
 - **F01**: only TF01.12's live demo and Pi CPU readings left (commands in
   TF01.12).
-
-### Check on the next live run
-
-- **Trail stays on the walls** over a long run with turns: points are now
-  fixed in `map` when recorded (`chores.md`). Needs `colcon build`.
-
-### Decisions pending
-
-- **Should a stop from any page be honoured?** Today a Stop or release from a
-  page that is not the driver is ignored (`chores.md`).
 
 ### Open issues
 

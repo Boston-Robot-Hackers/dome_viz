@@ -312,7 +312,19 @@ their results.
 
 ## TF04.7 — Live check with the robot
 
-**Status**: not done.
+**Status**: done 2026-12-03. The user ran every demo step live, robot on
+`explore-split` (`d sl n`), viewer via `dome2`'s `remote.launch.py --options
+viz`; all passed:
+
+- **Before any goal**: no flag, path or Navigation panel.
+- **RViz goal**: flag and dashed path appear, distance counts down,
+  "Arrived", then both clear.
+- **Explorer**, started with `ros2 action send_goal --feedback /explore_area
+  dome_nav_msgs/action/ExploreArea "{map_name: ''}"`: "Exploring", each
+  frontier goal shown as above.
+- **SLAM only** (`--options "d sl"`, Nav2 off): the page is unchanged.
+
+184 tests pass.
 
 **Description**: F04's How to Demo, live: send a goal, watch it to the end,
 run the explorer. Also confirm the page is unchanged on a plain SLAM run with
