@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # teleop — the rules for driving the robot from the page, free of ROS
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-30
-# Updated: 2026-11-30
+# Updated: 2026-12-03
 # Open Source Under MIT license
 """Decides what velocity to publish, and when to stop, for the page's arrows.
 
@@ -105,6 +105,10 @@ class Teleop:
     def release(self) -> None:
         self.driver = None
         self.is_stop_owed = True
+
+    def needs_stop(self) -> bool:
+        """Whether the robot may still be moving for us: held, or just let go."""
+        return self.driver is not None or self.is_stop_owed
 
     def due(self, now_s: float) -> Velocity | None:
         """What to publish now: a velocity, one zero to stop, or nothing."""

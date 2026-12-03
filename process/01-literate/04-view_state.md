@@ -1,5 +1,5 @@
 ---
-version: "1.4"
+version: "1.5"
 generated: "2026-12-03"
 ---
 
@@ -52,20 +52,31 @@ The first robot message ever, or the first after **every** source has been silen
 
 A new run also clears **`has_run_map`**, which `on_map` sets. The bridge reads it to decide whether `odom` may still stand in for `map`, so each run waits for its own first map before the stand-in stops.
 
-Why this rule:
+### A clock that goes back
+
+The gap rule assumes time moves forward. Restart a bag and simulated time jumps *back*, leaving everything heard in the future, with negative ages that always look fresh. `forget_the_future` handles it:
+
+```python
+last_s = self.last_sign_of_life_s()
+if last_s is None or last_s - now_s <= CLOCK_BACK_S:
+    return
+self.heard_s, self.saw_s = {}, {}
+self.targets, self.run, self.laser_sent_s = [], None, None
+```
+
+- **It starts no run itself.** With nothing heard, the next message is "the first ever", and the existing rule does the rest.
+- **`laser_sent_s` matters too.** The laser's rate limit compares against it, so a time in the future blocked every scan until the clock caught up.
+- **`CLOCK_BACK_S` is 1 s**, because a live viewer runs on wall time, which NTP may nudge back slightly. That must not wipe a run.
+
+It runs in `heard`, `tick` and `snapshot`, so no message can go out with a time from the future.
+
+Why the gap rule:
 
 - It needs **no cooperation** from other packages: no "run started" topic, no slam_toolbox internals.
 - A robot that reboots or a bag that is restarted after a pause both produce a gap.
 - It is a few lines of pure logic, tested at 29 s and 31 s.
 
-## Targets: names and "lost"
-
-The `SemanticTarget` message carries a class label and an ID but no display name and no lost flag. `view_state` adds both.
-
-- **Names** come from `dome_semantic`'s class profiles: "soda can · CN1". `name_and_id` copies `dome_semantic`'s `short_label` rule (abbrev plus ID, or the first two letters upper-cased), because the original lives in a module that imports `rclpy`.
-- **The profiles must be keyed by the detector label**, and getting this wrong made the whole mechanism a no-op for a day. `load_class_profiles` keys by `canonical_class` — `"soda can"` — while `/semantic/targets` publishes the *detector* label — `"can"`. So `profiles.get(label)` missed every time and every target fell back to its raw label, with nothing to show that anything was wrong. The bridge now joins the two through each profile's `detector_labels`, exactly as `dome_semantic`'s own `build_label_map` does. The lesson is that a lookup whose miss is a *legitimate* fallback cannot report its own failure; only real data showed it.
-- **The raw `label` goes out as well as the display name** (added TF01.8). The page chooses each object's icon and colour from the *class*, not from the words shown to the reader, and "soda can" cannot be mapped back to `can` reliably. Sending both costs a few bytes and keeps the decision where the knowledge is.
-- **Lost** means `last_seen` is more than 5 s old, matching `dome_semantic`'s own `lost_timeout_s`. Lost targets are sent, not dropped; the page fades them.
+The targets, the laser hits and the floor plan are built by plain functions in **`page_messages`** (chapter 16). What stays here is everything that needs memory: what was heard when, the run, and what was last sent.
 
 ## Status: one sentence for people
 
@@ -73,15 +84,19 @@ The `SemanticTarget` message carries a class label and an ID but no display name
 
 | state | when |
 |---|---|
-| `not_connected` | no source heard in the last 5 s |
+| `not_connected` | no sign of life in the last 5 s |
 | `waiting_for_map` | something heard, but never `/map` |
 | `live` | otherwise |
 
+**Any sign of life counts**, not only the seven sources with an age. `last_sign_of_life_s` takes the newest time from both `heard_s` and `saw_s`:
+
+```python
+return max([*self.heard_s.values(), *self.saw_s.values()], default=None)
+```
+
+Before, a light could be green while the status line said "not connected". Sharing the evidence makes that impossible. The same time goes out as `last_heard_ago_s`, for the page's "last heard 2 min ago".
+
 The page turns the state into a plain sentence. The run's elapsed time goes out here too, as `run_s`, rather than as a clock time the browser would have to compare with its own.
-
-## The laser
-
-`on_scan` sends at most 5 times a second. `laser_hits` takes every third ray, drops ranges outside the lidar's valid band (including `inf`), and composes each hit through the lidar's pose in `map`. The page draws rays from `origin` to each hit.
 
 ## Nav2: held here, fed from outside
 
@@ -89,7 +104,7 @@ The page turns the state into a plain sentence. The run's elapsed time goes out 
 
 What it does **not** do is call `heard`. The bridge feeds `view.nav` directly, so Nav2's topics never touch the source ages:
 
-- They are silent whenever Nav2 is idle, so counting them would make a healthy robot look disconnected.
+- They are silent whenever Nav2 is idle, so an age for them would look like a fault on a healthy robot.
 - A run start should come from the robot, not from a navigation goal arriving after a long pause.
 
 So there are no forwarding `on_nav_*` methods here. `NavState` follows the same contract as `ViewState` (time last, a list of messages back), and that is enough for the bridge's `feed`.
@@ -109,20 +124,14 @@ def lights_evidence(self, now_s: float) -> dict:
 
 Two dictionaries feed it, and the split matters:
 
-- **`heard_s`** holds the robot sources. They also decide "connected" and when a run starts.
-- **`saw_s`** holds evidence that must do neither: a raw scan, a fresh `map -> odom`, the explorer's status, and a publisher on the graph for Nav2 or vision. The bridge notes it with `saw`, which only records the time.
+- **`heard_s`** holds the robot sources. They also have ages on the page and decide when a run starts.
+- **`saw_s`** holds evidence that must do neither, though it does count as a sign of life: a raw scan, a fresh `map -> odom`, the explorer's status, and a publisher on the graph for Nav2 or vision. The bridge notes it with `saw`, which only records the time.
 
-The status line and the lights share `is_fresh`, so they can't disagree about what "quiet" means.
-
-## The floor plan on the wire
-
-The floor grid goes out as **base64 bytes**, one byte per cell, row 0 at the lowest y. JSON arrays of numbers would be several times larger. Walls, wall cells and clutter go as plain coordinate lists, since there are few of them.
-
-The message also carries `angle_rad`, the room's wall direction, but **wrapped by `view_angle_rad`**. The planner reports an angle from 0 to 90 degrees, because walls repeat every quarter turn. Taken as is, a room at 80 degrees would swing the view nearly a quarter turn; wrapped to plus or minus 45 degrees it turns by -10 instead, the smallest turn that squares the same walls. The wrap lives here, at the wire, because it is a display choice: the floor plan keeps the planner's own number.
+Both the status line and the lights use `QUIET_S`, so they agree on what "quiet" means.
 
 ## Observations
 
 - **Every `on_*` method repeats one shape**: call `heard`, update, append an optional message. A small helper for the "append if not None" tail would remove the `+ ([x] if x else [])` idiom from four places.
 - **Status includes `battery` and `odom`** beyond the five sources the task listed, because they also count toward "connected" and the run gap. The page should label them or hide them.
 - **The floor plan survives a run reset**, since only the planner is replaced. That is deliberate (the old map stays until a new one arrives) but invisible in the code.
-- **Bag replay restarted with no pause** won't trigger a new run, because simulated time jumps backwards rather than forwards. Treating a backwards jump as a gap would be one more comparison.
+- **A stopped `/clock` still pins the state at live** (I02). When a bag ends, sim time stops, so no age ever grows. Detecting it needs a second clock.

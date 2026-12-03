@@ -1,6 +1,6 @@
 ---
-version: "1.0"
-generated: "2026-12-02"
+version: "1.1"
+generated: "2026-12-03"
 ---
 
 # nav_state: where the robot is going, as one `nav` message
@@ -22,7 +22,7 @@ flowchart LR
     V[ViewState.nav] --- N
 ```
 
-`ViewState` holds a `NavState` as `self.nav`, and a new run replaces it. The bridge calls its methods **directly**, with `now_s` appended, and broadcasts the returned list. Nav2 never calls `heard`, so it cannot make the status "live" or start a run.
+`ViewState` holds a `NavState` as `self.nav`, and a new run replaces it. The bridge calls its methods **directly**, with `now_s` appended, and broadcasts the returned list. Nav2 never calls `heard`, so it cannot start a run. (A running Nav2 does count as a sign of life, through its function light; see `view_state`.)
 
 ## The shape every method shares
 

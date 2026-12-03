@@ -123,7 +123,8 @@ Added 2026-11-30 (F03). Not in the mockup.
 
 - **One plain sentence** with a coloured dot: "Live · map updated 1 s ago"
   (green), "Waiting for the map · robot connected" (amber), "Robot not
-  connected · last heard 2 min ago" (red).
+  connected · last heard 2 min ago" (red). Connected means any sign of life
+  in the last 5 s: a message, or any function light working (2026-12-03).
 - **Clicking it** opens a small panel with when each source was last heard
   from: Map, Robot, Objects, Laser, Camera.
 - **Function lights** (F05): one dot per robot function, each with a short

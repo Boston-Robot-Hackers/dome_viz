@@ -216,3 +216,12 @@
 - **F05 and F01 closed**: TF05.5 and TF01.12 passed on the robot (user): the
   lights, the live demo and the Pi CPU checks. CPU figures not recorded.
   205 tests.
+- **Shutdown stop fixed**: shutting down with an arrow held, or just let go,
+  always sends the zero now.
+- **I02, two of its three faces fixed**: a restarted replay starts a new run,
+  and a viewer on the wrong clock says so once. Only the stopped `/clock` at
+  a replay's end is left.
+- **Decided: any sign of life counts as connected** (user), a message or any
+  working function light, so the status line and the lights always agree.
+- **Files split**, no behaviour change: `robot_inputs.py`, `class_labels.py`,
+  `tf_poses.py`, `page_messages.py` and `static/map_draw.js`. 220 tests.

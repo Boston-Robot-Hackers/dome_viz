@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # view_state — robot data in, the page's JSON messages out
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-11-14
 # Updated: 2026-12-03
 # Open Source Under MIT license
@@ -32,32 +32,36 @@ Messages, by `type`:
   object's icon and colour.
 - `trail`, `run`: see `run_history`.
 - `nav`: see `nav_state`. **Nav2's topics are not among SOURCES**: they are
-  silent whenever Nav2 is idle, so they never count towards "connected" or
-  start a run. The bridge feeds `self.nav` directly; a new run replaces it.
-- `status`: seconds since each source was heard (None if never), the run's
-  elapsed seconds, and one `state`: live, waiting_for_map or not_connected.
+  silent whenever Nav2 is idle, so they have no age and never start a run.
+  The bridge feeds `self.nav` directly; a new run replaces it.
+- `status`: seconds since each source was heard (None if never) and since
+  the last sign of life, the run's elapsed seconds, and one `state`: live,
+  waiting_for_map or not_connected. **Any sign of life counts as connected**,
+  a source or a light's evidence, so it never contradicts a working light.
 - `lights`: see `function_lights`. Each light is working while its evidence
   is under QUIET_S old (LIGHT_EVIDENCE). Evidence the bridge has besides
   SOURCES — `map -> odom` found, a raw scan, the explorer's status, and a
-  publisher on the graph for Nav2 or vision — is noted with `saw`, which,
-  like Nav2's topics, never counts towards "connected" or starts a run.
+  publisher on the graph for Nav2 or vision — is noted with `saw`, which
+  never starts a run.
 """
 
-import base64
 import math
-from collections.abc import Sequence
-from dataclasses import dataclass
 
-from dome_viz.floor_plan import FloorPlan, FloorPlanner, OccupancyData
+from dome_viz.floor_plan import FloorPlanner, OccupancyData
 from dome_viz.function_lights import FunctionLights
 from dome_viz.nav_state import NavState
+from dome_viz.page_messages import (
+    ScanData,
+    floor_plan_message,
+    laser_hits,
+    target_entry,
+)
 from dome_viz.run_history import Pose2D, RunSeries, Trail, compose
 
-LOST_TIMEOUT_S = 5.0  # dome_semantic's lost_timeout_s default
-QUIET_S = 5.0  # all sources quieter than this: robot not connected
+QUIET_S = 5.0  # no sign of life for longer than this: robot not connected
 RUN_GAP_S = 30.0
+CLOCK_BACK_S = 1.0  # further back than this is a restarted replay, not NTP
 LASER_PERIOD_S = 0.2
-LASER_RAY_STRIDE = 3
 SOURCES = ("map", "targets", "pose", "laser", "camera", "battery", "odom")
 LIGHT_EVIDENCE = {
     "base": "odom",
@@ -71,105 +75,8 @@ LIGHT_EVIDENCE = {
 }
 
 
-@dataclass(frozen=True)
-class TargetData:
-    """One `SemanticTarget`: `label` is the detector's class, e.g. "can".
-
-    Not the profile's `canonical_class` ("soda can") — assuming otherwise is
-    what made the label lookup silently miss every time.
-    """
-
-    target_id: str
-    label: str
-    x_m: float
-    y_m: float
-    observation_count: int
-    last_seen_s: float
-
-
-@dataclass(frozen=True)
-class ScanData:
-    """One `LaserScan`, in the lidar's own frame."""
-
-    angle_min_rad: float
-    angle_increment_rad: float
-    range_min_m: float
-    range_max_m: float
-    ranges_m: Sequence
-
-
-def name_and_id(label: str, target_id: str, profiles: dict) -> tuple:
-    """("soda can", "CN1"), as dome_semantic labels the camera image.
-
-    `profiles` must be keyed by the **detector label** the robot publishes
-    ("can"), not by `canonical_class` ("soda can") — the bridge joins the two
-    through each profile's `detector_labels`.
-
-    A profile's name is its `display_name`, or its `canonical_class` when it
-    has none, since the canonical class is already the readable form. With no
-    profile at all: the raw label, and its first two letters as the prefix.
-    """
-    profile = profiles.get(label)
-    name = (profile.display_name or profile.canonical_class) if profile else label
-    prefix = profile.abbrev if profile and profile.abbrev else label[:2].upper()
-    return name, f"{prefix}{target_id}"
-
-
 def is_fresh(heard_s: dict, name: str, now_s: float) -> bool:
     return name in heard_s and now_s - heard_s[name] <= QUIET_S
-
-
-def target_entry(target: TargetData, profiles: dict, now_s: float) -> dict:
-    name, short_id = name_and_id(target.label, target.target_id, profiles)
-    seen_ago_s = now_s - target.last_seen_s
-    return {
-        "id": short_id,
-        "name": name,
-        "label": target.label,
-        "x": round(target.x_m, 3),
-        "y": round(target.y_m, 3),
-        "observations": target.observation_count,
-        "is_lost": seen_ago_s > LOST_TIMEOUT_S,
-        "seen_ago_s": round(seen_ago_s, 1),
-    }
-
-
-def laser_hits(lidar_in_map: Pose2D, scan: ScanData) -> list:
-    """Every LASER_RAY_STRIDE-th valid range as a hit point in `map` metres."""
-    hits = []
-    for index in range(0, len(scan.ranges_m), LASER_RAY_STRIDE):
-        range_m = scan.ranges_m[index]
-        if not scan.range_min_m <= range_m <= scan.range_max_m:
-            continue
-        angle = scan.angle_min_rad + index * scan.angle_increment_rad
-        ray_end = Pose2D(range_m * math.cos(angle), range_m * math.sin(angle), 0.0)
-        hit = compose(lidar_in_map, ray_end)
-        hits.append([round(hit.x_m, 3), round(hit.y_m, 3)])
-    return hits
-
-
-def view_angle_rad(wall_angle_rad: float) -> float:
-    """The smallest turn that squares the walls: a 0 to pi/2 angle wrapped to
-    plus or minus pi/4, so a room at 80 degrees turns by -10, not 80."""
-    if wall_angle_rad > math.pi / 4:
-        return wall_angle_rad - math.pi / 2
-    return wall_angle_rad
-
-
-def floor_plan_message(plan: FloorPlan) -> dict:
-    height, width = plan.floor.shape
-    return {
-        "type": "floor_plan",
-        "width": width,
-        "height": height,
-        "resolution_m": plan.resolution_m,
-        "origin": [round(value, 3) for value in plan.origin_xy_m],
-        "floor": base64.b64encode(plan.floor.tobytes()).decode("ascii"),
-        "walls": plan.walls,
-        "wall_cells": plan.wall_cells_xy_m.round(3).tolist(),
-        "clutter": plan.clutter_xy_m.round(3).tolist(),
-        "angle_rad": round(view_angle_rad(plan.angle_rad), 4),
-    }
 
 
 class ViewState:
@@ -191,7 +98,9 @@ class ViewState:
         self.has_run_map = False  # until it is, the bridge uses odom as map
 
     def heard(self, source: str, now_s: float) -> list:
-        """Note a message from `source`; start a new run after a quiet gap."""
+        """Note a message from `source`; start a new run after a quiet gap, or
+        when the clock has gone back."""
+        self.forget_the_future(now_s)
         last_s = max(self.heard_s.values(), default=None)
         self.heard_s[source] = now_s
         if last_s is not None and now_s - last_s <= RUN_GAP_S:
@@ -206,6 +115,15 @@ class ViewState:
             self.nav.message(),
             self.lights.message(),
         ]
+
+    def forget_the_future(self, now_s: float) -> None:
+        """When a replay restarts, the clock goes back and all that was heard
+        lies in the future. Drop it, so the next message starts a new run."""
+        last_s = self.last_sign_of_life_s()
+        if last_s is None or last_s - now_s <= CLOCK_BACK_S:
+            return
+        self.heard_s, self.saw_s = {}, {}
+        self.targets, self.run, self.laser_sent_s = [], None, None
 
     def saw(self, evidence: str, now_s: float) -> list:
         """Note evidence for a light that is not one of SOURCES."""
@@ -277,18 +195,26 @@ class ViewState:
             else None
             for source in SOURCES
         }
-        is_connected = self.is_connected(now_s)
-        if not is_connected:
+        last_s = self.last_sign_of_life_s()
+        if last_s is None or now_s - last_s > QUIET_S:
             state = "not_connected"
         elif "map" not in self.heard_s:
             state = "waiting_for_map"
         else:
             state = "live"
         run_s = None if self.run is None else round(now_s - self.run.start_s, 1)
-        return {"type": "status", "state": state, "ages_s": ages, "run_s": run_s}
+        return {
+            "type": "status",
+            "state": state,
+            "ages_s": ages,
+            "last_heard_ago_s": None if last_s is None else round(now_s - last_s, 1),
+            "run_s": run_s,
+        }
 
-    def is_connected(self, now_s: float) -> bool:
-        return any(is_fresh(self.heard_s, source, now_s) for source in SOURCES)
+    def last_sign_of_life_s(self) -> float | None:
+        """The newest message or light evidence: what "connected" is judged by,
+        so it cannot contradict a working light."""
+        return max([*self.heard_s.values(), *self.saw_s.values()], default=None)
 
     def lights_evidence(self, now_s: float) -> dict:
         times_s = {**self.heard_s, **self.saw_s}
@@ -298,6 +224,7 @@ class ViewState:
         }
 
     def tick(self, now_s: float) -> list:
+        self.forget_the_future(now_s)
         return [
             self.status_message(now_s),
             self.targets_message(now_s),
@@ -307,6 +234,7 @@ class ViewState:
 
     def snapshot(self, now_s: float) -> list:
         """Everything a newly connected page needs, before the next deltas."""
+        self.forget_the_future(now_s)
         known = [self.floor_plan, self.robot]
         messages = [message for message in known if message is not None]
         messages += [

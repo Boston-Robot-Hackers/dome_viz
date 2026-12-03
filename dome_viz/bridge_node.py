@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 14
+# Version: 15
 # Created: 2026-11-14
 # Updated: 2026-12-03
 # Open Source Under MIT license
@@ -19,7 +19,7 @@ thread the moment a page opens.
   `odom -> ROBOT_FRAME` and `map -> odom`, composed into the robot's pose in
   `map`. A lookup that fails, **or that answers only with
   a transform older than TF_STALE_S**, is skipped rather than guessed at — see
-  `lookup`.
+  `tf_poses`.
 - **Until this run's first map, `odom` stands in for `map`**, so the robot,
   trail and laser show from the first odometry rather than once SLAM is up.
   After a map has arrived a missing `map -> odom` hides the robot again; see
@@ -47,8 +47,8 @@ thread the moment a page opens.
   the monotonic clock, not the node's, so a stopped `/clock` cannot hold off
   its stop-on-silence.
 - **Nav2 (F04)**: the action status, `/plan` and the
-  explorer's status feed `view.nav` directly, never `heard`, so an idle Nav2
-  cannot make the robot look disconnected. `nav_inputs` does the converting.
+  explorer's status feed `view.nav` directly, never `heard`, so a goal
+  cannot start a run. `nav_inputs` does the converting.
 - **Function lights (F05) add no subscription.** Evidence the view does not
   already get goes to `view.saw`: a raw `/scan` (before TF places it), a
   fresh `map -> odom` on the pose timer, any explorer status, and, on the
@@ -67,11 +67,7 @@ from pathlib import Path
 
 import rclpy
 from action_msgs.msg import GoalStatusArray
-from ament_index_python.packages import (
-    PackageNotFoundError,
-    get_package_share_directory,
-)
-from dome_semantic.class_profiles import build_label_map, load_class_profiles
+from ament_index_python.packages import get_package_share_directory
 from dome_semantic_msgs.msg import SemanticTargetArray
 from dome_telemetry_msgs.msg import BatteryStats
 from geometry_msgs.msg import Twist
@@ -89,15 +85,19 @@ from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from sensor_msgs.msg import CompressedImage, LaserScan
 from std_msgs.msg import String
-from tf2_ros import TransformException
-from tf2_ros.buffer import Buffer
-from tf2_ros.transform_listener import TransformListener
 
-from dome_viz.floor_plan import OccupancyData
+from dome_viz.class_labels import (
+    PROFILE_PACKAGE,
+    PROFILE_RELATIVE,
+    default_profile_path,
+    profiles_by_label,
+)
 from dome_viz.nav_inputs import explore_state_of, goals_of, plan_points_of
+from dome_viz.robot_inputs import occupancy_of, scan_of, targets_of
 from dome_viz.run_history import Pose2D
 from dome_viz.teleop import STOPPED, Direction, DriveLimits, Teleop, Velocity
-from dome_viz.view_state import ScanData, TargetData, ViewState
+from dome_viz.tf_poses import TfPoses
+from dome_viz.view_state import ViewState
 from dome_viz.web_server import ServerConfig, WebServer
 
 MAP_FRAME = "map"
@@ -113,10 +113,6 @@ POSE_PERIOD_S = 0.1
 # Twice the page's 10 Hz, so a command or a stop waits at most 50 ms.
 DRIVE_PERIOD_S = 0.05
 TICK_PERIOD_S = 1.0
-# Generous against slam_toolbox's 20 Hz map -> odom (dome_nav's
-# transform_publish_period is 0.05 s), tight enough that a gone robot stops
-# being drawn well before QUIET_S makes the page say so.
-TF_STALE_S = 2.0
 
 MAP_QOS = QoSProfile(
     depth=1,
@@ -125,78 +121,6 @@ MAP_QOS = QoSProfile(
 )
 # An action's status is latched like the map, so a late subscriber gets it.
 NAV_STATUS_QOS = MAP_QOS
-
-# dome_semantic owns the class names and abbreviations, and the camera image
-# reads them from the same file, so the viewer cannot drift from either.
-PROFILE_PACKAGE = "dome_semantic"
-PROFILE_RELATIVE = "config/class_profiles.yaml"
-
-
-def default_profile_path() -> str:
-    """The installed class profiles, or "" when that package is not here.
-
-    Labels are optional: with no profiles a target still shows its raw label,
-    which is `name_and_id`'s designed fallback.
-    """
-    try:
-        share = get_package_share_directory(PROFILE_PACKAGE)
-    except PackageNotFoundError:
-        return ""
-    path = Path(share) / PROFILE_RELATIVE
-    return str(path) if path.is_file() else ""
-
-
-def yaw_of(quaternion) -> float:
-    """The yaw of a `geometry_msgs/Quaternion`, in radians."""
-    along = 2.0 * (quaternion.w * quaternion.z + quaternion.x * quaternion.y)
-    across = 1.0 - 2.0 * (quaternion.y**2 + quaternion.z**2)
-    return math.atan2(along, across)
-
-
-def pose2d_of(transform) -> Pose2D:
-    """A `geometry_msgs/Transform` flattened to the floor."""
-    return Pose2D(
-        transform.translation.x, transform.translation.y, yaw_of(transform.rotation)
-    )
-
-
-def stamp_s(stamp) -> float:
-    return stamp.sec + stamp.nanosec * 1e-9
-
-
-def occupancy_of(grid: OccupancyGrid) -> OccupancyData:
-    origin = grid.info.origin.position
-    return OccupancyData(
-        width=grid.info.width,
-        height=grid.info.height,
-        resolution_m=grid.info.resolution,
-        origin_xy_m=(origin.x, origin.y),
-        cells=grid.data,
-    )
-
-
-def targets_of(array: SemanticTargetArray) -> list:
-    return [
-        TargetData(
-            target_id=target.target_id,
-            label=target.label,
-            x_m=target.pose.position.x,
-            y_m=target.pose.position.y,
-            observation_count=target.observation_count,
-            last_seen_s=stamp_s(target.last_seen),
-        )
-        for target in array.targets
-    ]
-
-
-def scan_of(scan: LaserScan) -> ScanData:
-    return ScanData(
-        angle_min_rad=scan.angle_min,
-        angle_increment_rad=scan.angle_increment,
-        range_min_m=scan.range_min,
-        range_max_m=scan.range_max,
-        ranges_m=scan.ranges,
-    )
 
 
 class BridgeNode(Node):
@@ -217,8 +141,7 @@ class BridgeNode(Node):
         self.pending_scan: LaserScan | None = None
         self.teleop = self.teleop_if_on()
 
-        self.tf_buffer = Buffer()
-        self.tf_listener = TransformListener(self.tf_buffer, self)
+        self.tf_poses = TfPoses(self)
 
         static_dir = Path(get_package_share_directory("dome_viz")) / "static"
         self.server = WebServer(
@@ -238,23 +161,13 @@ class BridgeNode(Node):
         self.get_logger().info(f"page at http://{host}:{port}/")
 
     def profiles(self, path: str) -> dict:
-        """Class profiles keyed by the detector label the robot publishes.
-
-        `load_class_profiles` keys them by `canonical_class` ("soda can"),
-        while `/semantic/targets` carries the detector label ("can"), so the
-        two are joined through each profile's `detector_labels`.
-        """
         if not path:
             self.get_logger().warning(
                 f"no class profiles found: looked for {PROFILE_PACKAGE}'s "
                 f"{PROFILE_RELATIVE}; targets will show raw labels"
             )
             return {}
-        by_canonical = load_class_profiles(path)
-        label_map = build_label_map(by_canonical)
-        return {
-            label: by_canonical[canonical] for label, canonical in label_map.items()
-        }
+        return profiles_by_label(path)
 
     def teleop_if_on(self) -> Teleop | None:
         """The drive rules, or None when the page must not drive the robot.
@@ -309,26 +222,6 @@ class BridgeNode(Node):
         if messages:
             self.server.broadcast(messages)
 
-    def lookup(self, parent: str, child: str, when: Time) -> Pose2D | None:
-        """`child`'s pose in `parent`, or None when TF has no fresh answer.
-
-        A `tf2` buffer only discards old transforms as new ones are inserted,
-        so once a publisher stops, its last transform keeps being returned for
-        ever. Anything older than TF_STALE_S is therefore treated as absent:
-        a dead publisher's final transform is not where the robot is now, and
-        returning it would draw a motionless robot as though it were live.
-        """
-        try:
-            transform = self.tf_buffer.lookup_transform(parent, child, when)
-        except TransformException as error:
-            self.get_logger().debug(f"no transform {parent} -> {child}: {error}")
-            return None
-        age_s = self.now_s() - stamp_s(transform.header.stamp)
-        if age_s > TF_STALE_S:
-            self.get_logger().debug(f"{parent} -> {child} is {age_s:.1f} s stale")
-            return None
-        return pose2d_of(transform.transform)
-
     def lookup_in_map(self, child: str, when: Time) -> Pose2D | None:
         """`child`'s pose in `map`, with `odom` standing in until a map exists.
 
@@ -337,7 +230,7 @@ class BridgeNode(Node):
         run has a map the stand-in stops: a missing `map -> odom` then means
         SLAM has died, and the robot must not be drawn in the wrong place.
         """
-        pose = self.lookup(MAP_FRAME, child, when)
+        pose = self.tf_poses.lookup(MAP_FRAME, child, when)
         if pose is not None:
             return pose
         with self.lock:
@@ -346,7 +239,7 @@ class BridgeNode(Node):
             return None
         if child == ODOM_FRAME:
             return Pose2D(0.0, 0.0, 0.0)
-        return self.lookup(ODOM_FRAME, child, when)
+        return self.tf_poses.lookup(ODOM_FRAME, child, when)
 
     def take_map(self, grid: OccupancyGrid) -> None:
         self.feed(self.view.on_map, occupancy_of(grid))
@@ -408,8 +301,8 @@ class BridgeNode(Node):
         self.reconcile_camera()
         self.resolve_scan()
         latest = Time()
-        robot_in_odom = self.lookup(ODOM_FRAME, ROBOT_FRAME, latest)
-        map_from_odom = self.lookup(MAP_FRAME, ODOM_FRAME, latest)
+        robot_in_odom = self.tf_poses.lookup(ODOM_FRAME, ROBOT_FRAME, latest)
+        map_from_odom = self.tf_poses.lookup(MAP_FRAME, ODOM_FRAME, latest)
         if map_from_odom is not None:
             self.feed(self.view.saw, "localized")
         else:
@@ -474,7 +367,7 @@ class BridgeNode(Node):
 
     def destroy_node(self) -> None:
         self.server.stop()
-        if self.teleop is not None and self.teleop.driver is not None:
+        if self.teleop is not None and self.teleop.needs_stop():
             self.publish_velocity(STOPPED)
         super().destroy_node()
 

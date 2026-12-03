@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-11-14
 # Updated: 2026-12-03
 # Open Source Under MIT license
@@ -15,19 +15,22 @@ from dome_semantic.class_profiles import TargetClassProfile, parse_class_profile
 from dome_viz.floor_plan import OccupancyData
 from dome_viz.function_lights import NOT_SEEN, STOPPED, WORKING
 from dome_viz.nav_state import OUTCOME_SHOW_S, GoalData
-from dome_viz.run_history import Pose2D
-from dome_viz.view_state import (
-    LASER_PERIOD_S,
+from dome_viz.page_messages import (
     LASER_RAY_STRIDE,
     LOST_TIMEOUT_S,
-    QUIET_S,
-    RUN_GAP_S,
     ScanData,
     TargetData,
-    ViewState,
     name_and_id,
     target_entry,
     view_angle_rad,
+)
+from dome_viz.run_history import Pose2D
+from dome_viz.view_state import (
+    CLOCK_BACK_S,
+    LASER_PERIOD_S,
+    QUIET_S,
+    RUN_GAP_S,
+    ViewState,
 )
 
 CAN_PROFILE = {
@@ -230,12 +233,11 @@ def test_new_run_clears_the_goal():
     assert not nav["is_active"]
 
 
-def test_nav_alone_neither_connects_nor_starts_a_run():
+def test_nav_alone_starts_no_run():
     state = ViewState(PROFILES)
     state.nav.on_status([GoalData("a", 0.0, "active")], 0.0)
     state.nav.on_explore("EXPL", 0.0)
-    (status,) = by_type(state.tick(1.0), "status")
-    assert status["state"] == "not_connected"
+    state.tick(1.0)
     assert state.run is None
 
 
@@ -277,11 +279,21 @@ def test_saw_evidence_lights_its_function():
     assert lit == {"lidar", "localized", "explore", "nav2", "vision"}
 
 
-def test_saw_neither_connects_nor_starts_a_run():
+def test_a_working_light_alone_connects_but_starts_no_run():
+    """The status line must not say "not connected" beside a green light."""
     state = ViewState(PROFILES)
     assert state.saw("nav2", 0.0) == []
     assert state.run is None
-    assert state.status_message(1.0)["state"] == "not_connected"
+    assert state.status_message(1.0)["state"] == "waiting_for_map"
+    assert state.status_message(QUIET_S + 1.0)["state"] == "not_connected"
+
+
+def test_last_heard_is_the_newest_sign_of_life():
+    state = ViewState(PROFILES)
+    assert state.status_message(0.0)["last_heard_ago_s"] is None
+    state.on_speed(0.0, 0.0)
+    state.saw("scan", 50.0)
+    assert state.status_message(60.0)["last_heard_ago_s"] == 10.0
 
 
 def test_unchanged_lights_send_no_message():
@@ -297,3 +309,41 @@ def test_a_new_run_starts_every_light_not_seen():
     state.tick(1.0)
     messages = state.on_speed(0.0, RUN_GAP_S + 10.0)
     assert set(lights_in(messages).values()) == {NOT_SEEN}
+
+
+def test_a_clock_gone_back_forgets_what_was_heard():
+    """I02: a restarted replay must not report ages from the future, nor
+    claim to be connected on the strength of one."""
+    state = ViewState(PROFILES)
+    state.on_speed(0.0, 500.0)
+    state.saw("scan", 500.0)
+    (status,) = by_type(state.tick(100.0), "status")
+    assert status["state"] == "not_connected"
+    assert set(status["ages_s"].values()) == {None}
+    assert status["run_s"] is None
+    assert state.saw_s == {}
+
+
+def test_a_clock_gone_back_starts_a_new_run():
+    state = ViewState(PROFILES)
+    state.on_pose(Pose2D(0.0, 0.0, 0.0), ORIGIN, 500.0)
+    messages = state.on_speed(0.0, 100.0)
+    (trail,) = by_type(messages, "trail")
+    assert trail["is_full"] and trail["points"] == []
+    assert state.run.start_s == 100.0
+
+
+def test_the_laser_is_sent_again_after_the_clock_goes_back():
+    state = ViewState(PROFILES)
+    scan = ScanData(0.0, 0.1, 0.1, 10.0, [1.0])
+    state.on_scan(ORIGIN, scan, 500.0)
+    assert by_type(state.on_scan(ORIGIN, scan, 100.0), "laser")
+
+
+def test_a_small_step_back_keeps_the_run():
+    """A live robot's viewer runs on wall time, which NTP may nudge."""
+    state = ViewState(PROFILES)
+    state.on_speed(0.0, 500.0)
+    run = state.run
+    state.on_speed(0.0, 500.0 - CLOCK_BACK_S / 2)
+    assert state.run is run

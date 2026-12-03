@@ -1,6 +1,6 @@
 ---
-version: "1.1"
-generated: "2026-11-16"
+version: "1.2"
+generated: "2026-12-03"
 ---
 
 # panels.js: everything on the page that isn't the map
@@ -141,7 +141,7 @@ The line reads one of three states from `ViewState`, plus a short sub-clause:
 | --- | --- | --- |
 | `live` | Live | map updated *since(map)* |
 | `waiting_for_map` | Waiting for the map | robot connected |
-| `not_connected` | Robot not connected | last heard *since(newest age)* |
+| `not_connected` | Robot not connected | last heard *since(`last_heard_ago_s`)* |
 
 There is a fourth case before any of these: **the socket to the viewer itself is closed.** That says "Not connected to the viewer", which is a different fault from the robot being gone, so it has different wording.
 

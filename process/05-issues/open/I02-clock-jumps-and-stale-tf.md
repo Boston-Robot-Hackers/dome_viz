@@ -92,3 +92,22 @@ negative age or claim to be connected on the strength of one.
 The `TF_OLD_DATA` warnings themselves come from `tf2`, not from `dome_viz`,
 and are correct: it is refusing to overwrite newer data with older. They are
 a symptom to read, not something to silence.
+
+## Fixed 2026-12-03: faces 1 and 2
+
+- **Face 1, a backwards clock.** `ViewState.forget_the_future` drops all that
+  was heard when the clock goes back more than `CLOCK_BACK_S` (1 s), so the
+  next message starts a new run. The 1 s leaves room for NTP on a live robot.
+- **The TF buffer too.** It was built without the node's clock, so it never
+  emptied on a restart, and the last run's final pose would have looked
+  fresh. `Buffer(node=...)` empties itself.
+- **The laser** had a second fault: its rate limit compared against a time in
+  the future, so no scan was sent until the clock caught up.
+- **Face 2, a wrong clock.** One warning, naming the age, for a transform over
+  an hour old (`WRONG_CLOCK_S`, `tf_poses.py`).
+- **Checked** on the real bridge with `wed03` stopped and replayed: the run
+  clock went from 13.2 s back to 1.0 s with no negative age. On wall time it
+  gave the one warning.
+
+**Still open: face 3**, a stopped `/clock` at the end of a replay pins the
+page at live. Replay only.

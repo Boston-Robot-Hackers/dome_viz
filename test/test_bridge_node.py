@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 12
+# Version: 13
 # Created: 2026-11-14
 # Updated: 2026-12-03
 # Open Source Under MIT license
@@ -24,8 +24,10 @@ from dome_telemetry_msgs.msg import BatteryStats
 from geometry_msgs.msg import PoseStamped, TransformStamped
 from nav_msgs.msg import OccupancyGrid, Odometry
 from nav_msgs.msg import Path as PlanPath
+from rclpy.clock import ClockType
 from rclpy.duration import Duration
 from rclpy.parameter import Parameter
+from rclpy.time import Time
 from sensor_msgs.msg import CompressedImage, LaserScan
 from std_msgs.msg import String
 
@@ -34,10 +36,11 @@ from dome_viz.bridge_node import (
     CAMERA_TOPIC,
     CMD_VEL_TOPIC,
     NAV_STATUS_TOPIC,
-    TF_STALE_S,
     BridgeNode,
 )
+from dome_viz.class_labels import default_profile_path
 from dome_viz.teleop import Direction
+from dome_viz.tf_poses import TF_STALE_S, WRONG_CLOCK_S
 
 
 class FakeServer:
@@ -182,8 +185,10 @@ def place_robot(
     transform by its stamp and a static transform carries no useful one.
     """
     stamp = (node.get_clock().now() - Duration(seconds=age_s)).to_msg()
-    node.tf_buffer.set_transform(a_transform("map", "odom", 0.0, 0.0, stamp), "test")
-    node.tf_buffer.set_transform(
+    node.tf_poses.buffer.set_transform(
+        a_transform("map", "odom", 0.0, 0.0, stamp), "test"
+    )
+    node.tf_poses.buffer.set_transform(
         a_transform("odom", "base_footprint", x_m, y_m, stamp), "test"
     )
 
@@ -267,7 +272,7 @@ def place_on_odom_only(node: BridgeNode, x_m: float, y_m: float):
     `odom -> laser`, and no `map -> odom`. Returns their stamp."""
     stamp = node.get_clock().now().to_msg()
     for child in ("base_footprint", "laser"):
-        node.tf_buffer.set_transform(
+        node.tf_poses.buffer.set_transform(
             a_transform("odom", child, x_m, y_m, stamp), "test"
         )
     return stamp
@@ -320,10 +325,12 @@ def test_a_scan_ahead_of_tf_is_sent_once_tf_catches_up(node):
     """
     now = node.get_clock().now()
     earlier = (now - Duration(seconds=0.05)).to_msg()
-    node.tf_buffer.set_transform(a_transform("map", "laser", 1.0, 0.0, earlier), "test")
+    node.tf_poses.buffer.set_transform(
+        a_transform("map", "laser", 1.0, 0.0, earlier), "test"
+    )
     node.take_scan(a_scan(now.to_msg()))
     assert "laser" not in types_in(node.server)
-    node.tf_buffer.set_transform(
+    node.tf_poses.buffer.set_transform(
         a_transform("map", "laser", 1.0, 0.0, now.to_msg()), "test"
     )
     node.push_pose()
@@ -373,7 +380,7 @@ def test_yaw_of_a_quarter_turn(node):
     )
     turned.transform.rotation.z = math.sin(math.pi / 4)
     turned.transform.rotation.w = math.cos(math.pi / 4)
-    node.tf_buffer.set_transform(turned, "test")
+    node.tf_poses.buffer.set_transform(turned, "test")
     node.push_pose()
     assert only(node.server, "robot")["yaw"] == pytest.approx(math.pi / 2, abs=1e-3)
 
@@ -405,7 +412,7 @@ def test_no_profile_path_gives_empty_profiles(node):
 def test_the_robots_installed_profiles_are_found_by_default():
     """Not a mock: the real file, so a move or rename in dome_semantic fails
     here instead of silently dropping every label."""
-    path = bridge_node.default_profile_path()
+    path = default_profile_path()
     assert path.endswith("dome_semantic/config/class_profiles.yaml")
     assert Path(path).is_file()
 
@@ -430,6 +437,51 @@ def test_a_stale_pose_leaves_the_state_disconnected(node):
     status = only(node.server, "status")
     assert status["ages_s"]["pose"] is None
     assert status["state"] == "not_connected"
+
+
+class FakeLogger:
+    """Records warnings; the rest of the node's logging is dropped."""
+
+    def __init__(self):
+        self.warnings: list = []
+
+    def warning(self, text: str, **options) -> None:
+        self.warnings.append(text)
+
+    def debug(self, text: str) -> None:
+        pass
+
+
+def test_a_wrong_clock_is_warned_about_once(node, monkeypatch):
+    """I02: a wall-time viewer on a bag's transforms draws no robot; say why."""
+    logger = FakeLogger()
+    monkeypatch.setattr(node, "get_logger", lambda: logger)
+    place_robot(node, age_s=WRONG_CLOCK_S + 60.0)
+    node.push_pose()
+    node.push_pose()
+    assert len(logger.warnings) == 1
+
+
+def test_a_robot_that_just_stopped_is_not_a_wrong_clock(node, monkeypatch):
+    logger = FakeLogger()
+    monkeypatch.setattr(node, "get_logger", lambda: logger)
+    place_robot(node, age_s=TF_STALE_S + 3.0)
+    node.push_pose()
+    assert logger.warnings == []
+
+
+def test_transforms_are_dropped_when_a_replay_restarts(monkeypatch):
+    """I02: else the last run's final pose, now in the future, looks fresh."""
+    bridge = bridge_with(monkeypatch, use_sim_time=True)
+    try:
+        clock = bridge.get_clock()
+        clock.set_ros_time_override(Time(seconds=500, clock_type=ClockType.ROS_TIME))
+        place_robot(bridge)
+        clock.set_ros_time_override(Time(seconds=100, clock_type=ClockType.ROS_TIME))
+        bridge.push_pose()
+        assert "robot" not in types_in(bridge.server)
+    finally:
+        bridge.destroy_node()
 
 
 PAGE = object()
@@ -488,6 +540,29 @@ def test_shutting_down_mid_hold_stops_the_robot(monkeypatch):
     bridge = bridge_with(monkeypatch, teleop=True)
     bridge.cmd_vel = FakePublisher()
     bridge.server.on_drive(PAGE, FORWARD)
+    bridge.destroy_node()
+    assert bridge.cmd_vel.twists == [(0.0, 0.0)]
+
+
+def test_shutting_down_just_after_a_release_stops_the_robot(monkeypatch):
+    """The release's zero waits for the next `push_drive`, which a shutdown
+    within that period never reaches."""
+    bridge = bridge_with(monkeypatch, teleop=True)
+    bridge.cmd_vel = FakePublisher()
+    bridge.server.on_drive(PAGE, FORWARD)
+    bridge.server.on_drive(PAGE, Direction(0.0, 0.0))
+    bridge.destroy_node()
+    assert bridge.cmd_vel.twists == [(0.0, 0.0)]
+
+
+def test_a_page_closed_by_the_shutdown_itself_stops_the_robot(monkeypatch):
+    """Stopping the real server closes every page, which lets go for it."""
+    bridge = bridge_with(monkeypatch, teleop=True)
+    bridge.cmd_vel = FakePublisher()
+    bridge.server.on_drive(PAGE, FORWARD)
+    monkeypatch.setattr(
+        bridge.server, "stop", lambda: bridge.server.on_drive(PAGE, None)
+    )
     bridge.destroy_node()
     assert bridge.cmd_vel.twists == [(0.0, 0.0)]
 

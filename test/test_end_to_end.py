@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_end_to_end — fake messages in at the ROS side, JSON out at a websocket
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-15
-# Updated: 2026-11-30
+# Updated: 2026-12-03
 # Open Source Under MIT license
 """The one test that exercises the whole chain with nothing faked in between.
 
@@ -178,7 +178,7 @@ def place_robot(node: BridgeNode) -> None:
         transform.transform.translation.x = x_m
         transform.transform.translation.y = y_m
         transform.transform.rotation.w = 1.0
-        node.tf_buffer.set_transform(transform, "test")
+        node.tf_poses.buffer.set_transform(transform, "test")
 
 
 async def collect(port: int, wanted: set) -> dict:

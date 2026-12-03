@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_teleop — the drive rules: scaling, the three stops, one driver
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-30
-# Updated: 2026-11-30
+# Updated: 2026-12-03
 # Open Source Under MIT license
 """`Teleop` and `direction_of`, with time passed in by hand."""
 
@@ -58,6 +58,16 @@ def test_release_stops_once_then_nothing(teleop):
 def test_a_release_at_rest_sends_nothing(teleop):
     teleop.on_drive(PAGE, RELEASE, 0.0)
     assert teleop.due(0.0) is None
+
+
+def test_a_stop_is_needed_from_the_first_command_until_the_zero_is_sent(teleop):
+    assert not teleop.needs_stop()
+    teleop.on_drive(PAGE, FORWARD, 0.0)
+    assert teleop.needs_stop()
+    teleop.on_drive(PAGE, RELEASE, 0.1)
+    assert teleop.needs_stop()
+    teleop.due(0.1)
+    assert not teleop.needs_stop()
 
 
 def test_silence_stops_once_then_nothing(teleop):

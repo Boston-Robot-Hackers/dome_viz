@@ -1,5 +1,5 @@
 ---
-version: "1.6"
+version: "1.7"
 generated: "2026-12-03"
 ---
 
@@ -7,7 +7,7 @@ generated: "2026-12-03"
 
 Every other module in `dome_viz` is deliberately ignorant. `floor_plan` and `wall_fit` know about numpy grids; `view_state` and `run_history` know about dictionaries that happen to serialise as JSON; `web_server` knows about sockets. **None of them import `rclpy`.** `bridge_node` is where that ignorance is paid for: it is the single adapter that turns the robot's topics into `ViewState` calls, and `ViewState`'s messages into websocket traffic.
 
-This is the *ports and adapters* shape, and the payoff is visible in the test suite: 63 of the project's 74 tests need no ROS graph at all.
+This is the *ports and adapters* shape, and the payoff is visible in the test suite: most of the project's tests need no ROS graph at all.
 
 ## The shape of the thing
 
@@ -76,8 +76,8 @@ Reading the *node's* clock rather than `time.time()` is what makes `ros2 bag pla
 There is no pose topic. The robot's position is a TF lookup on a timer, and it takes **two** of them:
 
 ```python
-robot_in_odom = self.lookup(ODOM_FRAME, ROBOT_FRAME, latest)
-map_from_odom = self.lookup(MAP_FRAME, ODOM_FRAME, latest)
+robot_in_odom = self.tf_poses.lookup(ODOM_FRAME, ROBOT_FRAME, latest)
+map_from_odom = self.tf_poses.lookup(MAP_FRAME, ODOM_FRAME, latest)
 if map_from_odom is not None:
     self.feed(self.view.saw, "localized")
 else:
@@ -88,13 +88,7 @@ if robot_in_odom is None or map_from_odom is None:
 
 `ViewState.on_pose` composes the two into the robot's pose in `map`, and the trail stores that pose as it is (see `run_history`). The trail once kept `odom` points and re-projected them through the current `map → odom`; that turned SLAM's drift corrections into a rotation of the whole old trail, so it was dropped. A single `lookup_in_map(ROBOT_FRAME)` would give the same pose, but asking for `map → odom` by itself has a second use: **only the real transform counts as "localized"** for the function lights. The stand-in described below does not.
 
-A failed lookup returns `None` and the push is skipped:
-
-```python
-except TransformException as error:
-    self.get_logger().debug(f"no transform {parent} -> {child}: {error}")
-    return None
-```
+A failed lookup returns `None` and the push is skipped.
 
 This is the one place where "return `None` on a problem" is the right answer rather than a style violation: TF not yet having a transform is a **normal startup and replay condition**, not an error, and the alternative — inventing a pose — would draw the robot somewhere it has never been.
 
@@ -103,7 +97,7 @@ This is the one place where "return `None` on a problem" is the right answer rat
 Until SLAM is up, nothing publishes `map → odom`, so the second lookup above has no answer and the robot would stay hidden. Instead, **until this run's first map, `odom` is taken to coincide with `map`**:
 
 ```python
-pose = self.lookup(MAP_FRAME, child, when)
+pose = self.tf_poses.lookup(MAP_FRAME, child, when)
 if pose is not None:
     return pose
 with self.lock:
@@ -112,42 +106,14 @@ if has_map:
     return None
 if child == ODOM_FRAME:
     return Pose2D(0.0, 0.0, 0.0)
-return self.lookup(ODOM_FRAME, child, when)
+return self.tf_poses.lookup(ODOM_FRAME, child, when)
 ```
 
 This is a **reasoned assumption, not a guess**: the robot starts at the map's origin anyway, so the two frames coincide when SLAM starts. Once a map has arrived the stand-in switches off. After that, a missing `map → odom` means SLAM has died, and the robot must vanish rather than be drawn in the wrong place.
 
 When SLAM does start, the robot is placed by the real `map → odom` from then on. Trail points recorded before that keep their stand-in positions; since the robot started at the map's origin, they are close to right.
 
-### The absent answer that isn't an exception
-
-There is a second, nastier way for TF to have no real answer, and it does *not* raise. **A `tf2` buffer only discards old transforms as new ones are inserted.** When the publishers stop, whatever it last held simply stays, and a `Time()` lookup — "latest available" — goes on returning it with no staleness limit at all.
-
-The first live run against the robot showed what that costs. The robot's stack went away entirely, and the bridge kept emitting a pose ten times a second, all identical, while reporting the page a green `"live"`:
-
-```
-state: "live"
-ages_s: {map: 42.7, odom: 38.9, pose: 0.0, ...}
-```
-
-Note `pose: 0.0` against `map: 42.7`. **The pose timer was manufacturing its own liveness**: every other source's age means "a message arrived", but `pose` is driven by our own timer, so its age meant only "the timer ran". A motionless robot presented as live is indistinguishable from a robot that is merely parked — which is precisely the distinction the status line exists to draw.
-
-The fix is to judge the transform by its own stamp:
-
-```python
-age_s = self.now_s() - stamp_s(transform.header.stamp)
-if age_s > TF_STALE_S:
-    return None
-```
-
-Two things make this the right place for it rather than patching the status logic:
-
-- **It treats the data, not the symptom.** A dead publisher's final transform is not where the robot is; returning it is returning a bad value, which the project's own error rules forbid.
-- **The status then fixes itself.** No pose message means `heard("pose")` is never called, so every source falls quiet and `ViewState`'s existing `QUIET_S` logic reaches `not_connected` unaided. No change to the pure modules at all.
-
-Measured against a publisher that genuinely dies: the robot stops being drawn `TF_STALE_S` later, and the page says `not_connected` `TF_STALE_S + QUIET_S` later. `TF_STALE_S` is 2.0 s against slam_toolbox's configured 0.05 s publish period — a factor of forty, so it cannot reject a live transform.
-
-A pleasing side effect: the check is meaningful at *both* call sites despite measuring subtly different things. For the pose it is the transform's true staleness; for the laser, where the lookup asks at the scan's own stamp and `tf2` returns that stamp back, it becomes "don't draw a scan older than two seconds" — which is also what you want.
+A transform that exists but is old also counts as absent. That rule, and the warning about a wrong clock, live in **`tf_poses`** (chapter 15).
 
 The laser follows the same pattern but asks at the scan's *own* stamp, `Time.from_msg(scan.header.stamp)`, so rays are placed where the lidar was when it swept, not where the robot is now.
 
@@ -245,6 +211,8 @@ signal.signal(signal.SIGTERM, stop_on_sigterm)
 
 So `rclpy` installs no handlers. SIGINT raises `KeyboardInterrupt` as Python always does, SIGTERM is turned into one, and `main`'s `finally` destroys the node while the context is still valid.
 
+`destroy_node` asks `Teleop.needs_stop()`, not merely whether a page is driving. **Stopping the server closes every page first**, and a closed page lets go of its arrow. By the time the zero is considered there is no driver, only a stop still owed. Checking the driver alone lost the stop in exactly the case it was written for.
+
 The first message to a new page is `{"type": "teleop", "is_on": ...}`, ahead of the snapshot, so the page knows whether to show its Drive panel.
 
 ## Nav2: three more subscriptions, and one left out
@@ -255,7 +223,7 @@ F04 adds `subscribe_nav`: the `navigate_to_pose` action status, `/plan`, and the
 - **A plan outside `map`**, or explorer status that is not its JSON, is logged **once** (`once=True`) and dropped, not guessed at.
 - **The action's feedback is deliberately not subscribed to.** It arrives at 100 Hz, and only a subscriber makes the Pi send it over Wi-Fi. The distance left comes from the plan's length instead, which `nav_state` works out. Same principle as the camera: the viewer costs the Pi nothing.
 
-The converters live in `nav_inputs`, not here, because this file was already well past the style guide's size.
+The converters live in `nav_inputs`, and those for the map, scan and targets in `robot_inputs` (X03). This file keeps the wiring only.
 
 ## Function lights: evidence without a subscription
 
@@ -277,25 +245,9 @@ The other evidence is noted where it already passes through:
 
 In a replay, `rosbag2_player` is the publisher, so these lights show what the bag recorded.
 
-## Conversions as free functions
-
-The ROS-message-to-plain-data translations are module-level functions, not methods: `occupancy_of`, `targets_of`, `scan_of`, `pose2d_of`, `yaw_of`, `stamp_s`. They need no node, so they take none, and they can be read and reasoned about without the class.
-
-`yaw_of` is the only one with real content — the standard quaternion-to-yaw reduction, which collapses to two terms once you only want rotation about *z*:
-
-```python
-along = 2.0 * (quaternion.w * quaternion.z + quaternion.x * quaternion.y)
-across = 1.0 - 2.0 * (quaternion.y**2 + quaternion.z**2)
-return math.atan2(along, across)
-```
-
-Using `atan2` rather than `asin` keeps all four quadrants, so a robot facing backwards reads as ±π rather than wrapping to zero.
-
 ## Observations
 
-- **`class_profile_path` defaults to empty**, which makes targets display a raw label and a two-letter prefix (`CA7`) instead of `soda can · CN1`. `dome_semantic` does not install its `class_profiles.yaml`; the only installed copy belongs to `dome_vision_ros`. This wants settling at TF01.9, either as a launch default or a vendored copy.
 - **The 10 Hz pose timer does two jobs** — pose pushes and camera reconciliation. It works and it avoids a second timer, but the coupling is incidental; a reader could reasonably expect `reconcile_camera` to live on its own timer.
-- **The stop on shutdown misses one case.** `destroy_node` sends the zero only while a page is driving; a release in the 50 ms before shutdown, whose zero the timer has not yet published, is lost. Logged in `chores.md`.
 - **Topic names are constants, not parameters.** Fine for one robot; the moment a second namespace appears they should become declared parameters.
-- **A silent source is handled, but by `ViewState`, not here.** `/telemetry/battery` is currently disabled on the robot and simply never arrives. Nothing in the bridge notices or needs to, because `is_connected` is an `any` over source ages and the run-gap check uses the most recent message from *any* source.
+- **A silent source is handled, but by `ViewState`, not here.** `/telemetry/battery` is currently disabled on the robot and simply never arrives. Nothing in the bridge notices or needs to, because any one sign of life counts as connected and the run-gap check uses the most recent message from *any* source.
 - **Under `use_sim_time` nothing can ever go stale**, because a stopped bag stops `/clock` and the node's clock freezes with it, so `TF_STALE_S` is never exceeded. That is the right behaviour for a paused replay, but it does mean the staleness guard protects live running only.
