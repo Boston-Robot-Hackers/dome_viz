@@ -555,13 +555,13 @@ camera frames.
 
 ## TF01.12 — Demo on the viewer VM
 
-**Status**: not done.
+**Status**: done 2026-12-03.
 
 - **Step 1 passed 2026-12-02** (user): the `viz01` bag demo works in the
   VM's browser and on the Mac.
 - **Deferred checks below all passed live, 2026-12-02.**
-- **Left**: steps 2–4, the live demo in both browsers and the three Pi CPU
-  readings.
+- **Steps 2–4 passed 2026-12-03**, reported by the user: the live demo and
+  the Pi CPU check. The CPU figures were not recorded.
 
 **Description**: The VM already sees the robot over DDS (RViz runs there),
 so just confirm `ros2 topic list` shows `/map` and `/semantic/targets`.

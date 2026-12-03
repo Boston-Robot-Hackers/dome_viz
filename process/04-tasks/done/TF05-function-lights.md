@@ -150,7 +150,8 @@ is clean, and the manual checks are recorded here with their results.
 
 ## TF05.5 — Live check with the robot
 
-**Status**: not done.
+**Status**: done 2026-12-03. **Passed on the robot**, reported by the user:
+the light check and the Pi CPU comparison. The CPU figures were not recorded.
 
 **Description**: F05's How to Demo, live: stop and restart one function
 (the explorer is the easiest) and watch its light. Take the Pi's CPU with

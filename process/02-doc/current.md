@@ -4,18 +4,10 @@
 
 ### Pick up here (2026-12-03)
 
-- **F05, function lights, is built** (TF05.0-TF05.4): eight lights in the top
-  bar, approved by the user in the browser; 205 tests pass.
-- **Next is TF05.5, the live check on the robot**: stop and restart the
-  explorer and watch its light; take the Pi's CPU with the viewer stopped
-  and running. Then close F05.
-- **Do TF01.12 in the same robot session**: it needs Pi CPU readings too,
-  and is all that keeps F01 open.
-
-### Next
-
-- **F05**: TF05.5's live check.
-- **F01**: TF01.12's live demo and Pi CPU readings (commands in TF01.12).
+- **F05 and F01 closed**: their live checks passed on the robot. 205 tests
+  pass.
+- **No feature is open.** What is left is I02 and the chores below; the user
+  picks what comes next.
 
 ### Open issues
 

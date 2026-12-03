@@ -2,13 +2,13 @@
 
 **Priority**: High
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: A friendly, good-looking view of the robot's map as it is
 built, running entirely on a viewer machine connected to the robot (an Ubuntu

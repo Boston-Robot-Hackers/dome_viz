@@ -213,3 +213,6 @@
   settled the evidence. Decisions: **no "Link" light** (it repeated the
   status line); **"Localized", not "SLAM"** (AMCL publishes the same
   transform). 205 tests. Only the live check, TF05.5, is left.
+- **F05 and F01 closed**: TF05.5 and TF01.12 passed on the robot (user): the
+  lights, the live demo and the Pi CPU checks. CPU figures not recorded.
+  205 tests.

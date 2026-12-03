@@ -4,13 +4,13 @@
 
 **Approved:** 2026-12-02, by the user.
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: A row of lights in the top bar, one per **key function of
 the robot**, showing at a glance which are working. A function is judged by
