@@ -2,17 +2,20 @@
 
 ## Open
 
-### Pick up here (2026-12-03)
+### Pick up here (2026-12-03, second session)
 
-- **F05 and F01 closed**: their live checks passed on the robot. **No
-  feature is open.**
-- **Chores done**: the shutdown stop, I02's backwards and wrong clock, "any
-  sign of life counts as connected", and the file splits (`history.md`).
-  220 tests pass.
-- **Next**: the two checks below, when the robot is up; then the user picks.
+- **dome2's `viz` now turns the drive arrows on** (`--options "viz"`,
+  `--preset viz`). New `make drive` does the same; `make view` stays view-only.
+- **`make view`, `drive` and `replay` source the workspace themselves**, so
+  they work in a fresh terminal. 225 tests pass. No feature is open.
+- **dome2's half is not committed**: launch file, test, README and chores in
+  `~/ros2_ws/src/dome2`. Its tests pass.
+- **Next**: the checks below, when the robot is up; then the user picks.
 
 ### Next
 
+- **The arrows by the new routes**: `make drive` and dome2's `--options "viz"`
+  show the Drive panel and move the robot. Not yet tried in a browser.
 - **Shutdown stop, on the robot**: hold an arrow in the Drive panel, stop the
   viewer, and confirm the robot stops. Tested only with stand-ins so far.
 - **The "last heard" text** in a browser: stop the robot's stack and read the

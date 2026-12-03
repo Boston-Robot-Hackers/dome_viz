@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # remote.launch.py — dome_viz's bridge and web page, on the remote computer
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-11-15
-# Updated: 2026-12-01
+# Updated: 2026-12-03
 # Open Source Under MIT license
 #
 # Usage:
 #   bl dome_viz remote.launch.py                   # live robot, wall time
 #   bl dome_viz remote.launch.py --sim_time True   # bag replay (make replay)
 #   bl dome_viz remote.launch.py --teleop True     # live robot, page can drive it
-#   bl dome2 remote.launch.py --options "v"        # via dome2's "viz" subsystem
+#   bl dome2 remote.launch.py --options "vi"       # via dome2, page can drive it
 """Starts `bridge_node` and logs the addresses the page can be opened at.
 
 A `better_launch` launchfile, like the rest of the DOME packages: run it with
@@ -26,7 +26,8 @@ through `params`, which are the two mechanisms observed to work.
 
 **`--teleop True` lets the page drive the robot**, by publishing `/cmd_vel`.
 It is off by default because the page has no login: with it on, anyone who
-can open the page can move the robot. The bridge ignores it on sim time.
+can open the page can move the robot. dome2's `viz` subsystem turns it on.
+The bridge ignores it on sim time.
 
 **The Drive panel's speeds are in `config/bridge.yaml`**, passed as a
 parameter file. The launch arguments below go in `params` and are not in the

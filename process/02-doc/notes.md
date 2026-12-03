@@ -293,7 +293,9 @@ only; nothing is launched there.
 bl dome_viz remote.launch.py --teleop True
 ```
 
-Off by default; forced off with `--sim_time True`. Speeds are the
+Or `make drive`. Off by default here, but **dome2's `viz` subsystem turns it
+on** (`--options "viz"`, `--preset viz`; user, 2026-12-03). `make view` is the
+view-only way to run it. Forced off with `--sim_time True`. Speeds are the
 `teleop_linear_mps` (0.15) and `teleop_angular_radps` (0.35) parameters,
 set in `config/bridge.yaml` (loaded by `remote.launch.py`; the code defaults
 must match, and `test_bridge_node` checks they do).

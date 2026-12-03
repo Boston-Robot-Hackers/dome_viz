@@ -22,20 +22,27 @@ source install/setup.bash
 ## Usage
 
 ```bash
-make    # list targets
+make          # list targets
+make view     # live robot, view only
+make drive    # live robot, and the page can drive it
 ```
+
+The targets source the workspace themselves. From any other directory, use
+`make -C ~/ros2_ws/src/dome_viz view`.
 
 ### Driving the robot from the page
 
 ```bash
-bl dome_viz remote.launch.py --teleop True
+make drive                                  # or: bl dome_viz remote.launch.py --teleop True
+bl dome2 remote.launch.py --options "viz"   # dome2's viz turns it on too
 ```
 
 A **Drive** panel appears at the bottom of the sidebar. Hold an arrow to
 move; let go to stop. Speeds are low (0.15 m/s, 0.35 rad/s), set in `config/bridge.yaml`.
 
 - **The page has no login.** With teleop on, anyone who can open the page can
-  drive the robot, so it is off unless you launch it this way.
+  drive the robot, so `make view` and a plain
+  `bl dome_viz remote.launch.py` leave it off.
 - **Run one teleop at a time.** The pad and navigation use the same
   `/cmd_vel`, and two sources at once fight each other.
 - It is never available on a bag replay.

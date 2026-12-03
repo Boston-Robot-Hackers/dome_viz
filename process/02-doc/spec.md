@@ -70,7 +70,8 @@ One, and only when the bridge is launched with teleop turned on (F03):
 | `/cmd_vel` | `geometry_msgs/Twist` | the base (`dome2`) |
 
 - **Off by default.** The page has no login, so anyone on the network could
-  drive the robot; a launch argument turns teleop on.
+  drive the robot; a launch argument turns teleop on. dome2's `viz` subsystem
+  passes that argument, so a viewer started through dome2 can drive.
 - **Only while the control is held.** Nothing is published at rest.
 - **Stops by itself**: a zero velocity goes out when the control is released,
   when the page's websocket drops, or when commands stop arriving.

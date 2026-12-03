@@ -225,3 +225,7 @@
   working function light, so the status line and the lights always agree.
 - **Files split**, no behaviour change: `robot_inputs.py`, `class_labels.py`,
   `tf_poses.py`, `page_messages.py` and `static/map_draw.js`. 220 tests.
+- **Decided: dome2's `viz` includes the drive arrows** (user); the default in
+  this package stays off. New `make drive`.
+- **`make view` and `make replay` fixed** for a terminal that has not sourced
+  the workspace (`chores.md`). 225 tests.
