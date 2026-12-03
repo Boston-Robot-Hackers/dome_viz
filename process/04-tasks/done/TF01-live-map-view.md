@@ -4,6 +4,28 @@
 
 For each task step, add a test when feasible. If not feasible, note why.
 
+## Status
+
+| Step | Title | Status |
+|---|---|---|
+| TF01.0 | Decide the web stack | done (2026-11-13) |
+| TF01.1 | Layout mockup | done (2026-11-13) |
+| TF01.2 | Package skeleton | done (2026-11-14) |
+| TF01.3 | Floor plan cleanup (pure) | done (2026-11-14) |
+| TF01.4 | View state (pure) | done (2026-11-14) |
+| TF01.5 | Local web server | done (2026-11-14) |
+| TF01.6 | Bridge node | done (2026-11-14) |
+| TF01.7 | Page: floor plan, robot, pan and zoom | done (2026-11-15) |
+| TF01.8 | Page: objects, camera, status | done (2026-11-16) |
+| TF01.9 | Launch and make target | done (2026-11-15) |
+| TF01.10 | A replay bag with the map and camera | done (2026-11-15) |
+| TF01.11 | Test suite | done (2026-11-15) |
+| TF01.12 | Demo on the viewer VM | done (2026-12-03) |
+| TF01.13 | Lighter fitted walls | done (2026-11-16) |
+| TF01.14 | Show the wall cells as well | done (2026-11-16) |
+| TF01.15 | A key to the map's symbols | done (2026-11-16) |
+| TF01.16 | Show the robot before the map arrives | done (2026-11-16) |
+
 ## Shape
 
 - **Pure modules** with no ROS imports: `floor_plan.py`, `view_state.py`.
@@ -20,8 +42,6 @@ TF01.13–TF01.16 were added after TF01.12 but **run before it**, so the demo
 shows the finished page. The numbers follow the order the steps were added.
 
 ## TF01.0 — Decide the web stack
-
-**Status**: done 2026-11-13.
 
 **Description**: Pick the websocket/HTTP server library (e.g. `websockets`
 or `aiohttp`) and how it runs beside `rclpy`'s executor.
@@ -43,7 +63,7 @@ library loaded from a local file. The TF01.1 mockup uses the same choice.
 
 ## TF01.1 — Layout mockup
 
-**Status**: done 2026-11-13, approved by the user, then extended and
+**Result**: done 2026-11-13, approved by the user, then extended and
 re-approved the same day.
 
 **Description**: A static, clickable mockup of the page, before any page
@@ -93,8 +113,6 @@ TF01.4's messages if the layout needs fields they don't carry.
 
 ## TF01.2 — Package skeleton
 
-**Status**: done 2026-11-14.
-
 **Description**: An `ament_python` package:
 
 - `package.xml`: `rclpy`, `nav_msgs`, `sensor_msgs`, `tf2_ros`,
@@ -120,7 +138,7 @@ test loads each module.
 
 ## TF01.3 — Floor plan cleanup (pure)
 
-**Status**: done 2026-11-14, with a fix the same day.
+**Result**: done 2026-11-14, with a fix the same day.
 
 **Description**: `floor_plan.py` turns `OccupancyGrid` data (width, height,
 resolution, origin, cells) into a compact grid of three classes: wall, free
@@ -164,8 +182,6 @@ and unknown. numpy only.
   an unchanged map gives the same segments.
 
 ## TF01.4 — View state (pure)
-
-**Status**: done 2026-11-14.
 
 **Description**: `view_state.py` builds the JSON messages the page gets.
 
@@ -237,8 +253,6 @@ ticker.
 
 ## TF01.5 — Local web server
 
-**Status**: done 2026-11-14.
-
 **Description**: `web_server.py` serves `static/` and one websocket on the
 local network.
 
@@ -271,7 +285,7 @@ binds to the `host` it is given, and that two pages both get the broadcast.
 
 ## TF01.6 — Bridge node
 
-**Status**: done 2026-11-14; amended 2026-11-15 for I01.
+**Result**: done 2026-11-14; amended 2026-11-15 for I01.
 
 **Description**: `bridge_node.py`, the ROS adapter, subscribes to:
 
@@ -328,7 +342,7 @@ topic can't flood the browser.
 
 ## TF01.7 — Page: floor plan, robot, pan and zoom
 
-**Status**: done 2026-11-15. **The manual browser test passed**, all eight
+**Result**: done 2026-11-15. **The manual browser test passed**, all eight
 steps, against live robot data and the `viz01` replay ("it all looks
 good").
 
@@ -392,8 +406,6 @@ worth adding for this.
 
 ## TF01.8 — Page: objects, camera, status
 
-**Status**: done 2026-11-16.
-
 **Description**:
 
 - Draw each target as a badge with its icon, display name and ID, readable
@@ -451,8 +463,6 @@ banner, and the four "this run" graphs.
 
 ## TF01.9 — Launch and make target
 
-**Status**: done 2026-11-15.
-
 **Description**: `launch/view.launch.py` starts the bridge (args:
 `use_sim_time`, `host`, `port`) and prints the page URLs: `localhost` and
 the VM's network address. A `make view` target in the Makefile runs it.
@@ -487,8 +497,6 @@ the node.
 
 ## TF01.10 — A replay bag with the map and camera
 
-**Status**: done 2026-11-15.
-
 **Description**: On the robot, record a short drive with `/map` and
 `/oak/image_annotated_compressed` added to the usual topics
 (`dome_semantic`'s `notes.md`, "Bag replay of a drive"). Copy it to the
@@ -515,7 +523,7 @@ viewer VM. Write the record and replay commands in `notes.md`.
 
 ## TF01.11 — Test suite
 
-**Status**: done 2026-11-15. **85 tests pass**, `ruff check` and `ruff
+**Result**: done 2026-11-15. **85 tests pass**, `ruff check` and `ruff
 format --check` clean on `dome_viz/`, `test/`, `launch/` and `setup.py`.
 
 **Description**: Make sure TF01.2–TF01.6 and TF01.9's tests exist and pass,
@@ -554,8 +562,6 @@ camera frames.
 *Test*: this step is the tests.
 
 ## TF01.12 — Demo on the viewer VM
-
-**Status**: done 2026-12-03.
 
 - **Step 1 passed 2026-12-02** (user): the `viz01` bag demo works in the
   VM's browser and on the Mac.
@@ -630,7 +636,7 @@ the page open and the camera off, and with the camera on.
 
 ## TF01.13 — Lighter fitted walls
 
-**Status**: done 2026-11-16. The user approved the second pass ("it looks
+**Result**: done 2026-11-16. The user approved the second pass ("it looks
 good now").
 
 **Description**: The user found the fitted walls too heavy. `drawWalls`
@@ -654,7 +660,7 @@ stroked them at `max(2.5 px, 7 cm)` in near-black ink. Halve that to
 
 ## TF01.14 — Show the wall cells as well
 
-**Status**: done 2026-11-16. Started as an experiment; **kept** by the user.
+**Result**: done 2026-11-16. Started as an experiment; **kept** by the user.
 
 **Description**: The user wants to see every occupied map cell, not only
 the clutter the wall fitter left over.
@@ -668,7 +674,7 @@ manual.
 
 ## TF01.15 — A key to the map's symbols
 
-**Status**: done 2026-11-16. The user approved it ("looks good").
+**Result**: done 2026-11-16. The user approved it ("looks good").
 
 **Description**: The user asked for a legend.
 
@@ -693,8 +699,6 @@ The entries:
 *Test*: manual; each entry checked against the map, in both themes.
 
 ## TF01.16 — Show the robot before the map arrives
-
-**Status**: done 2026-11-16.
 
 **Description**: The user asked for the page to start showing things as
 soon as odometry first arrives. Until now the page waited for the first

@@ -11,9 +11,20 @@ rule (green, red after green, grey). `ViewState` holds it and sends a
 kinds of evidence it does not already record: the `map -> odom` age and the
 graph checks. The page draws the row in the top bar.
 
+## Status
+
+| Step | Title | Status |
+|---|---|---|
+| TF05.0 | Settle the evidence for two lights | done (2026-12-03) |
+| TF05.1 | The lights, as a pure class | done (2026-12-03) |
+| TF05.2 | Evidence and wiring | done (2026-12-03) |
+| TF05.3 | The page | done (2026-12-03) |
+| TF05.4 | Write the remaining tests | done (2026-12-03) |
+| TF05.5 | Live check with the robot | done (2026-12-03) |
+
 ## TF05.0 — Settle the evidence for two lights
 
-**Status**: done 2026-12-03. Read-only checks from the VM. Robot first on
+**Result**: done 2026-12-03. Read-only checks from the VM. Robot first on
 drivers and SLAM only, then on `--preset "semantic explore"`, standing
 still:
 
@@ -47,7 +58,7 @@ Record the findings here and correct F05 if anything differs.
 
 ## TF05.1 — The lights, as a pure class
 
-**Status**: done 2026-12-03. 9 tests in `test_function_lights.py`; 194 in
+**Result**: done 2026-12-03. 9 tests in `test_function_lights.py`; 194 in
 all; `ruff` clean.
 
 - **States are named by meaning**: `working`, `stopped`, `not_seen`. The
@@ -74,7 +85,7 @@ green; a light never green stays grey; no message without a change.
 
 ## TF05.2 — Evidence and wiring
 
-**Status**: done 2026-12-03. 205 tests pass (6 new in `test_view_state.py`,
+**Result**: done 2026-12-03. 205 tests pass (6 new in `test_view_state.py`,
 5 in `test_bridge_node.py`); `ruff` clean.
 
 - **All evidence is a time.** `ViewState.saw(name, now_s)` notes evidence
@@ -113,7 +124,7 @@ with the graph query patched.
 
 ## TF05.3 — The page
 
-**Status**: done 2026-12-03, approved by the user in the browser.
+**Result**: done 2026-12-03, approved by the user in the browser.
 
 - **New `static/lights.js`**, loaded after `nav.js`, fills `handlers.lights`
   and wraps `onPanels`; the row sits in the top bar just left of the status
@@ -138,7 +149,7 @@ when the bag ends they turn red.
 
 ## TF05.4 — Write the remaining tests
 
-**Status**: done 2026-12-03. 205 tests pass: `test_function_lights.py`
+**Result**: done 2026-12-03. 205 tests pass: `test_function_lights.py`
 (9), and the lights tests in `test_view_state.py` (6) and
 `test_bridge_node.py` (5); `ruff` clean on the changed files. Manual
 results are in TF05.3, and TF05.5 for the live run.
@@ -150,7 +161,7 @@ is clean, and the manual checks are recorded here with their results.
 
 ## TF05.5 — Live check with the robot
 
-**Status**: done 2026-12-03. **Passed on the robot**, reported by the user:
+**Result**: done 2026-12-03. **Passed on the robot**, reported by the user:
 the light check and the Pi CPU comparison. The CPU figures were not recorded.
 
 **Description**: F05's How to Demo, live: stop and restart one function

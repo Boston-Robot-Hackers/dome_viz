@@ -2,6 +2,8 @@
 
 **Priority**: Medium
 
+**Date Created:** 2026-11-30
+
 **Approved:** 2026-11-30, by the user, with the spec change it needs.
 
 **Done:** yes

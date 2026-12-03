@@ -11,9 +11,22 @@ shows the status line. The rules (what counts as active, when to clear, how
 much path to send) live in the pure class, so they can be tested without ROS
 or a browser.
 
+## Status
+
+| Step | Title | Status |
+|---|---|---|
+| TF04.0 | Confirm the topics and record a bag | done (2026-12-02) |
+| TF04.1 | Nav state, as a pure class | done (2026-12-02) |
+| TF04.2 | Wire it into view state and run start | done (2026-12-02) |
+| TF04.3 | The bridge subscribes | done (2026-12-02) |
+| TF04.4 | The page draws the goal and the path | done (2026-12-02) |
+| TF04.5 | The status line | done (2026-12-02) |
+| TF04.6 | Write the remaining tests | done (2026-12-02) |
+| TF04.7 | Live check with the robot | done (2026-12-03) |
+
 ## TF04.0 — Confirm the topics and record a bag
 
-**Status**: done 2026-12-02. Findings below; the replay bag is `wed03`.
+**Result**: done 2026-12-02. Findings below; the replay bag is `wed03`.
 
 ### Found so far
 
@@ -133,7 +146,7 @@ test against.
 
 ## TF04.1 — Nav state, as a pure class
 
-**Status**: done 2026-12-02. 17 tests in `test_nav_state.py`; 164 in all
+**Result**: done 2026-12-02. 17 tests in `test_nav_state.py`; 164 in all
 pass, `ruff` clean.
 
 ### What was done, and where it differs from the plan
@@ -186,7 +199,7 @@ is ignored; snapshot mid-goal; exploring on and off.
 
 ## TF04.2 — Wire it into view state and run start
 
-**Status**: done 2026-12-02. 168 tests pass, `ruff` clean.
+**Result**: done 2026-12-02. 168 tests pass, `ruff` clean.
 
 - `ViewState.nav` is a `NavState`; a new run replaces it and sends its empty
   message. The snapshot carries `nav`, and `tick` passes on `nav.tick`.
@@ -206,7 +219,7 @@ it; nav messages alone do not make the status "live" or start a run.
 
 ## TF04.3 — The bridge subscribes
 
-**Status**: done 2026-12-02. 185 tests pass, `ruff` clean.
+**Result**: done 2026-12-02. 185 tests pass, `ruff` clean.
 
 - **Converters in a new `nav_inputs.py`**, not `bridge_node.py` (already
   439 lines, now 497 with the subscriptions). Accepted, executing and
@@ -244,7 +257,7 @@ chosen, bad JSON skipped. The subscriptions themselves are checked against
 
 ## TF04.4 — The page draws the goal and the path
 
-**Status**: done 2026-12-02. The user checked it on a `wed03` replay:
+**Result**: done 2026-12-02. The user checked it on a `wed03` replay:
 route and flag show, follow replans, clear between goals, and turn with
 Square up. (A first look showed nothing; the bridge was sending the route,
 so most likely a page loaded before the rebuild.)
@@ -273,7 +286,7 @@ when it ends, rotate with Square up, and show in the Key.
 
 ## TF04.5 — The status line
 
-**Status**: done 2026-12-02. The user checked it on a `wed03` replay,
+**Result**: done 2026-12-02. The user checked it on a `wed03` replay,
 after the feedback was dropped: hidden before the explorer starts,
 "Exploring" with the goal line and distance updating, "Arrived" after each
 goal, hidden once the robot is not connected.
@@ -299,7 +312,7 @@ line hides when idle.
 
 ## TF04.6 — Write the remaining tests
 
-**Status**: done 2026-12-02. 184 tests pass (`test_nav_state.py`,
+**Result**: done 2026-12-02. 184 tests pass (`test_nav_state.py`,
 `test_nav_inputs.py`, and the nav tests in `test_view_state.py` and
 `test_bridge_node.py`), `ruff` clean on the changed files. Manual results
 are recorded in TF04.4 and TF04.5.
@@ -312,7 +325,7 @@ their results.
 
 ## TF04.7 — Live check with the robot
 
-**Status**: done 2026-12-03. The user ran every demo step live, robot on
+**Result**: done 2026-12-03. The user ran every demo step live, robot on
 `explore-split` (`d sl n`), viewer via `dome2`'s `remote.launch.py --options
 viz`; all passed:
 

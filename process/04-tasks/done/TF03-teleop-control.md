@@ -10,9 +10,20 @@ velocity to publish and when to stop; the bridge publishes it on `/cmd_vel`.
 The safety rules live in that one class, so they can be tested without ROS or
 a browser.
 
-## TF03.0 — Bring the docs in line
+## Status
 
-**Status**: done 2026-11-30.
+| Step | Title | Status |
+|---|---|---|
+| TF03.0 | Bring the docs in line | done (2026-11-30) |
+| TF03.1 | The drive rules, as a pure class | done (2026-11-30) |
+| TF03.2 | The web server accepts drive messages | done (2026-11-30) |
+| TF03.3 | The bridge publishes `/cmd_vel` | done (2026-11-30) |
+| TF03.4 | The `teleop` launch argument | done (2026-11-30) |
+| TF03.5 | The Drive panel on the page | done (2026-11-30) |
+| TF03.6 | Write the remaining tests | done (2026-11-30) |
+| TF03.7 | Live check with the robot | done (2026-11-30) |
+
+## TF03.0 — Bring the docs in line
 
 ### What was done
 
@@ -38,8 +49,6 @@ robot.
 *Test*: none. Docs only.
 
 ## TF03.1 — The drive rules, as a pure class
-
-**Status**: done 2026-11-30.
 
 ### What was done
 
@@ -73,8 +82,6 @@ Given drive messages and the time, it says what to publish.
 
 ## TF03.2 — The web server accepts drive messages
 
-**Status**: done 2026-11-30.
-
 ### What was done
 
 - `WebServer` takes an optional **`on_drive(page, direction)`**. It is called
@@ -102,8 +109,6 @@ malformed one does not; a closing socket reports the page gone; with teleop
 off, nothing reaches the callback.
 
 ## TF03.3 — The bridge publishes `/cmd_vel`
-
-**Status**: done 2026-11-30.
 
 ### What was done
 
@@ -143,7 +148,7 @@ the flag.
 
 ## TF03.4 — The `teleop` launch argument
 
-**Status**: done 2026-11-30. No `make` target was added.
+**Result**: done 2026-11-30. No `make` target was added.
 
 - **Tests** in `test/test_launch.py`:
   `test_declares_sim_time_host_port_and_teleop`,
@@ -159,7 +164,7 @@ and reaches the node's parameters.
 
 ## TF03.5 — The Drive panel on the page
 
-**Status**: done 2026-11-30. The user checked it in a browser on the VM
+**Result**: done 2026-11-30. The user checked it in a browser on the VM
 with no robot connected: the panel shows, and holding an arrow publishes
 `/cmd_vel` for as long as it is held. Driving the real robot is TF03.7.
 
@@ -193,7 +198,7 @@ for safety are enforced and tested on the bridge side (TF03.1).
 
 ## TF03.6 — Write the remaining tests
 
-**Status**: done 2026-11-30. Whole suite: 145 passed, 1 skipped (the
+**Result**: done 2026-11-30. Whole suite: 145 passed, 1 skipped (the
 existing `dome_vision_ros` skip).
 
 - **Tests** in `test/test_end_to_end.py`, against a stand-in base
@@ -218,7 +223,7 @@ Run the whole suite; it must pass before the feature closes.
 
 ## TF03.7 — Live check with the robot
 
-**Status**: done 2026-11-30, by the user on the real robot.
+**Result**: done 2026-11-30, by the user on the real robot.
 
 ### What was done
 

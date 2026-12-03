@@ -9,9 +9,19 @@ through `FloorPlan` and the `floor_plan` message, then apply it in the page's
 view transform — one rotation in `toScreen`/`toWorld`, which every drawing
 routine already goes through.
 
+## Status
+
+| Step | Title | Status |
+|---|---|---|
+| TF02.0 | Decide what the grid does | done (2026-11-15) |
+| TF02.1 | Carry the angle to the page | done (2026-11-16) |
+| TF02.2 | Rotate the view | done (2026-11-16) |
+| TF02.3 | The toggle | done (2026-11-16) |
+| TF02.4 | Test suite | done (2026-12-02) |
+
 ## TF02.0 — Decide what the grid does
 
-**Status**: done 2026-11-15. **The grid rotates with the map** (user's
+**Result**: done 2026-11-15. **The grid rotates with the map** (user's
 call).
 
 - Every number on screen stays honest: `0, 0`, the axis arrows and the edge
@@ -41,8 +51,6 @@ currently specifies x right and y up.
 
 ## TF02.1 — Carry the angle to the page
 
-**Status**: done 2026-11-16.
-
 ### What was done
 
 - **`FloorPlan.angle_rad`** is the planner's angle, 0.0 until it has one.
@@ -66,7 +74,7 @@ the `floor_plan` message carries it.
 
 ## TF02.2 — Rotate the view
 
-**Status**: done 2026-11-16; the deferred live check passed 2026-12-02.
+**Result**: done 2026-11-16; the deferred live check passed 2026-12-02.
 
 ### What was done
 
@@ -116,7 +124,7 @@ to the walls as the toggle flips.
 
 ## TF02.3 — The toggle
 
-**Status**: done 2026-11-16. The user checked that the button matches the
+**Result**: done 2026-11-16. The user checked that the button matches the
 view and that the choice survives a reload.
 
 ### What was done
@@ -137,7 +145,7 @@ survives a reload.
 
 ## TF02.4 — Test suite
 
-**Status**: done 2026-12-02. The deferred TF02.2 check passed live, and
+**Result**: done 2026-12-02. The deferred TF02.2 check passed live, and
 the suite passes (148 tests).
 
 - TF02.1's tests exist and pass (97 in all), and `ruff` is clean.
