@@ -1,13 +1,29 @@
 ---
-version: "1.2"
-generated: "2026-11-30"
+version: "1.3"
+generated: "2026-12-03"
 ---
 
-# Appendix: the launchfile, and why it is nearly empty
+# Appendix: starting the viewer
 
-Two small files start the viewer: `launch/remote.launch.py` and
-`dome_viz/page_urls.py`. The split between them is the only interesting thing
-about either, and it is forced by how `better_launch` works.
+Three small files start the viewer:
+
+- **`launch/remote.launch.py`** starts the bridge node.
+- **`dome_viz/page_urls.py`** works out the addresses to print.
+- **`Makefile`** wraps the launch in commands that are hard to get wrong.
+
+The split between the first two is forced by how `better_launch` works. The
+Makefile exists because the viewer has two clocks and two levels of trust, and
+picking the wrong one should not be silent.
+
+```mermaid
+flowchart LR
+    V[make view] -->|teleop off| L[dome_viz remote.launch.py]
+    D[make drive] -->|teleop True| L
+    R[make replay] -->|sim_time True| L
+    S["dome2 remote.launch.py, viz"] -->|teleop True| L
+    L --> B[bridge_node]
+    L --> U[page_urls: print addresses]
+```
 
 ## A launchfile is a function
 
@@ -28,6 +44,8 @@ def remote_launch(sim_time: bool = False, host: str = "0.0.0.0",
 ```
 
 **`teleop` is off by default** because the page has no login: with it on, anyone who can open the page can move the robot (`09-teleop.md`).
+
+**dome2 turns it on.** Its `viz` subsystem includes this launchfile with `teleop: True`, so `--options "viz"` and `--preset viz` give a page that can drive. The default stays off *here*, which keeps a view-only way to run the same file. On sim time the bridge ignores `teleop` altogether.
 
 **Tuning goes in `config/bridge.yaml`; launch arguments go in `params`.** The yaml holds the Drive panel's speeds (`teleop_linear_mps`, `teleop_angular_radps`), the same way dome_pad loads its `pad.yaml`. ROS ignores a misspelt key without any warning, so `test_bridge_node` checks that every key in the yaml is a parameter the node declares, with the same default value.
 
@@ -104,6 +122,37 @@ The `OSError` branch returns `None` rather than inventing an address, and
 `page_urls` then prints only the localhost URL. A machine with no route out is
 a real case — it is what you get on a laptop with the wifi off.
 
+## The Makefile
+
+| Target | Clock | Arrows |
+|---|---|---|
+| `make view` | wall | off |
+| `make drive` | wall | on |
+| `make replay BAG=...` | sim | never |
+| `make stop` | stops the viewer and any replay | |
+
+### It sources the workspace itself
+
+`bl` is installed *in the workspace*, so a terminal that has not sourced it has no such command. Each launching target therefore begins with the same step:
+
+```make
+WORKSPACE := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
+SETUP := $(WORKSPACE)/install/setup.bash
+```
+
+- **The path comes from the Makefile's own location**, two levels up, not from the current directory. So `make -C ~/ros2_ws/src/dome_viz view` works from anywhere.
+- **`SHELL := /bin/bash`** is needed because `setup.bash` is a bash script and make's default shell is `sh`.
+- **The recipe is one shell command**, joined with `\` and `;`. Make runs each recipe line in a *new* shell, so an environment sourced on one line would be gone by the next.
+- **An unbuilt workspace is an error** that prints the build command.
+
+### It refuses the wrong clock
+
+A wall-time viewer reading a bag rejects every transform as stale, and draws no robot. So `view` and `drive` look for a published `/clock` first and refuse to start if there is one. `replay` refuses if a viewer or a bag is already running.
+
+### Testing it without launching anything
+
+`test_makefile.py` copies the real Makefile into a throwaway workspace whose `setup.bash` puts stub `bl` and `ros2` commands on the `PATH`. The test's own environment is bare, so **the stubs are reachable only if the recipe sources the file**, which is the behaviour under test. The stub `bl` records its arguments, and the test compares them.
+
 ## Observations
 
 - **`OFF_SUBNET` is a public DNS address** (`8.8.8.8`) used purely as a
@@ -117,4 +166,8 @@ a real case — it is what you get on a laptop with the wifi off.
   serves on N, which was done by hand.
 - **`make replay` backgrounds the launcher and kills it with `kill %1`**,
   which is fine interactively and poor in a script. If it ever needs to be
-  reliable, the two processes want a proper supervisor.
+  reliable, the two processes want a proper supervisor. It is also the one
+  launching target `test_makefile.py` does not cover.
+- **The Makefile assumes the package sits at `<workspace>/src/dome_viz`.** A
+  checkout nested deeper would look for `install/` in the wrong place, and say
+  so, rather than find it.

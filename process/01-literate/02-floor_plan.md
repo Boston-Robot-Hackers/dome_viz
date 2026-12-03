@@ -1,6 +1,6 @@
 ---
-version: "1.0"
-generated: "2026-11-14"
+version: "1.1"
+generated: "2026-12-03"
 ---
 
 # floor_plan: cleaning `/map` into something people can read
@@ -9,7 +9,8 @@ slam_toolbox publishes `/map` as an `OccupancyGrid`: a row-major array of percen
 
 - a **floor grid** of just two classes, free and unknown,
 - **straight wall segments** in `map` metres,
-- **clutter** points: wall cells no segment explains.
+- **wall cells**, the occupied cells under those segments, and **clutter**, the occupied cells no segment explains,
+- the **room's direction**, so the page can square the view up.
 
 It is pure numpy. The ROS message becomes a plain `OccupancyData` dataclass at the bridge, so this module can be tested from synthetic grids and saved `.pgm` maps.
 
@@ -97,4 +98,5 @@ Wall cells are reported as **free** in `floor`. The page draws walls as segments
 - **On a very sparse map** (like `f36run6`, 105 wall cells, 67 of them specks) the direction may never lock, and walls can shift slightly between updates. A lock after N stable estimates in a row would bound that.
 - **The changed-cell test** treats any change in a line's footprint as a reason to refit it, including a single new speck that is then removed. Comparing after speck removal (as now) helps; a small count threshold would help more.
 - **The map origin is assumed to have zero yaw**, as slam_toolbox publishes it. A check at `classify` would turn a silent misdraw into an error if that ever changes.
-- `update` is about 30 lines and does five things; splitting out a `fit(points, resolution)` helper would make the steady-wall logic easier to read in isolation.
+- **`used` describes the new fit, but `walls` may hold previous lines.** `keep_steady` swaps lines after `fit_lines` has sorted the cells, so a cell at the edge of a held wall can be labelled clutter. Both are still occupied cells, so nothing is lost; only the label can be off.
+- `update` is about 35 lines and does five things; splitting out a `fit(points, resolution)` helper would make the steady-wall logic easier to read in isolation.

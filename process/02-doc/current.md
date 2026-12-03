@@ -2,18 +2,18 @@
 
 ## Open
 
-### Pick up here (2026-12-03, second session)
+### Pick up here (2026-12-03, third checkpoint)
 
-- **dome2's `viz` now turns the drive arrows on** (`--options "viz"`,
-  `--preset viz`). New `make drive` does the same; `make view` stays view-only.
-- **`make view`, `drive` and `replay` source the workspace themselves**, so
-  they work in a fresh terminal. 225 tests pass. No feature is open.
-- **dome2's half is not committed**: launch file, test, README and chores in
-  `~/ros2_ws/src/dome2`. Its tests pass.
-- **Next**: the checks below, when the robot is up; then the user picks.
+- **No feature is open.** This session: dome2's `viz` turns the drive arrows
+  on, new `make drive`, the make targets source the workspace themselves, and
+  the stale literate docs are regenerated. 225 tests pass.
+- **First**: commit and push dome2's half (under Next).
+- **Then**: the robot checks below, when it is up; then the user picks.
 
 ### Next
 
+- **dome2's half of the arrows change is not committed**: launch file, test,
+  README and chores in `~/ros2_ws/src/dome2`. Its tests pass.
 - **The arrows by the new routes**: `make drive` and dome2's `--options "viz"`
   show the Drive panel and move the robot. Not yet tried in a browser.
 - **Shutdown stop, on the robot**: hold an arrow in the Drive panel, stop the

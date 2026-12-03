@@ -229,3 +229,5 @@
   this package stays off. New `make drive`.
 - **`make view` and `make replay` fixed** for a terminal that has not sourced
   the workspace (`chores.md`). 225 tests.
+- **Literate docs brought up to date**: `X01`, `X02` (new Makefile section)
+  and `02-floor_plan`.
