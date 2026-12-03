@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-11-14
-# Updated: 2026-11-16
+# Updated: 2026-12-02
 # Open Source Under MIT license
 
 import base64
@@ -13,6 +13,7 @@ import pytest
 from dome_semantic.class_profiles import TargetClassProfile, parse_class_profiles
 
 from dome_viz.floor_plan import OccupancyData
+from dome_viz.nav_state import OUTCOME_SHOW_S, GoalData
 from dome_viz.run_history import Pose2D
 from dome_viz.view_state import (
     LASER_PERIOD_S,
@@ -208,4 +209,38 @@ def test_snapshot_has_what_a_new_page_needs():
     state.on_targets([can(0.0)], 0.0)
     state.on_pose(Pose2D(0.0, 0.0, 0.0), ORIGIN, 0.0)
     types = [message["type"] for message in state.snapshot(1.0)]
-    assert types == ["robot", "targets", "trail", "run", "status"]
+    assert types == ["robot", "targets", "trail", "nav", "run", "status"]
+
+
+def test_snapshot_carries_a_goal_in_progress():
+    state = ViewState(PROFILES)
+    state.nav.on_status([GoalData("a", 0.0, "active")], 0.0)
+    state.nav.on_plan([(0.0, 0.0), (1.0, 0.0)], 0.5)
+    (nav,) = by_type(state.snapshot(1.0), "nav")
+    assert nav["goal"] == [1.0, 0.0]
+
+
+def test_new_run_clears_the_goal():
+    state = ViewState(PROFILES)
+    state.on_speed(0.0, 0.0)
+    state.nav.on_status([GoalData("a", 0.0, "active")], 0.0)
+    messages = state.on_speed(0.0, RUN_GAP_S + 1.0)
+    (nav,) = by_type(messages, "nav")
+    assert not nav["is_active"]
+
+
+def test_nav_alone_neither_connects_nor_starts_a_run():
+    state = ViewState(PROFILES)
+    state.nav.on_status([GoalData("a", 0.0, "active")], 0.0)
+    state.nav.on_explore("EXPL", 0.0)
+    (status,) = by_type(state.tick(1.0), "status")
+    assert status["state"] == "not_connected"
+    assert state.run is None
+
+
+def test_tick_clears_a_finished_goals_outcome():
+    state = ViewState(PROFILES)
+    state.nav.on_status([GoalData("a", 0.0, "active")], 0.0)
+    state.nav.on_status([GoalData("a", 0.0, "succeeded")], 1.0)
+    (nav,) = by_type(state.tick(1.0 + OUTCOME_SHOW_S), "nav")
+    assert nav["outcome"] is None

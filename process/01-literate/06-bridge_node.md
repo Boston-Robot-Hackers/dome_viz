@@ -1,5 +1,5 @@
 ---
-version: "1.4"
+version: "1.5"
 generated: "2026-12-02"
 ---
 
@@ -242,6 +242,16 @@ signal.signal(signal.SIGTERM, stop_on_sigterm)
 So `rclpy` installs no handlers. SIGINT raises `KeyboardInterrupt` as Python always does, SIGTERM is turned into one, and `main`'s `finally` destroys the node while the context is still valid.
 
 The first message to a new page is `{"type": "teleop", "is_on": ...}`, ahead of the snapshot, so the page knows whether to show its Drive panel.
+
+## Nav2: three more subscriptions, and one left out
+
+F04 adds `subscribe_nav`: the `navigate_to_pose` action status, `/plan`, and the explorer's `/explore/status`. Each callback converts with a function from **`nav_inputs`** and feeds `view.nav` directly, never through `heard` (see `view_state`).
+
+- **The action status is latched** (reliable, transient local), like the map, so a viewer started mid-goal learns of it at once. `NAV_STATUS_QOS` is simply `MAP_QOS`.
+- **A plan outside `map`**, or explorer status that is not its JSON, is logged **once** (`once=True`) and dropped, not guessed at.
+- **The action's feedback is deliberately not subscribed to.** It arrives at 100 Hz, and only a subscriber makes the Pi send it over Wi-Fi. The distance left comes from the plan's length instead, which `nav_state` works out. Same principle as the camera: the viewer costs the Pi nothing.
+
+The converters live in `nav_inputs`, not here, because this file was already well past the style guide's size.
 
 ## Conversions as free functions
 

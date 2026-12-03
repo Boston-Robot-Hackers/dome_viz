@@ -15,9 +15,10 @@ browser. The mockup itself is the picture; open it to see the layout.
   right.
 - **The map fills the rest**, with a **sidebar on the right** (about
   360 px). Below 760 px wide, the sidebar gives way to floating panels.
-- **Sidebar, top to bottom**: the camera, **This run** (four small graphs),
-  the objects list, the key, and, only when teleop is on, **Drive** (added
-  2026-11-30, F03).
+- **Sidebar, top to bottom**: **Navigation**, only while Nav2 has something
+  to say (added 2026-12-02, F04), the camera, **This run** (four small
+  graphs), the objects list, the key, and, only when teleop is on, **Drive**
+  (added 2026-11-30, F03).
 - **Run ticker** in the top bar after the map name: "Run 7:23", time since
   this run's map started. It stops counting when the robot isn't connected.
 - **Map controls, bottom left**: the scale bar, then zoom + and −, Fit
@@ -45,6 +46,10 @@ browser. The mockup itself is the picture; open it to see the layout.
   heading chevron. It never shrinks below about 30 px. Grey with no halo
   when the robot isn't connected.
 - **Trail**: a soft line in the robot colour, older parts fainter.
+- **Route** (F04): while Nav2 drives the robot, its planned path as a
+  dashed line in the robot colour, drawn over the trail and under the robot,
+  and a small upright flag at the goal. Gone when the goal ends, and hidden
+  when the robot isn't connected.
 - **Laser**: the latest scan as faint rays from the lidar to each hit, plus
   a dot at each hit. Hidden when the robot isn't connected.
 
@@ -81,6 +86,22 @@ browser. The mockup itself is the picture; open it to see the layout.
 
 - **Off by default.** The panel says turning it on adds load on the robot.
   A switch turns it on (the bridge subscribes) and off (it unsubscribes).
+
+## Navigation
+
+Added 2026-12-02, F04.
+
+- **At the top of the sidebar**, so what the robot is trying to do is the
+  first thing read. **Hidden** while Nav2 is idle and while the robot isn't
+  connected.
+- **Plain words**: "Exploring" while the explorer drives, then the goal
+  line under it: "Heading to the goal · 2.3 m left" (the plan's length),
+  or "Arrived" / "Gave up" for 5 s after a goal ends. **No time estimate**
+  and no recovery count: they come only in Nav2's 100 Hz feedback, which
+  the viewer does not subscribe to.
+- **A cancel shows nothing**: the explorer cancels each goal about 1 s
+  before the next.
+- **Hidden below 760 px**, with the rest of the sidebar.
 
 ## Drive
 

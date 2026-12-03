@@ -2,17 +2,23 @@
 
 ## Open
 
-### Pick up here (2026-12-02)
+### Pick up here (2026-12-02, later)
 
-- **Live run passed** and **F02 closed** (`history.md`).
-- **Trail fix**: points are now fixed in `map` when recorded, so SLAM's
-  drift corrections no longer rotate the old trail off the walls. Not yet
-  seen live (below).
-- **TF01.12**: the bag demo passed; the live demo and Pi CPU readings are
-  parked for later, and they close F01.
+- **F04, Nav2 goal and path**: TF04.0–TF04.6 done. The map shows Nav2's
+  route and goal flag, and a Navigation panel says "Exploring" / "Heading
+  to the goal · 2.3 m left" / "Arrived". Checked on a `wed03` replay.
+- **No extra Pi load**: Nav2's 100 Hz feedback is not subscribed; the
+  distance is the plan's length.
+- **F05, function lights**: approved, starts after F04's live check.
+- Earlier today: live run passed, F02 closed, trail fix (`history.md`).
 
 ### Next
 
+- **F04**: TF04.0–TF04.6 done; only TF04.7, the live check on the robot,
+  is left (send a goal, watch it end, run the explorer, and a SLAM-only
+  run looks unchanged).
+- **F05, function lights**: approved 2026-12-02; starts after F04, with
+  TF05.0's read-only checks on the robot.
 - **F01**: only TF01.12's live demo and Pi CPU readings left (commands in
   TF01.12).
 
@@ -49,4 +55,5 @@
 - **Warn once when transforms are rejected as stale** (I02's first fix,
   `chores.md`).
 - **"Robot not connected" shows while topics still arrive** (`chores.md`).
-- Split `static/app.js` (592 lines; `chores.md`).
+- Split `static/app.js` (592 lines) and `dome_viz/bridge_node.py` (497
+  lines) (`chores.md`).

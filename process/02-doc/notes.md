@@ -321,6 +321,34 @@ battery and power graphs therefore stay empty under these bags. **Don't treat
 that as a bug or add code for it**: `ViewState` already tolerates a source
 that never publishes, which gets no key in `heard_s` at all.
 
+**`wed03`** (21.6 MiB, 495 s, 2026-12-02) is the Nav2 bag for F04: the
+explorer driving 33 goals, with `/plan` (339), `/explore/status` (497), the
+`navigate_to_pose` action (status 71, feedback 31928), `/odom` and `/tf`.
+**It has no `/map` and no `/scan`**, though both were asked for; not
+explained. Replayed, the page shows robot, trail, route and the Navigation
+panel without a floor plan.
+
+## Recording Nav2 action topics (kilted)
+
+**`ros2 bag record` drops `_action` topics given by name**, even with
+`--include-hidden-topics` (`ros2 bag info` then says "Actions: 0"). Use
+`--actions /navigate_to_pose`, **last on the line**: it takes a list, so
+topic names after it are read as more action names and not recorded.
+
+```
+ros2 bag record -o <name> /map /tf /tf_static /odom /scan /plan \
+  /explore/status --actions /navigate_to_pose
+```
+
+- **`ros2 bag info` on a bag still recording** shows only what has reached
+  disk; check `pgrep -af "bag record"` before trusting its counts.
+- **Reading these mcap bags in Python, don't use `set_filter`**: with it,
+  `deserialize_message` failed with a Fast CDR exception on `/tf` and the
+  action feedback. Read everything and skip by topic name instead.
+- **Starting the explorer**: `ros2 action send_goal --feedback /explore_area
+  dome_nav_msgs/action/ExploreArea "{map_name: ''}"`; Ctrl-C stops it.
+  `dome_nav`'s notes warn not to run `ros2` CLI checks while it explores.
+
 **`viz01` has no `/semantic/targets`**; running `dome_semantic` against it
 regenerates them (see "Replaying with objects and a floor plan"). One such
 run is saved as `test/fixtures/viz01replay.json`.

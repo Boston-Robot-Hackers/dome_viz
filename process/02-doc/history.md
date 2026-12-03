@@ -186,3 +186,14 @@
   the old trail off the walls. Points are now fixed in `map` when recorded.
 - **TF01.12 step 1 passed**: the `viz01` bag demo, in the VM's browser and
   on the Mac. The live demo and Pi CPU readings are parked.
+- **F04, Nav2 goal and path, approved and built to TF04.6.** Checked on the
+  robot (TF04.0) with three recordings; kept `wed03`. Findings that shaped
+  it: the explorer preempts its own goals by aborting or by cancelling
+  ~1 s before the next; ended goals linger in the status list; Nav2's time
+  estimate is too noisy to show. Decisions: no time estimate; a cancel
+  shows nothing; **Nav2's 100 Hz feedback dropped** to add no load on the
+  Pi, the distance left is the plan's length. New `nav_state.py`,
+  `nav_inputs.py`, `static/nav.js`; route and Navigation panel checked by
+  the user on a `wed03` replay. 184 tests.
+- **F05, function lights, approved**: a row of green/red/grey lights for
+  nine robot functions, judged with no extra load on the Pi.

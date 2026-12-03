@@ -9,6 +9,10 @@ optional teleop control** (see Outputs). It shows:
 - the **floor plan** SLAM is building,
 - the **objects** the robot has found (`dome_semantic`'s confirmed targets),
 - **where the robot is**, and where it has been,
+- **where it is going**, when Nav2 is driving it: the goal, the planned
+  path, and a plain-words status (F04),
+- **which of the robot's key functions are working**, as a row of lights
+  (F05),
 - **what the camera sees**, on request.
 
 Everything is **cleaned up and less detailed than the raw topics** RViz shows.
@@ -20,6 +24,9 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
   happens on the VM.
 - The VM reaches the robot over the same Wi-Fi ROS 2 (DDS) link RViz
   uses, so VMware needs bridged networking. The Pi only publishes topics it already publishes.
+- **The function lights (F05) add no load on the Pi**: they are judged only
+  from what the bridge already receives, and from the ROS graph the VM
+  already discovers. No subscription is added for them.
 
 ## Architecture
 
@@ -44,6 +51,12 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 | `/odom` | `nav_msgs/Odometry` | `dome2` (EKF) |
 | `/scan` | `sensor_msgs/LaserScan` | lidar driver (`dome2`); already published, no extra Pi load |
 | `/oak/image_annotated_compressed` | `sensor_msgs/CompressedImage` | `dome_vision` (only while the camera panel is open) |
+| `/plan` | `nav_msgs/Path` | Nav2 planner (`dome_nav`), only while navigating |
+| `/navigate_to_pose/_action/status` | `action_msgs/GoalStatusArray` | Nav2 `bt_navigator` |
+| `/explore/status` | `std_msgs/String` (JSON) | `dome_nav`'s explorer |
+
+**The Nav2 inputs are optional.** With Nav2 not running the page looks as it
+does without them. The viewer only listens; it never sends goals.
 
 Display names and abbrevs for objects come from `dome_semantic`'s
 `config/class_profiles.yaml`.

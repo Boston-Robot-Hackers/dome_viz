@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 12
+# Version: 13
 # Created: 2026-11-14
 # Updated: 2026-12-02
 # Open Source Under MIT license
@@ -46,6 +46,9 @@ thread the moment a page opens.
   publish the stop it owes a robot that was being driven. `Teleop` is timed by
   the monotonic clock, not the node's, so a stopped `/clock` cannot hold off
   its stop-on-silence.
+- **Nav2 (F04)**: the action status, `/plan` and the
+  explorer's status feed `view.nav` directly, never `heard`, so an idle Nav2
+  cannot make the robot look disconnected. `nav_inputs` does the converting.
 - Pushes are rate-limited inside `ViewState` already (the laser to ~5 Hz, the
   run graphs to ~1 point per 2 s) and it returns nothing when there is
   nothing new, so a fast topic cannot flood the browser.
@@ -58,6 +61,7 @@ import time
 from pathlib import Path
 
 import rclpy
+from action_msgs.msg import GoalStatusArray
 from ament_index_python.packages import (
     PackageNotFoundError,
     get_package_share_directory,
@@ -67,6 +71,7 @@ from dome_semantic_msgs.msg import SemanticTargetArray
 from dome_telemetry_msgs.msg import BatteryStats
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import OccupancyGrid, Odometry
+from nav_msgs.msg import Path as PlanPath
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import (
@@ -78,11 +83,13 @@ from rclpy.qos import (
 from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from sensor_msgs.msg import CompressedImage, LaserScan
+from std_msgs.msg import String
 from tf2_ros import TransformException
 from tf2_ros.buffer import Buffer
 from tf2_ros.transform_listener import TransformListener
 
 from dome_viz.floor_plan import OccupancyData
+from dome_viz.nav_inputs import explore_state_of, goals_of, plan_points_of
 from dome_viz.run_history import Pose2D
 from dome_viz.teleop import STOPPED, Direction, DriveLimits, Teleop, Velocity
 from dome_viz.view_state import ScanData, TargetData, ViewState
@@ -93,6 +100,9 @@ ODOM_FRAME = "odom"
 ROBOT_FRAME = "base_footprint"
 CAMERA_TOPIC = "/oak/image_annotated_compressed"
 CMD_VEL_TOPIC = "/cmd_vel"
+NAV_STATUS_TOPIC = "/navigate_to_pose/_action/status"
+PLAN_TOPIC = "/plan"
+EXPLORE_TOPIC = "/explore/status"
 POSE_PERIOD_S = 0.1
 # Twice the page's 10 Hz, so a command or a stop waits at most 50 ms.
 DRIVE_PERIOD_S = 0.05
@@ -107,6 +117,8 @@ MAP_QOS = QoSProfile(
     reliability=QoSReliabilityPolicy.RELIABLE,
     durability=QoSDurabilityPolicy.TRANSIENT_LOCAL,
 )
+# An action's status is latched like the map, so a late subscriber gets it.
+NAV_STATUS_QOS = MAP_QOS
 
 # dome_semantic owns the class names and abbreviations, and the camera image
 # reads them from the same file, so the viewer cannot drift from either.
@@ -269,6 +281,16 @@ class BridgeNode(Node):
             BatteryStats, "/telemetry/battery", self.take_battery, 10
         )
         self.create_subscription(Odometry, "/odom", self.take_odom, 10)
+        self.subscribe_nav()
+
+    def subscribe_nav(self) -> None:
+        """Nav2 and the explorer (F04). Not the action's feedback: it comes at
+        100 Hz, and subscribing would make the Pi send it (see `nav_state`)."""
+        self.create_subscription(
+            GoalStatusArray, NAV_STATUS_TOPIC, self.take_nav_status, NAV_STATUS_QOS
+        )
+        self.create_subscription(PlanPath, PLAN_TOPIC, self.take_plan, 10)
+        self.create_subscription(String, EXPLORE_TOPIC, self.take_explore, 10)
 
     def now_s(self) -> float:
         """Node time, so `use_sim_time` carries through to bag replay."""
@@ -328,6 +350,26 @@ class BridgeNode(Node):
 
     def take_battery(self, stats: BatteryStats) -> None:
         self.feed(self.view.on_battery, stats.percent, stats.power_w)
+
+    def take_nav_status(self, array: GoalStatusArray) -> None:
+        self.feed(self.view.nav.on_status, goals_of(array))
+
+    def take_plan(self, path: PlanPath) -> None:
+        points = plan_points_of(path)
+        if points is None:
+            self.get_logger().warning(
+                f"plan dropped: frame {path.header.frame_id!r}, not map", once=True
+            )
+            return
+        self.feed(self.view.nav.on_plan, points)
+
+    def take_explore(self, message: String) -> None:
+        try:
+            state = explore_state_of(message)
+        except ValueError as error:
+            self.get_logger().warning(f"explorer status skipped: {error}", once=True)
+            return
+        self.feed(self.view.nav.on_explore, state)
 
     def take_odom(self, odometry: Odometry) -> None:
         linear = odometry.twist.twist.linear

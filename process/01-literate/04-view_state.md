@@ -1,6 +1,6 @@
 ---
-version: "1.2"
-generated: "2026-11-16"
+version: "1.3"
+generated: "2026-12-02"
 ---
 
 # view_state: everything the page shows, as JSON messages
@@ -37,7 +37,9 @@ self.heard_s[source] = now_s
 if last_s is not None and now_s - last_s <= RUN_GAP_S:
     return []
 self.planner, self.trail, self.run = FloorPlanner(), Trail(), RunSeries(now_s)
-return [self.trail.snapshot(), self.run.snapshot()]
+self.nav = NavState()
+self.has_run_map = False
+return [self.trail.snapshot(), self.run.snapshot(), self.nav.message()]
 ```
 
 The first robot message ever, or the first after **every** source has been silent for over 30 s, starts a run. It returns empty full messages so every page clears its trail and graphs.
@@ -74,6 +76,17 @@ The page turns the state into a plain sentence. The run's elapsed time goes out 
 ## The laser
 
 `on_scan` sends at most 5 times a second. `laser_hits` takes every third ray, drops ranges outside the lidar's valid band (including `inf`), and composes each hit through the lidar's pose in `map`. The page draws rays from `origin` to each hit.
+
+## Nav2: held here, fed from outside
+
+`ViewState` holds a **`NavState`** (`nav_state`, F04) for the route and the Navigation panel. It is part of the run, like the trail: a new run replaces it, the snapshot carries its message, and `tick` passes on `nav.tick`, which clears a finished goal's "Arrived" after five seconds.
+
+What it does **not** do is call `heard`. The bridge feeds `view.nav` directly, so Nav2's topics never touch the source ages:
+
+- They are silent whenever Nav2 is idle, so counting them would make a healthy robot look disconnected.
+- A run start should come from the robot, not from a navigation goal arriving after a long pause.
+
+So there are no forwarding `on_nav_*` methods here. `NavState` follows the same contract as `ViewState` (time last, a list of messages back), and that is enough for the bridge's `feed`.
 
 ## The floor plan on the wire
 

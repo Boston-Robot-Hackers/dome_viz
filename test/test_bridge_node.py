@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 10
+# Version: 11
 # Created: 2026-11-14
 # Updated: 2026-12-02
 # Open Source Under MIT license
@@ -18,13 +18,16 @@ from pathlib import Path
 import pytest
 import rclpy
 import yaml
+from action_msgs.msg import GoalStatus, GoalStatusArray
 from dome_semantic_msgs.msg import SemanticTarget, SemanticTargetArray
 from dome_telemetry_msgs.msg import BatteryStats
-from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import PoseStamped, TransformStamped
 from nav_msgs.msg import OccupancyGrid, Odometry
+from nav_msgs.msg import Path as PlanPath
 from rclpy.duration import Duration
 from rclpy.parameter import Parameter
 from sensor_msgs.msg import CompressedImage, LaserScan
+from std_msgs.msg import String
 
 from dome_viz import bridge_node
 from dome_viz.bridge_node import CAMERA_TOPIC, CMD_VEL_TOPIC, TF_STALE_S, BridgeNode
@@ -488,3 +491,33 @@ def test_shutting_down_at_rest_publishes_nothing(monkeypatch):
     bridge.cmd_vel = FakePublisher()
     bridge.destroy_node()
     assert bridge.cmd_vel.twists == []
+
+
+def test_nav_topics_feed_the_nav_message(node):
+    status = GoalStatus(status=GoalStatus.STATUS_EXECUTING)
+    status.goal_info.goal_id.uuid = [1] * 16
+    node.take_nav_status(GoalStatusArray(status_list=[status]))
+    plan = PlanPath()
+    plan.header.frame_id = "map"
+    for x_m in (0.0, 1.0):
+        pose = PoseStamped()
+        pose.pose.position.x = x_m
+        plan.poses.append(pose)
+    node.take_plan(plan)
+    node.take_explore(String(data='{"state": "EXPL"}'))
+    navs = [message for message in node.server.messages if message["type"] == "nav"]
+    assert navs[-1]["goal"] == [1.0, 0.0]
+    assert navs[-1]["is_exploring"]
+    assert node.view.heard_s == {}
+
+
+def test_nav_inputs_that_cannot_be_used_send_nothing(node):
+    status = GoalStatus(status=GoalStatus.STATUS_EXECUTING)
+    node.take_nav_status(GoalStatusArray(status_list=[status]))
+    sent = len(node.server.messages)
+    plan = PlanPath()
+    plan.header.frame_id = "odom"
+    plan.poses.append(PoseStamped())
+    node.take_plan(plan)
+    node.take_explore(String(data="not json"))
+    assert len(node.server.messages) == sent

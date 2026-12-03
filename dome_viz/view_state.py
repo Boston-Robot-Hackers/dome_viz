@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # view_state — robot data in, the page's JSON messages out
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-11-14
 # Updated: 2026-12-02
 # Open Source Under MIT license
@@ -31,6 +31,9 @@ Messages, by `type`:
   profile's canonical "soda can" — which the page needs to choose that
   object's icon and colour.
 - `trail`, `run`: see `run_history`.
+- `nav`: see `nav_state`. **Nav2's topics are not among SOURCES**: they are
+  silent whenever Nav2 is idle, so they never count towards "connected" or
+  start a run. The bridge feeds `self.nav` directly; a new run replaces it.
 - `status`: seconds since each source was heard (None if never), the run's
   elapsed seconds, and one `state`: live, waiting_for_map or not_connected.
 """
@@ -41,6 +44,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from dome_viz.floor_plan import FloorPlan, FloorPlanner, OccupancyData
+from dome_viz.nav_state import NavState
 from dome_viz.run_history import Pose2D, RunSeries, Trail, compose
 
 LOST_TIMEOUT_S = 5.0  # dome_semantic's lost_timeout_s default
@@ -156,6 +160,7 @@ class ViewState:
         self.heard_s: dict = {}
         self.planner = FloorPlanner()
         self.trail = Trail()
+        self.nav = NavState()
         self.run: RunSeries | None = None
         self.floor_plan: dict | None = None
         self.targets: list = []
@@ -170,8 +175,9 @@ class ViewState:
         if last_s is not None and now_s - last_s <= RUN_GAP_S:
             return []
         self.planner, self.trail, self.run = FloorPlanner(), Trail(), RunSeries(now_s)
+        self.nav = NavState()
         self.has_run_map = False
-        return [self.trail.snapshot(), self.run.snapshot()]
+        return [self.trail.snapshot(), self.run.snapshot(), self.nav.message()]
 
     def on_map(self, occupancy: OccupancyData, now_s: float) -> list:
         messages = self.heard("map", now_s)
@@ -249,13 +255,21 @@ class ViewState:
         return {"type": "status", "state": state, "ages_s": ages, "run_s": run_s}
 
     def tick(self, now_s: float) -> list:
-        return [self.status_message(now_s), self.targets_message(now_s)]
+        return [
+            self.status_message(now_s),
+            self.targets_message(now_s),
+            *self.nav.tick(now_s),
+        ]
 
     def snapshot(self, now_s: float) -> list:
         """Everything a newly connected page needs, before the next deltas."""
         known = [self.floor_plan, self.robot]
         messages = [message for message in known if message is not None]
-        messages += [self.targets_message(now_s), self.trail.snapshot()]
+        messages += [
+            self.targets_message(now_s),
+            self.trail.snapshot(),
+            self.nav.message(),
+        ]
         if self.run is not None:
             messages.append(self.run.snapshot())
         return [*messages, self.status_message(now_s)]

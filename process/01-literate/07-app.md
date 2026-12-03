@@ -1,6 +1,6 @@
 ---
-version: "1.2"
-generated: "2026-11-30"
+version: "1.3"
+generated: "2026-12-02"
 ---
 
 # app.js: the live map, from websocket to canvas
@@ -9,21 +9,23 @@ generated: "2026-11-30"
 
 It is **plain JavaScript and one `<canvas>`, with no library and no build step** (`notes.md`, "Web stack"). The page must work on a LAN with no internet, so there is nothing to fetch from a CDN and nothing to vendor. The whole file is one IIFE, so none of its names leak into the page. The single exception is the seam described below.
 
-## Three files, one seam
+## Four files, one seam
 
-The page is split in three:
+The page is split in four:
 
 - **`app.js` owns the map**: the canvas, the view transform, the websocket and the map's own buttons.
 - **`panels.js` owns everything else**: the object markers, the objects list, the camera, the status line and the run graphs (chapter 08).
 - **`teleop.js` owns the Drive panel** (chapter 09). It loads last and *wraps* `onPanels` rather than replacing it. `app.js`'s whole share is one handler, which records the bridge's `teleop` message as `state.isTeleopOn`.
+- **`nav.js` owns Nav2's route** (chapter 12): the dashed path and goal flag on the canvas, and the Navigation panel. It adds a `nav` entry to `handlers`, fills `onDrawRoute`, and wraps `onPanels` as `teleop.js` does.
 
 They talk through one object on `window`:
 
 ```javascript
 const api = {
-  world, state,
+  world, state, ctx,
   onPanels: () => {},
   onDraw: () => {},
+  onDrawRoute: () => {},
   onCameraFrame: () => {},
   send: (message) => socket?.readyState === WebSocket.OPEN
     && socket.send(JSON.stringify(message)),
@@ -33,7 +35,9 @@ window.domeViz = api;
 
 This is a *hook object*. `app.js` installs no-op hooks, and `panels.js`, which loads second, replaces them. Data flows in one direction: `app.js` mutates `world`, then calls the hooks, and `panels.js` reads `world` without writing it.
 
-The only calls that go the other way are `select`, `send`, `toScreen` and `requestDraw`, added to `api` later in the file.
+The only calls that go the other way are `select`, `send`, `toScreen`, `requestDraw` and `handlers`, added to `api` later in the file. `handlers` is the dispatch table below, exposed so `nav.js` can register a message type; `ctx` lets it draw on the map canvas.
+
+`onDrawRoute` is the one hook that runs *inside* `draw`, between the trail and the robot. `onDraw` runs after the repaint and only moves DOM markers.
 
 ```mermaid
 flowchart LR
@@ -44,10 +48,12 @@ flowchart LR
     H --> RD[requestDraw]
     RD --> D[draw]
     D --> OD[onDraw]
-    subgraph panels.js
+    D --> ODR[onDrawRoute]
+    subgraph panels.js and nav.js
         CF
         OP
         OD
+        ODR
     end
     OD -.->|toScreen| D
     OP -.->|select / send| H
@@ -57,7 +63,7 @@ flowchart LR
 
 The file keeps two plain objects, and the split between them is deliberate:
 
-- **`world`** is what the robot has said: `plan`, `robot`, `trail`, `laser`, `targets`, `series` and `status`. Only the message handlers write it.
+- **`world`** is what the robot has said: `plan`, `robot`, `trail`, `laser`, `targets`, `series`, `status` and `nav`. Only the message handlers write it.
 - **`state`** is what the viewer is doing: `scale` (pixels per metre), the view centre `cx, cy` in map metres, `follow`, `showLaser`, `selected`, and two connection flags.
 
 Keeping them apart means a new message can never reset the user's zoom, and panning can never corrupt the robot's data.
@@ -230,9 +236,11 @@ Messages arrive in bursts: a pose, a laser scan and a status can land within mil
 
 1. Size the canvas for `devicePixelRatio`, so lines stay sharp on a Retina screen, then set the transform so the code can work in CSS pixels.
 2. Draw the floor raster, if a map has arrived.
-3. Draw the grid, walls and clutter (map only), the origin, the laser, the trail and the robot.
-4. Draw the scale bar, which is a DOM element and not canvas.
-5. Call `api.onDraw()`, so panels.js can move its markers to match.
+3. Draw the grid, walls and clutter (map only), the origin, the laser and the trail.
+4. Call `api.onDrawRoute()`, so nav.js can draw Nav2's path and goal over the trail and under the robot.
+5. Draw the robot.
+6. Draw the scale bar, which is a DOM element and not canvas.
+7. Call `api.onDraw()`, so panels.js can move its markers to match.
 
 **The canvas draws as soon as there is a robot or a map.** Before the first map only the floor and walls are missing: the robot, trail and laser show from the first odometry, placed in `odom`. The first robot pose with no map turns Follow on, so the robot is not off-screen; the first map still frames the view once.
 

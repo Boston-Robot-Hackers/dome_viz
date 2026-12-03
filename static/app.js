@@ -8,9 +8,9 @@
 //
 // This file owns the map canvas, the view transform, the websocket and the map
 // controls. The DOM panels — objects list, camera, status line, run graphs —
-// and the object markers belong to panels.js, and the Drive panel to
-// teleop.js; both reach this file through the `window.domeViz` seam defined
-// below.
+// and the object markers belong to panels.js, the Drive panel to teleop.js,
+// and Nav2's route to nav.js; all reach this file through the `window.domeViz`
+// seam defined below.
 (() => {
   const stage = document.getElementById("stage");
   const canvas = document.getElementById("map");
@@ -25,16 +25,18 @@
   };
   const world = {
     plan: null, robot: null, trail: [], trailMax: 2000, laser: null,
-    targets: [], series: {}, runMax: 1800, status: null,
+    targets: [], series: {}, runMax: 1800, status: null, nav: null,
   };
 
   // The seam to panels.js, which owns the DOM panels and the map markers.
   // It replaces `onPanels` (something changed, re-render) and `onCameraFrame`;
-  // `onDraw` runs after every map repaint, so markers follow pan and zoom.
+  // `onDraw` runs after every map repaint, so markers follow pan and zoom;
+  // `onDrawRoute` draws on the canvas between the trail and the robot.
   const api = {
-    world, state,
+    world, state, ctx,
     onPanels: () => {},
     onDraw: () => {},
+    onDrawRoute: () => {},
     onCameraFrame: () => {},
     send: (message) => socket?.readyState === WebSocket.OPEN
       && socket.send(JSON.stringify(message)),
@@ -195,7 +197,7 @@
     if (world.plan || world.robot) {
       drawGrid();
       if (world.plan) drawWalls();
-      drawOrigin(); drawLaser(); drawTrail(); drawRobot();
+      drawOrigin(); drawLaser(); drawTrail(); api.onDrawRoute(); drawRobot();
     }
     drawScale();
     api.onDraw();
@@ -547,6 +549,7 @@
 
   api.toScreen = toScreen;
   api.requestDraw = requestDraw;
+  api.handlers = handlers;
   api.select = (id) => {
     state.selected = state.selected === id ? null : id;
     const target = world.targets.find((item) => item.id === state.selected);
