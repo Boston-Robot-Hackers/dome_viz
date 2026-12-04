@@ -231,3 +231,13 @@
   the workspace (`chores.md`). 225 tests.
 - **Literate docs brought up to date**: `X01`, `X02` (new Makefile section)
   and `02-floor_plan`.
+
+## 2026-12-04
+
+- **Three robot checks passed** (user): the Drive panel shows and moves the
+  robot by both new routes (`make drive`, dome2's `--options "viz"`); the
+  robot stops when the viewer is stopped mid-hold; the "last heard" text
+  reads correctly in a browser with the robot's stack stopped.
+- **I02 closed** (user's decision): face 3, the stopped `/clock` at a
+  replay's end, is accepted with no code change. `make replay` ends the
+  viewer with the bag, so the page reads "Not connected to the viewer".

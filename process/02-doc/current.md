@@ -2,29 +2,13 @@
 
 ## Open
 
-### Pick up here (2026-12-03, third checkpoint)
+### Pick up here (2026-12-04)
 
-- **No feature is open.** This session: dome2's `viz` turns the drive arrows
-  on, new `make drive`, the make targets source the workspace themselves, and
-  the stale literate docs are regenerated. 225 tests pass.
-- **First**: commit and push dome2's half (under Next).
-- **Then**: the robot checks below, when it is up; then the user picks.
-
-### Next
-
-- **dome2's half of the arrows change is not committed**: launch file, test,
-  README and chores in `~/ros2_ws/src/dome2`. Its tests pass.
-- **The arrows by the new routes**: `make drive` and dome2's `--options "viz"`
-  show the Drive panel and move the robot. Not yet tried in a browser.
-- **Shutdown stop, on the robot**: hold an arrow in the Drive panel, stop the
-  viewer, and confirm the robot stops. Tested only with stand-ins so far.
-- **The "last heard" text** in a browser: stop the robot's stack and read the
-  status line. Its source changed on 2026-12-03.
-
-### Open issues
-
-- **I02**: only face 3 is left: a stopped `/clock` at a replay's end pins the
-  page at live. Replay only.
+- **No feature is open.** The three robot checks from 2026-12-03 passed
+  (drive arrows by both new routes, shutdown stop, "last heard" text).
+  225 tests pass as of 2026-12-03. I02 is closed: face 3 accepted, no code
+  change.
+- **Next**: the user picks.
 
 ### For other repos (no issues filed yet)
 

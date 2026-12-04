@@ -111,3 +111,25 @@ a symptom to read, not something to silence.
 
 **Still open: face 3**, a stopped `/clock` at the end of a replay pins the
 page at live. Replay only.
+
+## Closed 2026-12-04: face 3 accepted, no code change
+
+**Decided (user): face 3 is not fixed.** `make replay` kills the viewer as
+soon as the bag finishes (`Makefile`, `ros2 bag play ...; kill %1`), so the
+page never sits on a stopped clock:
+
+- The socket closes and the status line reads "Not connected to the viewer"
+  (`static/panels.js`); the page retries every second (`static/app.js`).
+- The last map stays on screen. It is not cleared.
+
+**The accepted exception**: a viewer started by hand with `--sim_time True`
+and left running after its bag ends still says "Live". Stop the viewer.
+
+It follows that the "Robot not connected" line, with "last heard", still
+cannot be reached on a replay. It is checked on the live robot.
+
+**Considered and dropped**: carrying the ages forward on wall time while
+`/clock` stands still (a `StallClock` in front of `bridge_node.now_s`, and
+`push_tick` on a steady timer); a separate "Replay ended" state; clearing
+the page when the socket closes, which would also blank it on any viewer
+restart against the live robot.
