@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # remote.launch.py — dome_viz's bridge and web page, on the remote computer
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-11-15
-# Updated: 2026-12-03
+# Updated: 2026-12-05
 # Open Source Under MIT license
 #
 # Usage:
 #   bl dome_viz remote.launch.py                   # live robot, wall time
 #   bl dome_viz remote.launch.py --sim_time True   # bag replay (make replay)
 #   bl dome_viz remote.launch.py --teleop True     # live robot, page can drive it
-#   bl dome2 remote.launch.py --options "vi"       # via dome2, page can drive it
+#   bl dome2 station.launch.py                     # via dome2, page can drive it
 """Starts `bridge_node` and logs the addresses the page can be opened at.
 
 A `better_launch` launchfile, like the rest of the DOME packages: run it with

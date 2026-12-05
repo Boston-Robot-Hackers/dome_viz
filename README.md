@@ -34,7 +34,7 @@ The targets source the workspace themselves. From any other directory, use
 
 ```bash
 make drive                                  # or: bl dome_viz remote.launch.py --teleop True
-bl dome2 remote.launch.py --options "viz"   # dome2's viz turns it on too
+bl dome2 station.launch.py                  # dome2's station turns it on too
 ```
 
 A **Drive** panel appears at the bottom of the sidebar. Hold an arrow to
