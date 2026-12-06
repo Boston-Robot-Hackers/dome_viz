@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # web_server — serves the page and one websocket on the local network
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-11-14
 # Updated: 2026-12-06
 # Open Source Under MIT license
 """aiohttp server for the page, in its own thread with its own asyncio loop.
 
 - `GET /` is `index.html`; `/static/...` is the rest of `static_dir`.
+  Every response says `Cache-Control: no-cache`, so a browser checks for a
+  newer file on each load: after a rebuild, a page never runs old JS.
 - `GET /ws` is the websocket. A new page first gets `on_connect()`'s
   messages (the view's snapshot), then every broadcast.
 - The page sends `{"type": "camera", "is_on": bool}`.
@@ -48,6 +50,11 @@ START_TIMEOUT_S = 5.0
 HEARTBEAT_S = 10.0
 
 logger = logging.getLogger(__name__)
+
+
+async def no_cache(request: web.Request, response: web.StreamResponse) -> None:
+    """Make the browser revalidate: it still gets a 304 when nothing changed."""
+    response.headers["Cache-Control"] = "no-cache"
 
 
 @dataclass(frozen=True)
@@ -150,6 +157,7 @@ class WebServer:
 
     async def open(self) -> None:
         app = web.Application()
+        app.on_response_prepare.append(no_cache)
         app.router.add_get("/", self.handle_index)
         app.router.add_get("/ws", self.handle_socket)
         app.router.add_static("/static", self.config.static_dir)

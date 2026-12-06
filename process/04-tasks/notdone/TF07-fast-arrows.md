@@ -14,7 +14,7 @@ Feature: `process/03-features/notdone/F07-fast-arrows.md`.
 | TF07.3 | The page: arrow pairs and the legend | done (2026-12-06) |
 | TF07.4 | Docs | done (2026-12-06) |
 | TF07.5 | Write the tests | written (2026-12-06); bridge and web server tests not yet run (need the VM) |
-| TF07.6 | Live check with the robot | not done |
+| TF07.6 | Live check with the robot | done (2026-12-06), after a forced reload |
 
 ## TF07.0 — Mockup of the pairs and the legend
 

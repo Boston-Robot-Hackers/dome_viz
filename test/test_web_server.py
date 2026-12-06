@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_web_server — page, websocket snapshot and broadcast, camera toggle
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-11-14
 # Updated: 2026-12-06
 # Open Source Under MIT license
@@ -114,6 +114,19 @@ def test_serves_index_and_static(server):
                 assert "dome_viz" in await index.text()
             async with session.get(url(server, "/static/app.js")) as script:
                 assert script.status == 200
+
+    asyncio.run(fetch())
+
+
+def test_pages_and_scripts_are_never_served_from_a_stale_cache(server):
+    """Regression: after F07's rebuild a browser kept the old teleop.js, so the
+    legend stayed empty and the double arrows drove at the normal speed."""
+
+    async def fetch():
+        async with aiohttp.ClientSession() as session:
+            for path in ("/", "/static/teleop.js"):
+                async with session.get(url(server, path)) as response:
+                    assert response.headers["Cache-Control"] == "no-cache", path
 
     asyncio.run(fetch())
 
