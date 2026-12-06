@@ -22,6 +22,10 @@
       <span class="ticker" id="ticker" title="Time since this run started"><span class="k">Run</span><span id="runTime">—</span></span>
     </div>
     <div class="lights" id="lights" hidden aria-label="Robot functions"></div>
+    <div class="mstop-box" id="mstopBox" hidden>
+      <span class="mstop-state" id="mstopState"></span>
+      <button class="mstop" id="mstop" data-stop="unknown" title="Esc also stops"></button>
+    </div>
     <div class="state" id="state" data-state="offline">
       <button class="status-line" id="statusLine" aria-expanded="false" aria-controls="statusDetails"></button>
       <div class="status-details" id="statusDetails" hidden></div>
@@ -41,10 +45,17 @@
         </div>
       </div>
 
-      <div class="banner" id="banner" hidden role="status">
-        <span class="dot"></span>
-        <strong>Robot not connected.</strong>
-        <span id="bannerSub">Showing the last map.</span>
+      <div class="banners">
+        <div class="banner" id="stopBanner" hidden role="status">
+          <span class="dot"></span>
+          <strong>Stopped.</strong>
+          <span>Nothing will drive the robot: pad, arrows, Nav2 or behaviours. Press Release to drive again.</span>
+        </div>
+        <div class="banner" id="banner" hidden role="status">
+          <span class="dot"></span>
+          <strong>Robot not connected.</strong>
+          <span id="bannerSub">Showing the last map.</span>
+        </div>
       </div>
 
       <div class="controls">
@@ -127,6 +138,7 @@
 <script src="/static/map_draw.js"></script>
 <script src="/static/panels.js"></script>
 <script src="/static/teleop.js"></script>
+<script src="/static/stop.js"></script>
 <script src="/static/nav.js"></script>
 <script src="/static/lights.js"></script>
 </body>

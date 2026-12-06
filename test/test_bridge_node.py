@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 13
+# Version: 14
 # Created: 2026-11-14
-# Updated: 2026-12-03
+# Updated: 2026-12-05
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -29,13 +29,15 @@ from rclpy.duration import Duration
 from rclpy.parameter import Parameter
 from rclpy.time import Time
 from sensor_msgs.msg import CompressedImage, LaserScan
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 
 from dome_viz import bridge_node
 from dome_viz.bridge_node import (
     CAMERA_TOPIC,
     CMD_VEL_TOPIC,
     NAV_STATUS_TOPIC,
+    STOP_TOPIC,
+    STOP_ZEROS_TOPIC,
     BridgeNode,
 )
 from dome_viz.class_labels import default_profile_path
@@ -46,11 +48,14 @@ from dome_viz.tf_poses import TF_STALE_S, WRONG_CLOCK_S
 class FakeServer:
     """Stands in for `WebServer`: records instead of serving."""
 
-    def __init__(self, config, on_connect, on_camera_change, on_drive=None):
+    def __init__(
+        self, config, on_connect, on_camera_change, on_drive=None, on_stop=None
+    ):
         self.config = config
         self.on_connect = on_connect
         self.on_camera_change = on_camera_change
         self.on_drive = on_drive
+        self.on_stop = on_stop
         self.messages: list = []
         self.jpegs: list = []
         self.is_started = False
@@ -634,3 +639,76 @@ def test_tick_takes_graph_publishers_as_evidence(node, monkeypatch):
     node.push_tick()
     assert "nav2" in node.view.saw_s
     assert "vision" not in node.view.saw_s
+
+
+class FakeBoolPublisher:
+    """Stands in for the `/stop` publisher: records the values."""
+
+    def __init__(self):
+        self.values: list = []
+
+    def publish(self, message) -> None:
+        self.values.append(message.data)
+
+
+@pytest.fixture
+def stopping_node(node):
+    """The default bridge, its stop publishers swapped for recorders."""
+    node.stop_publisher = FakeBoolPublisher()
+    node.stop_zeros = FakePublisher()
+    return node
+
+
+def subscribed_topics(node: BridgeNode) -> list:
+    return [subscription.topic_name for subscription in node.subscriptions]
+
+
+def test_the_arrows_publish_on_their_own_mux_input():
+    assert CMD_VEL_TOPIC == "/cmd_vel_page"
+    assert (STOP_TOPIC, STOP_ZEROS_TOPIC) == ("/stop", "/cmd_vel_stop")
+
+
+def test_the_stop_is_there_even_with_teleop_off(node):
+    assert node.server.on_drive is None
+    assert node.server.on_stop is not None
+    assert STOP_TOPIC in published_topics(node)
+    assert STOP_ZEROS_TOPIC in published_topics(node)
+    assert STOP_TOPIC in subscribed_topics(node)
+    assert node.server.on_connect()[1] == {
+        "type": "master_stop",
+        "is_on": True,
+        "state": "unknown",
+    }
+
+
+def test_no_stop_on_a_replay(monkeypatch):
+    bridge = bridge_with(monkeypatch, use_sim_time=True)
+    try:
+        assert bridge.server.on_stop is None
+        assert STOP_TOPIC not in published_topics(bridge)
+        assert STOP_ZEROS_TOPIC not in published_topics(bridge)
+        assert bridge.server.on_connect()[1]["is_on"] is False
+    finally:
+        bridge.destroy_node()
+
+
+def test_pressing_stop_publishes_the_lock_and_a_zero(stopping_node):
+    stopping_node.server.on_stop(True)
+    stopping_node.push_stop()
+    assert stopping_node.stop_publisher.values == [True]
+    assert stopping_node.stop_zeros.twists == [(0.0, 0.0)]
+
+
+def test_pressing_release_publishes_false_and_no_zero(stopping_node):
+    stopping_node.server.on_stop(False)
+    stopping_node.push_stop()
+    assert stopping_node.stop_publisher.values == [False]
+    assert stopping_node.stop_zeros.twists == []
+
+
+def test_a_heard_change_is_told_to_every_page(stopping_node):
+    stopping_node.take_stop(Bool(data=True))
+    stopping_node.take_stop(Bool(data=True))
+    told = [m for m in stopping_node.server.messages if m["type"] == "master_stop"]
+    assert told == [{"type": "master_stop", "is_on": True, "state": "on"}]
+    assert stopping_node.server.on_connect()[1]["state"] == "on"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # remote.launch.py — dome_viz's bridge and web page, on the remote computer
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-11-15
 # Updated: 2026-12-05
 # Open Source Under MIT license
@@ -24,7 +24,7 @@ nothing in the log. Relying on their switch alone does not work either; it
 sets nothing on the node. So this file declares `sim_time` and passes it
 through `params`, which are the two mechanisms observed to work.
 
-**`--teleop True` lets the page drive the robot**, by publishing `/cmd_vel`.
+**`--teleop True` lets the page drive the robot**, by publishing `/cmd_vel_page`.
 It is off by default because the page has no login: with it on, anyone who
 can open the page can move the robot. dome2's `viz` subsystem turns it on.
 The bridge ignores it on sim time.
@@ -61,7 +61,7 @@ def remote_launch(
     port : int, optional
         Port to serve the page on.
     teleop : bool, optional
-        Show the page's Drive panel and publish its commands on /cmd_vel.
+        Show the page's Drive panel and publish its commands on /cmd_vel_page.
     """
     bl = BetterLaunch()
     config = bl.find("dome_viz", "bridge.yaml")

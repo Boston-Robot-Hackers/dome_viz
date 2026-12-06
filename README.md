@@ -43,9 +43,18 @@ move; let go to stop. Speeds are low (0.15 m/s, 0.35 rad/s), set in `config/brid
 - **The page has no login.** With teleop on, anyone who can open the page can
   drive the robot, so `make view` and a plain
   `bl dome_viz remote.launch.py` leave it off.
-- **Run one teleop at a time.** The pad and navigation use the same
-  `/cmd_vel`, and two sources at once fight each other.
+- **The arrows publish `/cmd_vel_page`**, one of dome2's `twist_mux`
+  inputs. The pad wins over the arrows, and the arrows over Nav2.
 - It is never available on a bag replay.
+
+### Master stop
+
+A red **STOP** sits in the top bar on every page, **teleop on or off**. Press it, or `Esc`, and **nothing drives the robot**: not the pad, the arrows, Nav2 or dome_control's behaviours.
+
+- **Release** lets them drive again. Whatever is still sending, Nav2 mid-goal for example, drives at once.
+- The stop needs dome2's base, whose `twist_mux` does the blocking. The page publishes `/stop` (`std_msgs/Bool`) and 5 zero velocities on `/cmd_vel_stop`.
+- **It holds until released**, even if the page or the viewer goes away. From a terminal: `ros2 topic pub --once /stop std_msgs/msg/Bool "{data: false}"`.
+- The label says "stop state unknown" until something has been heard on `/stop`. STOP still works then.
 
 ## Development
 

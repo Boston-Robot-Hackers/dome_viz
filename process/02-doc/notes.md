@@ -299,8 +299,8 @@ view-only way to run it. Forced off with `--sim_time True`. Speeds are the
 `teleop_linear_mps` (0.15) and `teleop_angular_radps` (0.35) parameters,
 set in `config/bridge.yaml` (loaded by `remote.launch.py`; the code defaults
 must match, and `test_bridge_node` checks they do).
-**Run one teleop at a time**: the page, the pad and Nav2 all publish
-`/cmd_vel` and nothing arbitrates.
+The arrows publish `/cmd_vel_page`; dome2's `twist_mux` arbitrates (pad,
+then page, then dome_control, then Nav2) and holds the master stop (F06).
 
 ## The replay bags
 

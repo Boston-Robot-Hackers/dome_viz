@@ -15,7 +15,7 @@ Before writing or reviewing code, read and follow `.claude/style_guide.md`
 before committing; do not substitute a generic/plugin review for it.
 
 We are developing an app called dome_viz: a friendly view of the DOME
-robot's map as it is built (read-only apart from an optional teleop control, F03), running on a viewer VM (Ubuntu in VMware on the Mac mini) connected to the robot. All process files live under
+robot's map as it is built (read-only apart from an optional teleop control, F03, and the master stop, F06), running on a viewer VM (Ubuntu in VMware on the Mac mini) connected to the robot. All process files live under
 `process/`: literate docs in `process/01-literate/`, project docs in
 `process/02-doc/`, features in `process/03-features/`, tasks in
 `process/04-tasks/`, issues in `process/05-issues/`, and the spec at
@@ -80,7 +80,7 @@ short list of what's missing instead of improvising.
   `better_launch`'s switch; use `sim_time` (`notes.md`).
 - Edits under `static/` reach the browser only after `colcon build` and a hard
   reload.
-- Tests can publish `/cmd_vel`. `test/conftest.py` puts them on their own ROS
+- Tests can publish `/cmd_vel_page`, `/cmd_vel_stop` and `/stop`. `test/conftest.py` puts them on their own ROS
   domain so they cannot move the real robot; never remove or bypass it.
 - Never `git add` the replay bags in `~/.dome/bags/` — over GitHub's limit.
 

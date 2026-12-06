@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 15
+# Version: 16
 # Created: 2026-11-14
-# Updated: 2026-12-03
+# Updated: 2026-12-05
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -40,12 +40,19 @@ thread the moment a page opens.
   there is no robot to drive) the pages may send drive directions. As with the
   camera, the server's callback only updates `Teleop`'s rules under the lock;
   `push_drive`, on its own timer, publishes whatever is then due on
-  `/cmd_vel`. With it off there is no publisher at all. **`main` handles
+  `/cmd_vel_page`, one of dome2's `twist_mux` inputs (F06). With it off there
+  is no drive publisher at all. **`main` handles
   SIGINT and SIGTERM itself** rather than leaving them to `rclpy`, whose
   handler invalidates the context first: `destroy_node` could not then
   publish the stop it owes a robot that was being driven. `Teleop` is timed by
   the monotonic clock, not the node's, so a stopped `/clock` cannot hold off
   its stop-on-silence.
+- **The master stop (F06) is on whatever `teleop` says**, and off only on
+  sim time. The node hears `/stop`, tells every page its value, and
+  `push_stop`, on its own timer, publishes what `MasterStop` says is due:
+  `/stop` itself, and the zeros on `/cmd_vel_stop`. The server's callback
+  only presses the button under the lock, as with drive. The node never
+  releases by itself: a stop holds when it shuts down.
 - **Nav2 (F04)**: the action status, `/plan` and the
   explorer's status feed `view.nav` directly, never `heard`, so a goal
   cannot start a run. `nav_inputs` does the converting.
@@ -84,7 +91,7 @@ from rclpy.qos import (
 from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from sensor_msgs.msg import CompressedImage, LaserScan
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 
 from dome_viz.class_labels import (
     PROFILE_PACKAGE,
@@ -92,6 +99,7 @@ from dome_viz.class_labels import (
     default_profile_path,
     profiles_by_label,
 )
+from dome_viz.master_stop import MasterStop
 from dome_viz.nav_inputs import explore_state_of, goals_of, plan_points_of
 from dome_viz.robot_inputs import occupancy_of, scan_of, targets_of
 from dome_viz.run_history import Pose2D
@@ -104,7 +112,9 @@ MAP_FRAME = "map"
 ODOM_FRAME = "odom"
 ROBOT_FRAME = "base_footprint"
 CAMERA_TOPIC = "/oak/image_annotated_compressed"
-CMD_VEL_TOPIC = "/cmd_vel"
+CMD_VEL_TOPIC = "/cmd_vel_page"
+STOP_TOPIC = "/stop"
+STOP_ZEROS_TOPIC = "/cmd_vel_stop"
 NAV_STATUS_TOPIC = "/navigate_to_pose/_action/status"
 PLAN_TOPIC = "/plan"
 EXPLORE_TOPIC = "/explore/status"
@@ -112,6 +122,8 @@ VISION_TOPIC = "/oak/detections"  # only its publisher is checked, never receive
 POSE_PERIOD_S = 0.1
 # Twice the page's 10 Hz, so a command or a stop waits at most 50 ms.
 DRIVE_PERIOD_S = 0.05
+# Half the zeros' 0.1 s spacing, so each goes out within 50 ms of its time.
+STOP_PERIOD_S = 0.05
 TICK_PERIOD_S = 1.0
 
 MAP_QOS = QoSProfile(
@@ -140,6 +152,7 @@ class BridgeNode(Node):
         self.camera_subscription = None
         self.pending_scan: LaserScan | None = None
         self.teleop = self.teleop_if_on()
+        self.master_stop = self.master_stop_if_on()
 
         self.tf_poses = TfPoses(self)
 
@@ -149,12 +162,18 @@ class BridgeNode(Node):
             self.on_connect,
             self.on_camera_change,
             None if self.teleop is None else self.on_drive,
+            None if self.master_stop is None else self.on_stop,
         )
         self.subscribe()
         if self.teleop is not None:
             self.cmd_vel = self.create_publisher(Twist, CMD_VEL_TOPIC, 10)
             self.create_timer(DRIVE_PERIOD_S, self.push_drive)
             self.get_logger().info(f"teleop is on: the page can drive {CMD_VEL_TOPIC}")
+        if self.master_stop is not None:
+            self.stop_publisher = self.create_publisher(Bool, STOP_TOPIC, 10)
+            self.stop_zeros = self.create_publisher(Twist, STOP_ZEROS_TOPIC, 10)
+            self.create_subscription(Bool, STOP_TOPIC, self.take_stop, 10)
+            self.create_timer(STOP_PERIOD_S, self.push_stop)
         self.create_timer(POSE_PERIOD_S, self.push_pose)
         self.create_timer(TICK_PERIOD_S, self.push_tick)
         self.server.start()
@@ -187,6 +206,12 @@ class BridgeNode(Node):
             self.get_logger().warning("teleop stays off: this is a replay")
             return None
         return Teleop(limits)
+
+    def master_stop_if_on(self) -> MasterStop | None:
+        """The stop's rules, or None on a replay, for the reason teleop is off."""
+        if self.get_parameter("use_sim_time").value:
+            return None
+        return MasterStop()
 
     def subscribe(self) -> None:
         self.create_subscription(OccupancyGrid, "/map", self.take_map, MAP_QOS)
@@ -321,7 +346,44 @@ class BridgeNode(Node):
         """A page opened; runs on the web server's thread, hence the lock."""
         with self.lock:
             snapshot = self.view.snapshot(self.now_s())
-        return [{"type": "teleop", "is_on": self.teleop is not None}, *snapshot]
+            stop_message = self.stop_message()
+        return [
+            {"type": "teleop", "is_on": self.teleop is not None},
+            stop_message,
+            *snapshot,
+        ]
+
+    def stop_message(self) -> dict:
+        """The stop's state for the pages; call under the lock."""
+        if self.master_stop is None:
+            return {"type": "master_stop", "is_on": False, "state": None}
+        return {"type": "master_stop", "is_on": True, "state": self.master_stop.state}
+
+    def on_stop(self, is_stop: bool) -> None:
+        """The server's thread: press the button, never publish."""
+        with self.lock:
+            if is_stop:
+                self.master_stop.press_stop(time.monotonic())
+            else:
+                self.master_stop.press_release(time.monotonic())
+        self.get_logger().info(f"a page pressed {'Stop' if is_stop else 'Release'}")
+
+    def take_stop(self, message: Bool) -> None:
+        with self.lock:
+            is_changed = self.master_stop.on_heard(message.data, time.monotonic())
+            stop_message = self.stop_message()
+        if is_changed:
+            self.server.broadcast([stop_message])
+
+    def push_stop(self) -> None:
+        with self.lock:
+            due = self.master_stop.due(time.monotonic())
+        if due is None:
+            return
+        if due.stop is not None:
+            self.stop_publisher.publish(Bool(data=due.stop))
+        if due.is_zero:
+            self.stop_zeros.publish(Twist())
 
     def on_drive(self, page: object, direction: Direction | None) -> None:
         """The server's thread: only update the rules, never publish.

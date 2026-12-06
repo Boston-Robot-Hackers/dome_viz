@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup: master stop (dome2 F14, TF14.0)</title>
+<link rel="stylesheet" href="../static/app.css">
+<style>
+  /* mockup-only: three copies of the top bar and a strip of the map */
+  body { overflow: auto; height: auto; }
+  .case { margin: 0 0 28px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .case > h3 { margin: 0; padding: 8px 16px; font: 600 13px var(--font-ui); background: var(--unknown); color: var(--muted); }
+  .strip { position: relative; height: 170px; background: var(--floor); }
+  .note { max-width: 70ch; margin: 16px; font: 14px/1.5 var(--font-ui); color: var(--fg); }
+  .note li { margin: 4px 0; }
+
+  /* the proposed control */
+  .mstop {
+    display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 16px;
+    border-radius: 8px; font: 700 14px var(--font-ui); letter-spacing: .04em; cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .mstop .sq { width: 12px; height: 12px; border-radius: 2px; background: currentColor; }
+  .mstop[data-stop="off"], .mstop[data-stop="unknown"] {
+    background: var(--bad); color: #fff; border: 1px solid var(--bad);
+  }
+  .mstop[data-stop="on"] {
+    background: var(--surface); color: var(--fg); border: 1px solid var(--line);
+    font-weight: 600; letter-spacing: 0;
+  }
+  .mstop-state { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .mstop-state.on { color: var(--bad); font-weight: 700; }
+  .topbar.stopped { border-bottom: 3px solid var(--bad); }
+  .strip.stopped { box-shadow: inset 0 0 0 3px var(--bad); }
+</style>
+</head>
+<body>
+
+<div class="note">
+  <h2 style="margin:0 0 8px">Master stop: proposal for the map page</h2>
+  <ul>
+    <li><strong>Always in the top bar</strong>, left of the status line, whether or not the Drive panel is shown.</li>
+    <li><strong>STOP is always pressable</strong>, even when the page doesn't know the state yet: stopping is never refused.</li>
+    <li><strong>While stopped</strong>, the button becomes <em>Release</em>, the top bar gets a red rule, and a banner on the map says why nothing moves.</li>
+    <li><strong>Keyboard:</strong> <kbd>Esc</kbd> stops, from anywhere on the page. Nothing on the keyboard releases.</li>
+    <li>The Drive panel's own small stop button stays as it is: it only ends the page's own arrow drive.</li>
+  </ul>
+</div>
+
+<div class="case">
+  <h3>1 · Released: the robot can drive</h3>
+  <header class="topbar">
+    <div class="brand"><h1>DOME Map</h1><span class="ticker"><span class="k">Run</span>12:04</span></div>
+    <div class="state" data-state="live" style="display:flex; gap:12px; align-items:center">
+      <button class="mstop" data-stop="off"><span class="sq"></span>STOP</button>
+      <button class="status-line"><span class="dot"></span>Live <span class="sub">· map 2 s old</span></button>
+    </div>
+  </header>
+  <div class="strip"></div>
+</div>
+
+<div class="case">
+  <h3>2 · Stopped: nothing drives the robot</h3>
+  <header class="topbar stopped">
+    <div class="brand"><h1>DOME Map</h1><span class="ticker"><span class="k">Run</span>12:31</span></div>
+    <div class="state" data-state="live" style="display:flex; gap:12px; align-items:center">
+      <span class="mstop-state on">STOPPED</span>
+      <button class="mstop" data-stop="on">Release</button>
+      <button class="status-line"><span class="dot"></span>Live <span class="sub">· map 2 s old</span></button>
+    </div>
+  </header>
+  <div class="strip stopped">
+    <div class="banner" role="status">
+      <span class="dot"></span>
+      <strong>Stopped.</strong>
+      <span>Nothing will drive the robot: pad, arrows, Nav2 or behaviours. Press Release to drive again.</span>
+    </div>
+  </div>
+</div>
+
+<div class="case">
+  <h3>3 · Unknown: no stop state from the robot yet (base not running, or just started)</h3>
+  <header class="topbar">
+    <div class="brand"><h1>DOME Map</h1><span class="ticker"><span class="k">Run</span>—</span></div>
+    <div class="state" data-state="not_connected" style="display:flex; gap:12px; align-items:center">
+      <span class="mstop-state">stop state unknown</span>
+      <button class="mstop" data-stop="unknown"><span class="sq"></span>STOP</button>
+      <button class="status-line"><span class="dot"></span>Robot not connected</button>
+    </div>
+  </header>
+  <div class="strip"></div>
+</div>
+
+</body>
+</html>

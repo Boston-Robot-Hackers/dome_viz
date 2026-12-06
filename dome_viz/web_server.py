@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # web_server — serves the page and one websocket on the local network
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-14
-# Updated: 2026-11-30
+# Updated: 2026-12-05
 # Open Source Under MIT license
 """aiohttp server for the page, in its own thread with its own asyncio loop.
 
@@ -19,6 +19,9 @@
   `on_drive(page, direction)`. When a page closes it calls
   `on_drive(page, None)`, so a held arrow cannot outlive its page. Without
   `on_drive`, a drive message is unexpected like any other and is dropped.
+- **Only when given `on_stop`** (F06) does it accept `{"type": "stop"}` and
+  `{"type": "release"}`, calling `on_stop(True)` or `on_stop(False)`. Unlike
+  drive, a page closing says nothing: a stop holds until released.
 
 **Each page has its own outgoing queue**, filled synchronously on the loop
 and drained by that page's writer task. So the snapshot always arrives before
@@ -78,6 +81,7 @@ class WebServer:
         on_connect: Callable[[], list],
         on_camera_change: Callable[[bool], None],
         on_drive: Callable[[Page, Direction | None], None] | None = None,
+        on_stop: Callable[[bool], None] | None = None,
     ):
         self.config = config
         self.on_connect = on_connect
@@ -87,6 +91,10 @@ class WebServer:
         self.message_kinds = {"camera": (camera_wish_of, self.set_camera)}
         if on_drive is not None:
             self.message_kinds["drive"] = (direction_of, on_drive)
+        self.on_stop = on_stop
+        if on_stop is not None:
+            self.message_kinds["stop"] = (lambda message: True, self.press_stop)
+            self.message_kinds["release"] = (lambda message: False, self.press_stop)
         self.pages: list = []
         self.loop = asyncio.new_event_loop()
         self.runner: web.AppRunner | None = None
@@ -199,6 +207,10 @@ class WebServer:
             logger.warning(f"ignoring unexpected page message: {text[:200]!r}")
             return
         act(page, value)
+
+    def press_stop(self, page: Page, is_stop: bool) -> None:
+        """Stop (True) or Release (False), from whichever page pressed it."""
+        self.on_stop(is_stop)
 
     def set_camera(self, page: Page, is_on: bool) -> None:
         was_wanted = any(other.is_camera_on for other in self.pages)

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_web_server — page, websocket snapshot and broadcast, camera toggle
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-11-14
-# Updated: 2026-11-30
+# Updated: 2026-12-05
 # Open Source Under MIT license
 
 import asyncio
@@ -257,3 +257,56 @@ def test_without_teleop_a_drive_message_is_unexpected(server, logged_warnings):
 
     asyncio.run(talk())
     assert server.on_drive is None
+
+
+@pytest.fixture
+def stop_server(tmp_path):
+    """A server that was given `on_stop`, as the bridge does off replay."""
+    (tmp_path / "index.html").write_text("<title>dome_viz</title>")
+    presses = []
+    web_server = WebServer(
+        ServerConfig(tmp_path, HOST, free_port()),
+        on_connect=lambda: SNAPSHOT,
+        on_camera_change=lambda is_wanted: None,
+        on_stop=presses.append,
+    )
+    web_server.presses = presses
+    web_server.start()
+    yield web_server
+    web_server.stop()
+
+
+def test_stop_and_release_reach_the_bridge(stop_server):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, stop_server)
+            await page.send_json({"type": "stop"})
+            await page.send_json({"type": "release"})
+            await wait_for(lambda: len(stop_server.presses) == 2)
+
+    asyncio.run(talk())
+    assert stop_server.presses == [True, False]
+
+
+def test_a_closing_page_does_not_release(stop_server):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, stop_server)
+            await page.send_json({"type": "stop"})
+            await wait_for(lambda: stop_server.presses == [True])
+            await page.close()
+            await wait_for(lambda: not stop_server.pages)
+
+    asyncio.run(talk())
+    assert stop_server.presses == [True]
+
+
+def test_without_on_stop_a_stop_message_is_unexpected(server, logged_warnings):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, server)
+            await page.send_json({"type": "stop"})
+            await wait_for(lambda: was_warned(logged_warnings))
+
+    asyncio.run(talk())
+    assert server.on_stop is None

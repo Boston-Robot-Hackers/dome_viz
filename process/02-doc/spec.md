@@ -54,6 +54,7 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 | `/plan` | `nav_msgs/Path` | Nav2 planner (`dome_nav`), only while navigating |
 | `/navigate_to_pose/_action/status` | `action_msgs/GoalStatusArray` | Nav2 `bt_navigator` |
 | `/explore/status` | `std_msgs/String` (JSON) | `dome_nav`'s explorer |
+| `/stop` | `std_msgs/Bool` | the master stop's state: this bridge, or anyone (F06) |
 
 **The Nav2 inputs are optional.** With Nav2 not running the page looks as it
 does without them. The viewer only listens; it never sends goals.
@@ -63,11 +64,16 @@ Display names and abbrevs for objects come from `dome_semantic`'s
 
 ## Outputs
 
-One, and only when the bridge is launched with teleop turned on (F03):
+None reach the base directly. Every one goes to dome2's `twist_mux`, the
+only publisher of `/cmd_vel` (dome2's F14):
 
-| Topic | Type | To |
+| Topic | Type | When |
 |---|---|---|
-| `/cmd_vel` | `geometry_msgs/Twist` | the base (`dome2`) |
+| `/cmd_vel_page` | `geometry_msgs/Twist` | teleop on, while an arrow is held (F03) |
+| `/stop` | `std_msgs/Bool` | on Stop and Release; once a second while stopped (F06) |
+| `/cmd_vel_stop` | `geometry_msgs/Twist` | 5 zeros at 10 Hz on each Stop (F06) |
+
+### Teleop
 
 - **Off by default.** The page has no login, so anyone on the network could
   drive the robot; a launch argument turns teleop on. dome2's `viz` subsystem
@@ -78,6 +84,19 @@ One, and only when the bridge is launched with teleop turned on (F03):
 - **Capped speeds**: low linear and angular limits, set by parameters.
 - **Never on replay**: with `sim_time` on there is no robot to drive, so the
   control is not shown and nothing is published.
+
+### The master stop (F06)
+
+- **On whatever `teleop` says**: stopping is never harder than driving. So a
+  view-only page can also release a stop.
+- **While `/stop` is true, nothing drives the robot**: twist_mux blocks every
+  input except the zeros on `/cmd_vel_stop`.
+- **The page shows what was last heard on `/stop`**, from anyone; "unknown"
+  until something is heard.
+- **The stop holds until released**, even when the page or the bridge goes
+  away. While stopped, the bridge republishes it once a second, so a
+  restarted twist_mux locks again.
+- **Never on replay**, like teleop.
 
 ## Dependencies
 

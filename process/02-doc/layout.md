@@ -14,6 +14,8 @@ browser. The mockup itself is the picture; open it to see the layout.
 - **Top bar**: name and map name on the left, **one status line** on the
   right, with the **function lights** just left of it (added 2026-12-03,
   F05; see Status).
+- **The master stop** in the top bar, between the function lights and the
+  status line (added 2026-12-05, F06; see Master stop).
 - **The map fills the rest**, with a **sidebar on the right** (about
   360 px). Below 760 px wide, the sidebar gives way to floating panels.
 - **Sidebar, top to bottom**: **Navigation**, only while Nav2 has something
@@ -118,6 +120,27 @@ Added 2026-11-30 (F03). Not in the mockup.
   robot stops when it is released, or when the pointer leaves it.
 - **Hidden below 760 px**, with the rest of the sidebar. Not offered as a
   floating panel.
+
+## Master stop
+
+Added 2026-12-05 (F06), from `mockup/master_stop.html`.
+
+- **A red STOP in the top bar**, on every page, teleop on or off. Gone only
+  on a replay.
+- **Always pressable**, even while the state is unknown: stopping is never
+  refused.
+- **While stopped** it becomes a plain **Release**, with a red STOPPED label
+  before it, a red rule under the top bar, a red frame round the map, and a
+  banner at the top of the map: "Stopped. Nothing will drive the robot…".
+  The offline banner, if shown, sits below it.
+- **"stop state unknown"** beside STOP until `/stop` has been heard, or while
+  the page is not connected.
+- **The page shows only what it hears.** A click changes nothing until the
+  bridge reports the new state.
+- **`Esc` stops**, from anywhere on the page. Nothing on the keyboard
+  releases.
+- The Drive panel's own stop button is unchanged: it ends only the arrows'
+  drive.
 
 ## Status
 
