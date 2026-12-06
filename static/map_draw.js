@@ -232,15 +232,10 @@
   function drawTrail() {
     const points = world.trail;
     const r = Math.max(1.5, .01 * state.scale);
-    // Skip points closer than ~3 diameters on screen, so the dots never merge when zoomed out.
-    const minGap = 6 * r;
     ctx.fillStyle = css("--trail");
-    let lastX = -Infinity, lastY = -Infinity;
     for (let i = 0; i < points.length; i++) {
       const [sx, sy] = toScreen(points[i][0], points[i][1]);
-      if (Math.hypot(sx - lastX, sy - lastY) < minGap) continue;
-      lastX = sx; lastY = sy;
-      ctx.globalAlpha = .12 + .45 * ((i + 1) / points.length);
+      ctx.globalAlpha = .35 + .55 * ((i + 1) / points.length);
       ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;

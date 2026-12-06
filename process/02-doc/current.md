@@ -4,9 +4,9 @@
 
 ### Pick up here (2026-12-06)
 
-- **The trail is now a dotted line** (chore, `chores.md`): small dots,
-  thinned so they stay apart at any zoom. Not yet seen in a browser; check
-  it after a hard reload and tune the size/spacing in `drawTrail` if needed.
+- **The trail is now a dotted line** (chore, `chores.md`): one small dot
+  per point, 35–90 % opacity, no thinning. Check it after a hard reload; the
+  dot size is the `r` line in `drawTrail`.
 - **No feature or task is open.** Next, pick one: measure the Pi's CPU with
   dome2's `station.launch.py` (TF01's and TF05's CPU checks went
   unrecorded), file the other repos' issues below, or start a new feature.
