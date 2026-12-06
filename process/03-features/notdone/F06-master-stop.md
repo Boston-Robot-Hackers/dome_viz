@@ -12,7 +12,7 @@
 
 **Test Passing:** no
 
-**Description**: The page's half of **dome2's F14** (`dome2/process/03-features/notdone/F14-master-stop.md`).
+**Description**: The page's half of **dome2's F14** (`dome2/process/03-features/done/F14-master-stop.md`).
 
 - A **Stop** button in the top bar stops the robot. While it is on, **nothing drives the robot**: not the pad, the page's arrows, Nav2 or dome_control.
 - **Release** lets them drive again.
