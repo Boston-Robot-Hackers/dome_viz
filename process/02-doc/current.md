@@ -4,15 +4,14 @@
 
 ### Pick up here (2026-12-06)
 
-- **F06 is closed: the page's master stop passed on the robot.** All eight
-  demo steps passed (TF06.7 in `process/04-tasks/results/TF06-results.md`).
-  The arrows publish on `/cmd_vel_page`, behind dome2's twist_mux.
-- **F07 is closed** (2026-12-06): fast double arrows and a speed legend.
-  Full suite passed on the VM. The server now sends `Cache-Control:
-  no-cache`, so a rebuild needs no forced reload.
-- **Open question:** the Pi's CPU cost of running dome2's `station.launch.py`
-  on the Pi has never been measured (TF01's and TF05's CPU checks went
-  unrecorded).
+- **F06 and F07 are closed; no feature or task is open.** Literate docs are
+  current, with a new chapter `18-master_stop.md`.
+- **Next, pick one:** measure the Pi's CPU with dome2's `station.launch.py`
+  (TF01's and TF05's CPU checks went unrecorded), file the other repos'
+  issues below, or start a new feature.
+- **Ideas the literate docs raised** (not yet chores): the Drive panel's
+  Stop vs the master STOP; the stop's republish ends when the viewer quits;
+  `teleop.js` assumes `speeds` in the `teleop` message.
 
 ### For other repos (no issues filed yet)
 

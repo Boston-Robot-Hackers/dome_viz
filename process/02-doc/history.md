@@ -257,3 +257,8 @@
   single ones, a speed legend under "Drive" (mockup option B). Full suite
   passed on the VM. A browser kept the old `teleop.js` after the rebuild;
   the server now sends `Cache-Control: no-cache` (`chores.md`).
+- **Literate docs current.** New chapter `18-master_stop.md`; 05, 06, 07,
+  09, 17 and X02 refreshed for F06/F07.
+- **Robot marker froze with no trail** after the robot stack restarted: the
+  `odom` frame did not exist yet. It recovered by itself; no dome_viz fault
+  found.

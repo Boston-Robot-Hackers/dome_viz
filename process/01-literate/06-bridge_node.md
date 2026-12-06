@@ -1,6 +1,6 @@
 ---
-version: "1.7"
-generated: "2026-12-03"
+version: "1.8"
+generated: "2026-12-06"
 ---
 
 # bridge_node: the only place ROS and the page meet
@@ -19,6 +19,8 @@ flowchart TB
         TF[TF buffer]
         P[push_pose @ 10 Hz]
         K[push_tick @ 1 Hz]
+        D[push_drive @ 20 Hz]
+        S[push_stop @ 20 Hz]
     end
     subgraph shared
         V[ViewState]
@@ -26,6 +28,7 @@ flowchart TB
     subgraph web server thread
         C[on_connect]
         M[on_camera_change]
+        R[on_drive, on_stop]
     end
     T1 --> F[feed]
     T2 --> F
@@ -36,6 +39,8 @@ flowchart TB
     C -- under self.lock --> V
     V --> B[broadcast to pages]
     M -. records a wish .-> P
+    R -. under self.lock: updates the rules .-> D
+    R -. under self.lock .-> S
 ```
 
 Two threads reach `ViewState`, and that is the central fact the module is built around.
@@ -169,7 +174,7 @@ assert node.camera_subscription is not None
 
 ## Teleop: the one output, and the stop it owes
 
-With the `teleop` parameter on, the node publishes `/cmd_vel`. The rules live in `Teleop` (`09-teleop.md`); the bridge only wires them in, and the wiring repeats the camera's lesson.
+With the `teleop` parameter on, the node publishes **`/cmd_vel_page`**. It no longer publishes `/cmd_vel` directly: since F06, dome2's `twist_mux` merges the page, the gamepad and Nav2 into `/cmd_vel`, and `/cmd_vel_page` is the page's input to it. That is what lets the master stop below lock every source at once. The rules live in `Teleop` (`09-teleop.md`); the bridge only wires them in, and the wiring repeats the camera's lesson.
 
 ### Off means absent
 
@@ -181,10 +186,12 @@ if not is_wanted:
 if self.get_parameter("use_sim_time").value:
     self.get_logger().warning("teleop stays off: this is a replay")
     return None
-return Teleop(limits)
+return Teleop(limits, fast_limits)
 ```
 
-With `None` there is **no publisher, no timer and no `on_drive` callback** given to the server. A default launch shows no `dome_viz` publisher on `/cmd_vel`. Sim time forces it off because a replay has no robot, and a command published then would reach any real one on the network.
+Both speed pairs, normal and fast (F07's double arrows), are parameters read from `config/bridge.yaml`. They are **declared before the early returns**, so the node has the same parameters whether teleop is on or off, which keeps the yaml-matches-declarations test simple.
+
+With `None` there is **no publisher, no timer and no `on_drive` callback** given to the server. A default launch shows no `dome_viz` drive publisher at all. Sim time forces it off because a replay has no robot, and a command published then would reach any real one on the network.
 
 ### The same thread discipline as the camera
 
@@ -213,7 +220,49 @@ So `rclpy` installs no handlers. SIGINT raises `KeyboardInterrupt` as Python alw
 
 `destroy_node` asks `Teleop.needs_stop()`, not merely whether a page is driving. **Stopping the server closes every page first**, and a closed page lets go of its arrow. By the time the zero is considered there is no driver, only a stop still owed. Checking the driver alone lost the stop in exactly the case it was written for.
 
-The first message to a new page is `{"type": "teleop", "is_on": ...}`, ahead of the snapshot, so the page knows whether to show its Drive panel.
+### What a new page is told first
+
+`on_connect` puts two control messages ahead of the snapshot:
+
+```python
+return [self.teleop_message(), stop_message, *snapshot]
+```
+
+- **`teleop`**: whether the Drive panel exists and, when it does, both speed pairs as `speeds: {normal, fast}`. The page's legend shows these numbers, so it can never disagree with what the bridge will actually publish.
+- **`master_stop`**: whether the stop control exists and its current state (next section).
+
+## The master stop: a lock on every driver
+
+F06 puts a STOP button on the page that halts the robot whatever is driving it: the pad, the arrows, Nav2 or a behaviour. The bridge cannot do that by publishing zeros alone, since another source would override them a moment later. The lock is **dome2's `twist_mux`**: while `/stop` is true it passes nothing to `/cmd_vel` except the zeros on `/cmd_vel_stop`. The rules for what to publish, and when, live in `MasterStop` (`18-master_stop.md`).
+
+### On unless replaying
+
+```python
+def master_stop_if_on(self) -> MasterStop | None:
+    if self.get_parameter("use_sim_time").value:
+        return None
+    return MasterStop()
+```
+
+Unlike teleop, **the stop does not need to be asked for.** A control that can only make the robot stop is safe to offer to anyone who can open the page. It is off on a replay for teleop's reason: a published `/stop` would reach any real robot on the network.
+
+### The same three-part wiring
+
+When on, the node creates two publishers, one subscription and a timer:
+
+- **`take_stop`** listens to `/stop` from *anyone*, the page's own publish included. `MasterStop.on_heard` says whether the state changed, and only then is a `master_stop` message broadcast.
+- **`on_stop`**, on the server's thread, only presses the button under the lock, exactly as `on_drive` does.
+- **`push_stop`**, every 50 ms on the executor, publishes whatever `MasterStop.due` returns: a `Bool` on `/stop`, a zero `Twist` on `/cmd_vel_stop`, or both.
+
+The 50 ms period is half the 0.1 s spacing of the zeros, so each zero goes out within 50 ms of its time.
+
+### The page shows what was heard
+
+Pressing Stop does not change the state the page shows. The bridge publishes `/stop` true, hears its own message come back, and *that* changes the state and tells every page. So **a page never claims a stop that did not reach the ROS graph**, and a stop published by someone else (a terminal, the pad) shows on the page too.
+
+### Shutdown leaves it as it was
+
+The node never releases by itself, not even in `destroy_node`. A stop holds when the viewer quits, because the person who pressed it may have walked away from the robot on that assumption.
 
 ## Nav2: three more subscriptions, and one left out
 
@@ -248,6 +297,7 @@ In a replay, `rosbag2_player` is the publisher, so these lights show what the ba
 ## Observations
 
 - **The 10 Hz pose timer does two jobs** — pose pushes and camera reconciliation. It works and it avoids a second timer, but the coupling is incidental; a reader could reasonably expect `reconcile_camera` to live on its own timer.
+- **`on_connect` takes the stop's state under the lock but builds the teleop message outside it.** Harmless today, as `Teleop`'s limits never change, but one `with` around both would make the rule plain.
 - **Topic names are constants, not parameters.** Fine for one robot; the moment a second namespace appears they should become declared parameters.
 - **A silent source is handled, but by `ViewState`, not here.** `/telemetry/battery` is currently disabled on the robot and simply never arrives. Nothing in the bridge notices or needs to, because any one sign of life counts as connected and the run-gap check uses the most recent message from *any* source.
 - **Under `use_sim_time` nothing can ever go stale**, because a stopped bag stops `/clock` and the node's clock freezes with it, so `TF_STALE_S` is never exceeded. That is the right behaviour for a paused replay, but it does mean the staleness guard protects live running only.

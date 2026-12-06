@@ -1,6 +1,6 @@
 ---
-version: "1.3"
-generated: "2026-12-03"
+version: "1.4"
+generated: "2026-12-06"
 ---
 
 # Appendix: starting the viewer
@@ -20,7 +20,7 @@ flowchart LR
     V[make view] -->|teleop off| L[dome_viz remote.launch.py]
     D[make drive] -->|teleop True| L
     R[make replay] -->|sim_time True| L
-    S["dome2 remote.launch.py, viz"] -->|teleop True| L
+    S["dome2 station.launch.py, viz"] -->|teleop True| L
     L --> B[bridge_node]
     L --> U[page_urls: print addresses]
 ```
@@ -43,11 +43,11 @@ def remote_launch(sim_time: bool = False, host: str = "0.0.0.0",
                     "teleop": teleop})
 ```
 
-**`teleop` is off by default** because the page has no login: with it on, anyone who can open the page can move the robot (`09-teleop.md`).
+**`teleop` is off by default** because the page has no login: with it on, anyone who can open the page can move the robot, by publishing `/cmd_vel_page` (`09-teleop.md`). The master STOP needs no switch: it is on whenever the clock is live, because it can only make the robot stop (`18-master_stop.md`).
 
-**dome2 turns it on.** Its `viz` subsystem includes this launchfile with `teleop: True`, so `--options "viz"` and `--preset viz` give a page that can drive. The default stays off *here*, which keeps a view-only way to run the same file. On sim time the bridge ignores `teleop` altogether.
+**dome2 turns it on.** Its `station.launch.py` (dome2 F13) has a `viz` argument, `True` by default, that includes this launchfile with `teleop: True`, so `bl dome2 station.launch.py` gives a page that can drive. The default stays off *here*, which keeps a view-only way to run the same file. On sim time the bridge ignores `teleop` altogether.
 
-**Tuning goes in `config/bridge.yaml`; launch arguments go in `params`.** The yaml holds the Drive panel's speeds (`teleop_linear_mps`, `teleop_angular_radps`), the same way dome_pad loads its `pad.yaml`. ROS ignores a misspelt key without any warning, so `test_bridge_node` checks that every key in the yaml is a parameter the node declares, with the same default value.
+**Tuning goes in `config/bridge.yaml`; launch arguments go in `params`.** The yaml holds the Drive panel's speeds, normal (`teleop_linear_mps`, `teleop_angular_radps`) and fast (`teleop_fast_linear_mps`, `teleop_fast_angular_radps`, F07), the same way dome_pad loads its `pad.yaml`. ROS ignores a misspelt key without any warning, so `test_bridge_node` checks that every key in the yaml is a parameter the node declares, with the same default value.
 
 ### Why the name `remote.launch.py`
 
@@ -58,7 +58,7 @@ viewer runs on the VM, so it is `remote`. It was called `view.launch.py` until
 2026-11-19.
 
 The entry function is named after the file, `remote_launch`, and dome2's
-`remote.launch.py` reaches it as its `viz` subsystem.
+`station.launch.py` includes it when its `viz` argument is on.
 
 ### Why `sim_time`, not `use_sim_time`
 

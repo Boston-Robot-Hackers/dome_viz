@@ -1,6 +1,6 @@
 ---
-version: "1.4"
-generated: "2026-12-03"
+version: "1.5"
+generated: "2026-12-06"
 ---
 
 # app.js: the live map's state, from websocket to view
@@ -9,15 +9,16 @@ generated: "2026-12-03"
 
 It is **plain JavaScript and one `<canvas>`, with no library and no build step** (`notes.md`, "Web stack"). The page must work on a LAN with no internet, so there is nothing to fetch from a CDN and nothing to vendor. The whole file is one IIFE, so none of its names leak into the page. The single exception is the seam described below.
 
-## Six files, one seam
+## Seven files, one seam
 
-The page is split in six:
+The page is split in seven:
 
 - **`app.js` owns the state**: the websocket, the view transform and the map's own buttons.
 - **`map_draw.js` paints the canvas** (chapter 17), by filling the `drawMap` hook.
 - **`panels.js` owns everything else**: the object markers, the objects list, the camera, the status line and the run graphs (chapter 08).
-- **`teleop.js` owns the Drive panel** (chapter 09). It *wraps* `onPanels` rather than replacing it. `app.js`'s whole share is one handler, which records the bridge's `teleop` message as `state.isTeleopOn`.
+- **`teleop.js` owns the Drive panel** (chapter 09). It *wraps* `onPanels` rather than replacing it. `app.js`'s whole share is one handler, which records the bridge's `teleop` message as `state.isTeleopOn` and the arrow speeds for the legend as `state.teleopSpeeds`.
 - **`nav.js` owns Nav2's route** (chapter 12): the dashed path and goal flag on the canvas, and the Navigation panel. It adds a `nav` entry to `handlers`, fills `onDrawRoute`, and wraps `onPanels` as `teleop.js` does.
+- **`stop.js` owns the master stop** (chapter 18): the STOP / Release button in the top bar, the Stopped banner and the Esc key. Unlike `teleop.js`, it registers its own `master_stop` handler, as `nav.js` does, and wraps `onPanels`.
 - **`lights.js` owns the function lights** (chapter 14), in the same way.
 
 They talk through one object on `window`:
@@ -38,7 +39,7 @@ window.domeViz = api;
 
 This is a *hook object*. `app.js` installs no-op hooks, and the files loaded after it replace them. Data flows in one direction: `app.js` mutates `world`, then calls the hooks, and `panels.js` reads `world` without writing it.
 
-The only calls that go the other way are `select`, `send`, `toScreen`, `toWorld`, `viewRot`, `requestDraw` and `handlers`, added to `api` later in the file. `handlers` is the dispatch table below, exposed so `nav.js` can register a message type; `ctx` lets it draw on the map canvas. Because `map_draw.js` arrives after the first paint could have happened, it ends by asking for one.
+The only calls that go the other way are `select`, `send`, `toScreen`, `toWorld`, `viewRot`, `requestDraw` and `handlers`, added to `api` later in the file. `handlers` is the dispatch table below, exposed so `nav.js` and `stop.js` can register a message type; `ctx` lets it draw on the map canvas. Because `map_draw.js` arrives after the first paint could have happened, it ends by asking for one.
 
 `onDrawRoute` is the one hook that runs *inside* `draw`, between the trail and the robot. `onDraw` runs after the repaint and only moves DOM markers.
 
@@ -52,7 +53,7 @@ flowchart LR
     RD --> D[draw]
     D --> OD[onDraw]
     D --> ODR[onDrawRoute]
-    subgraph panels.js and nav.js
+    subgraph panels.js, nav.js, stop.js
         CF
         OP
         OD
@@ -114,6 +115,8 @@ trail(message) {
 ### Reconnecting
 
 When the socket closes, `connect` runs again a second later, forever. **The page needs no reload when the bridge restarts.** The server sends a snapshot to every new connection (`ViewState.snapshot`), so a reconnected page rebuilds its whole `world` from that.
+
+The snapshot rebuilds the data, but not the code. A reconnect after a rebuild keeps running the old scripts until the page is reloaded. Since the server sends `Cache-Control: no-cache` (chapter 05), an ordinary reload is then enough to load the new ones.
 
 ## The view transform
 
@@ -206,6 +209,6 @@ The pan runs for 350 ms with a *cubic ease-out*, `1 − (1 − t)³`, which star
 ## Observations
 
 1. **`fit` scans the whole grid** to find the known cells. That's fine once per first map, but the bridge holds the same grid in numpy, and sending the bounds in `floor_plan` would make `fit` trivial.
-2. **The load order is a contract kept only in `index.html`.** A file loaded before `app.js` fails at once, but two files that fill the same hook in the wrong order would fail quietly. ES modules would make it explicit.
+2. **The load order is a contract kept only in `index.html`.** A file loaded before `app.js` fails at once, but two files that fill the same hook in the wrong order would fail quietly. Four files now wrap `onPanels` in a chain. ES modules, or an `onPanels` list that each file appends to, would make it explicit.
 3. **`requestDraw` repaints the whole canvas** for any message, even one that changes only a panel, such as `lights`. Marking which types touch the map would save those repaints.
 4. **There is no automated test.** The split was checked by comparing headless Firefox screenshots taken before and after it, also after using the controls.

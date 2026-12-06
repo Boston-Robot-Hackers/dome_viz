@@ -1,6 +1,6 @@
 ---
-version: "1.0"
-generated: "2026-12-03"
+version: "1.1"
+generated: "2026-12-06"
 ---
 
 # map_draw.js: painting the map
@@ -96,7 +96,7 @@ Clutter and wall-cell squares are left screen-aligned: at a few pixels across, t
 
 ### The trail and laser
 
-- **The trail** fades from 12 % opacity at its oldest point to 57 % at its newest, which shows the direction of travel without arrows.
+- **The trail** fades from 12 % opacity at its oldest point to 57 % at its newest, which shows the direction of travel without arrows. It has **its own colour, `--trail`** (magenta: `#c0267a` light, `#f06aa8` dark), not the robot's teal. Teal is shared by the robot, the planned route, the laser and the graphs, and a teal trail ran into the dashed route wherever the robot was retracing its path. The Key's trail swatch uses the same token, so the two cannot disagree.
 - **The laser** draws all its rays as one path at 22 % opacity, then the hit points at 60 %. The rays were made a little darker during TF01.7. It is not drawn when offline, because an old scan would claim walls the robot can no longer see.
 
 ## Observations
