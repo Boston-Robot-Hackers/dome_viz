@@ -2,7 +2,7 @@
 
 **Date Created:** 2026-12-05
 
-Feature: `process/03-features/notdone/F06-master-stop.md`. It is the page's half of dome2's F14 (TF14.3).
+Feature: `process/03-features/done/F06-master-stop.md`. It is the page's half of dome2's F14 (TF14.3).
 
 **Shape**, the same as F03's teleop:
 
@@ -21,7 +21,7 @@ Feature: `process/03-features/notdone/F06-master-stop.md`. It is the page's half
 | TF06.4 | The arrows on `/cmd_vel_page` | done (2026-12-05) |
 | TF06.5 | The control on the page | done (2026-12-05); not yet seen by the user |
 | TF06.6 | Write the tests | done (2026-12-05) |
-| TF06.7 | Live check with the robot | not done |
+| TF06.7 | Live check with the robot | done (2026-12-06) |
 
 ## TF06.0 — Bring the docs in line
 

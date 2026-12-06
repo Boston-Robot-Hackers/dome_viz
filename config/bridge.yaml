@@ -7,3 +7,6 @@ dome_viz_bridge:
     # Speeds for the page's Drive panel arrows (only used with --teleop True).
     teleop_linear_mps: 0.15     # forward and back
     teleop_angular_radps: 0.35  # turn left and right
+    # The double arrows' speeds (F07).
+    teleop_fast_linear_mps: 0.25
+    teleop_fast_angular_radps: 0.45

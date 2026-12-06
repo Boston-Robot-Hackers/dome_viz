@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup: fast arrows and speed legend (F07, TF07.0)</title>
+<link rel="stylesheet" href="../static/app.css">
+<style>
+  /* mockup-only: side-by-side copies of the Drive panel at the sidebar's width */
+  body { overflow: auto; height: auto; padding: 16px; background: var(--unknown); }
+  .cases { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .case { width: 360px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .case > h3 { margin: 0; padding: 8px 16px; font: 600 13px var(--font-ui); background: var(--unknown); color: var(--muted); }
+  .note { max-width: 75ch; margin: 0 0 20px; font: 14px/1.5 var(--font-ui); color: var(--fg); }
+  .note li { margin: 4px 0; }
+
+  /* the double arrow: two triangles, nose to tail */
+  .dbl { display: inline-flex; flex-direction: column; align-items: center; line-height: 0; pointer-events: none; }
+  .dbl svg { width: 16px; height: 12px; }
+  .dbl svg + svg { margin-top: -3px; }
+
+  /* option A: a 5x5 cross; single arrows next to the stop, double outside */
+  .pad5 {
+    display: grid; grid-template: repeat(5, 40px) / repeat(5, 40px);
+    gap: 5px; justify-content: center; padding: 2px 12px 8px;
+  }
+  .pad5 .btn {
+    width: 40px; height: 40px; padding: 0; justify-content: center;
+    touch-action: none; user-select: none;
+  }
+  .pad5 .btn > svg { width: 18px; height: 18px; pointer-events: none; }
+  .pad5 .f2 { grid-area: 1 / 3; } .pad5 .f1 { grid-area: 2 / 3; }
+  .pad5 .l2 { grid-area: 3 / 1; } .pad5 .l1 { grid-area: 3 / 2; }
+  .pad5 .stop { grid-area: 3 / 3; }
+  .pad5 .r1 { grid-area: 3 / 4; } .pad5 .r2 { grid-area: 3 / 5; }
+  .pad5 .b1 { grid-area: 4 / 3; } .pad5 .b2 { grid-area: 5 / 3; }
+
+  /* option B: the 3x3 pad kept; each arrow cell split into single + double */
+  .pad3 {
+    display: grid; grid-template: repeat(3, 56px) / repeat(3, 56px);
+    gap: 6px; justify-content: center; padding: 2px 12px 8px;
+  }
+  .pair { display: flex; gap: 3px; }
+  .pair.col { flex-direction: column; }
+  .pair .btn {
+    flex: 1; padding: 0; justify-content: center; min-width: 0; min-height: 0;
+    touch-action: none; user-select: none;
+  }
+  .pair .btn > svg { width: 16px; height: 16px; pointer-events: none; }
+  .pad3 .forward { grid-area: 1 / 2; } .pad3 .left { grid-area: 2 / 1; }
+  .pad3 .stop { grid-area: 2 / 2; width: 56px; height: 56px; padding: 0; justify-content: center; }
+  .pad3 .right { grid-area: 2 / 3; } .pad3 .back { grid-area: 3 / 2; }
+
+  /* the double arrows: smaller than the single ones, centred on the same axis */
+  .pad5 .f2, .pad5 .l2, .pad5 .r2, .pad5 .b2 {
+    width: 30px; height: 30px; justify-self: center; align-self: center;
+  }
+  .pad5 .f2 .dbl svg, .pad5 .l2 .dbl svg, .pad5 .r2 .dbl svg, .pad5 .b2 .dbl svg { width: 13px; height: 10px; }
+  .pair { align-items: center; }
+  .pair .btn.fast { flex: 0 0 22px; width: 70%; height: 22px; }
+  .pair.col .btn { width: 100%; }
+  .pair.col .btn.fast { width: 70%; flex: 0 0 22px; }
+  .pair:not(.col) .btn { height: 100%; }
+  .pair:not(.col) .btn.fast { height: 70%; flex: 0 0 22px; }
+  .pair .btn.fast .dbl svg { width: 11px; height: 8px; }
+
+  /* rotations, shared */
+  .rot-l { transform: rotate(-90deg); } .rot-r { transform: rotate(90deg); } .rot-b { transform: rotate(180deg); }
+  .stop span { width: 14px; height: 14px; border-radius: 2px; background: var(--bad); }
+  .btn[data-held="true"] { background: var(--robot); color: var(--surface); border-color: var(--robot); }
+
+  /* the legend: under the word Drive, laid over the pad's empty top-left,
+     so the panel keeps its size */
+  .case .panel.drive { position: relative; }
+  .speed-key {
+    position: absolute; left: 12px; top: 36px; pointer-events: none;
+    display: grid; grid-template-columns: 14px auto; gap: 4px 6px; align-items: center;
+    font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .speed-key .ico { display: inline-flex; justify-content: center; color: var(--fg); }
+  .speed-key .ico > svg { width: 12px; height: 12px; }
+  .speed-key .dbl svg { width: 11px; height: 8px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M12 5l7 12H5z" fill="currentColor"/></symbol>
+</svg>
+
+<div class="note">
+  <strong>F07 mockup.</strong> Single arrows drive at today's speed, double arrows at the fast one. The legend sits under the word Drive, over the pad's empty top-left, so the panel is no bigger than the pad. Its speeds come from the bridge (<code>bridge.yaml</code>).
+  <ul>
+    <li><strong>A</strong>: a 5×5 cross. The pad is wider (225 px) but each button keeps its own square.</li>
+    <li><strong>B</strong>: today's 3×3 pad, with each arrow cell split in two. Smaller targets; same footprint.</li>
+    <li>The highlighted buttons in A show the double forward arrow being held.</li>
+  </ul>
+</div>
+
+<div class="cases">
+
+  <div class="case">
+    <h3>Today</h3>
+    <section class="panel drive">
+      <div class="panel-head"><h2>Drive</h2><span class="drive-hint">Hold an arrow to move</span></div>
+      <div class="drive-pad">
+        <button class="btn forward"><svg><use href="#ic-arrow"/></svg></button>
+        <button class="btn left"><svg><use href="#ic-arrow"/></svg></button>
+        <button class="btn stop"><span></span></button>
+        <button class="btn right"><svg><use href="#ic-arrow"/></svg></button>
+        <button class="btn back"><svg><use href="#ic-arrow"/></svg></button>
+      </div>
+    </section>
+  </div>
+
+  <div class="case">
+    <h3>A: 5×5 cross</h3>
+    <section class="panel drive">
+      <div class="panel-head"><h2>Drive</h2><span class="drive-hint">Hold an arrow to move</span></div>
+      <div class="speed-key">
+        <span class="ico"><svg><use href="#ic-arrow"/></svg></span><span>0.15 m/s · 0.35 rad/s</span>
+        <span class="ico"><span class="dbl"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></span><span>0.25 m/s · 0.45 rad/s</span>
+      </div>
+      <div class="pad5">
+        <button class="btn f2" data-held="true" aria-label="Forward, fast"><span class="dbl"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+        <button class="btn f1" aria-label="Forward"><svg><use href="#ic-arrow"/></svg></button>
+        <button class="btn l2" aria-label="Turn left, fast"><span class="dbl rot-l"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+        <button class="btn l1" aria-label="Turn left"><svg class="rot-l"><use href="#ic-arrow"/></svg></button>
+        <button class="btn stop" aria-label="Stop"><span></span></button>
+        <button class="btn r1" aria-label="Turn right"><svg class="rot-r"><use href="#ic-arrow"/></svg></button>
+        <button class="btn r2" aria-label="Turn right, fast"><span class="dbl rot-r"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+        <button class="btn b1" aria-label="Back"><svg class="rot-b"><use href="#ic-arrow"/></svg></button>
+        <button class="btn b2" aria-label="Back, fast"><span class="dbl rot-b"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+      </div>
+    </section>
+  </div>
+
+  <div class="case">
+    <h3>B: 3×3, split cells</h3>
+    <section class="panel drive">
+      <div class="panel-head"><h2>Drive</h2><span class="drive-hint">Hold an arrow to move</span></div>
+      <div class="speed-key">
+        <span class="ico"><svg><use href="#ic-arrow"/></svg></span><span>0.15 m/s · 0.35 rad/s</span>
+        <span class="ico"><span class="dbl"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></span><span>0.25 m/s · 0.45 rad/s</span>
+      </div>
+      <div class="pad3">
+        <div class="pair col forward">
+          <button class="btn fast" aria-label="Forward, fast"><span class="dbl"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+          <button class="btn" aria-label="Forward"><svg><use href="#ic-arrow"/></svg></button>
+        </div>
+        <div class="pair left">
+          <button class="btn fast" aria-label="Turn left, fast"><span class="dbl rot-l"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+          <button class="btn" aria-label="Turn left"><svg class="rot-l"><use href="#ic-arrow"/></svg></button>
+        </div>
+        <button class="btn stop" aria-label="Stop"><span></span></button>
+        <div class="pair right">
+          <button class="btn" aria-label="Turn right"><svg class="rot-r"><use href="#ic-arrow"/></svg></button>
+          <button class="btn fast" aria-label="Turn right, fast"><span class="dbl rot-r"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+        </div>
+        <div class="pair col back">
+          <button class="btn" aria-label="Back"><svg class="rot-b"><use href="#ic-arrow"/></svg></button>
+          <button class="btn fast" aria-label="Back, fast"><span class="dbl rot-b"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+</div>
+</body>
+</html>

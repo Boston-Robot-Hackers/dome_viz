@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_web_server — page, websocket snapshot and broadcast, camera toggle
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-11-14
-# Updated: 2026-12-05
+# Updated: 2026-12-06
 # Open Source Under MIT license
 
 import asyncio
@@ -208,6 +208,18 @@ def test_a_drive_message_reaches_the_callback(drive_server):
     assert isinstance(sender, Page)
 
 
+def test_a_fast_drive_message_reaches_the_callback(drive_server):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, drive_server)
+            message = {"type": "drive", "linear": 1, "angular": 0, "fast": True}
+            await page.send_json(message)
+            await wait_for(lambda: drive_server.drives)
+
+    asyncio.run(talk())
+    assert drive_server.drives[0][1] == Direction(1.0, 0.0, is_fast=True)
+
+
 def test_a_closing_page_is_reported_to_the_drive_callback(drive_server):
     async def talk():
         async with aiohttp.ClientSession() as session:
@@ -230,6 +242,7 @@ def test_a_closing_page_is_reported_to_the_drive_callback(drive_server):
         '{"type": "drive", "linear": "fast", "angular": 0}',
         '{"type": "drive", "linear": NaN, "angular": 0}',
         '{"type": "drive", "linear": true, "angular": 0}',
+        '{"type": "drive", "linear": 1, "angular": 0, "fast": "yes"}',
     ],
 )
 def test_a_malformed_drive_message_is_not_passed_on(

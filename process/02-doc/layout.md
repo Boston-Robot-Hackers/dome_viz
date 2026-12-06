@@ -114,8 +114,13 @@ Added 2026-11-30 (F03). Not in the mockup.
   panel is absent, not greyed out.
 - **At the foot of the sidebar**, and it stays there: with a long objects
   list the rest scrolls behind it.
-- **Four arrows around a stop button**, each 44 px so they work by touch:
-  forward, back, turn left, turn right.
+- **Four arrow pairs around a stop button** (F07, option B of
+  `mockup/fast_arrows.html`), in a 3×3 grid of 56 px cells: forward, back,
+  turn left, turn right. Each cell holds the single (normal speed) arrow next
+  to the stop, and a smaller double (fast) arrow outside it, on the same axis.
+- **A speed legend under the word Drive**, laid over the pad's empty
+  top-left so the panel is no taller: one row per arrow kind, its icon, then
+  m/s · rad/s, from the speeds the bridge reports.
 - **Hold to drive.** An arrow is filled in the robot colour while held; the
   robot stops when it is released, or when the pointer leaves it.
 - **Hidden below 760 px**, with the rest of the sidebar. Not offered as a

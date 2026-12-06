@@ -82,6 +82,10 @@ only publisher of `/cmd_vel` (dome2's F14):
 - **Stops by itself**: a zero velocity goes out when the control is released,
   when the page's websocket drops, or when commands stop arriving.
 - **Capped speeds**: low linear and angular limits, set by parameters.
+- **Two speeds (F07)**: each arrow has a single (normal) and a double (fast)
+  button. A drive message marked `"fast": true` uses the fast limits, also
+  parameters. The page sends only the flag; the bridge sets the speed, and
+  sends both pairs of limits to the page for its legend.
 - **Never on replay**: with `sim_time` on there is no robot to drive, so the
   control is not shown and nothing is published.
 

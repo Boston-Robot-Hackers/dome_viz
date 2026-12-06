@@ -167,26 +167,53 @@ canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: b
 .nav-body p { margin: 0 0 2px; }
 .nav-body .sub { color: var(--muted); font-family: var(--font-data); font-size: 12.5px; }
 .drive-pad {
-  display: grid; grid-template: repeat(3, 44px) / repeat(3, 44px);
+  display: grid; grid-template: repeat(3, 56px) / repeat(3, 56px);
   gap: 6px; justify-content: center; padding: 2px 12px 14px;
 }
 .drive-pad .btn {
-  width: 44px; height: 44px; padding: 0; justify-content: center;
+  padding: 0; justify-content: center; min-width: 0; min-height: 0;
   touch-action: none; user-select: none; -webkit-user-select: none;
 }
-.drive-pad svg { width: 20px; height: 20px; pointer-events: none; }
+.drive-pad svg { pointer-events: none; }
 .drive-pad .forward { grid-area: 1 / 2; }
 .drive-pad .left { grid-area: 2 / 1; }
-.drive-pad .left svg { transform: rotate(-90deg); }
-.drive-pad .stop { grid-area: 2 / 2; }
-.drive-pad .stop span { width: 14px; height: 14px; border-radius: 2px; background: var(--bad); }
+.drive-pad .stop { grid-area: 2 / 2; width: 56px; height: 56px; }
 .drive-pad .right { grid-area: 2 / 3; }
-.drive-pad .right svg { transform: rotate(90deg); }
 .drive-pad .back { grid-area: 3 / 2; }
-.drive-pad .back svg { transform: rotate(180deg); }
+.drive-pad .stop span { width: 14px; height: 14px; border-radius: 2px; background: var(--bad); }
 .drive-pad .btn[data-held="true"] {
   background: var(--robot); color: var(--surface); border-color: var(--robot);
 }
+
+/* each arrow cell is a pair: the single arrow next to the stop, and the
+   smaller double (fast) arrow outside it, centred on the same axis */
+.pair { display: flex; gap: 3px; align-items: center; }
+.pair.col { flex-direction: column; }
+.pair .btn { flex: 1; }
+.pair.col .btn { width: 100%; }
+.pair:not(.col) .btn { height: 100%; }
+.pair .btn.fast { flex: 0 0 22px; }
+.pair.col .btn.fast { width: 70%; }
+.pair:not(.col) .btn.fast { height: 70%; }
+.pair .btn > svg { width: 16px; height: 16px; }
+.left .btn > svg, .left .dbl { transform: rotate(-90deg); }
+.right .btn > svg, .right .dbl { transform: rotate(90deg); }
+.back .btn > svg, .back .dbl { transform: rotate(180deg); }
+
+/* the double arrow: two triangles, nose to tail */
+.dbl { display: inline-flex; flex-direction: column; align-items: center; line-height: 0; }
+.dbl svg { width: 11px; height: 8px; }
+.dbl svg + svg { margin-top: -3px; }
+
+/* the arrows' speeds, under the word Drive and over the pad's empty
+   top-left, so the panel is no bigger for it */
+.speed-key {
+  position: absolute; left: 12px; top: 36px; pointer-events: none;
+  display: grid; grid-template-columns: 14px auto; gap: 4px 6px; align-items: center;
+  font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.speed-key .ico { display: inline-flex; justify-content: center; color: var(--fg); }
+.speed-key .ico > svg { width: 12px; height: 12px; }
 
 /* key: swatches use the map's own colour tokens, so they follow the theme */
 .key summary { cursor: pointer; list-style: none; }

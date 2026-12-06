@@ -241,3 +241,15 @@
 - **I02 closed** (user's decision): face 3, the stopped `/clock` at a
   replay's end, is accepted with no code change. `make replay` ends the
   viewer with the bag, so the page reads "Not connected to the viewer".
+
+## 2026-12-05
+
+- **F06, master stop on the page, built** (TF06.0 to TF06.6): `MasterStop`
+  rules class, `stop`/`release` page messages, the bridge on `/stop` and
+  `/cmd_vel_stop`, the arrows moved to `/cmd_vel_page`, the STOP control and
+  banner. The page's half of dome2's F14.
+
+## 2026-12-06
+
+- **F06 closed.** TF06.7, the live check, passed: steps 1, 3 and 7 in
+  dome2's F14 demo on 2026-12-05, the rest reported passing by the user.

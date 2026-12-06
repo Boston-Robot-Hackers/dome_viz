@@ -8,6 +8,9 @@
 // the bridge decides how fast, and it stops the robot by itself if these
 // messages stop arriving, so nothing here is what keeps the robot safe.
 //
+// Each arrow is a pair (F07): the single arrow at the normal speed, the double
+// one marked `fast`. The legend shows the speeds the bridge reported.
+//
 // Loaded after panels.js, because it wraps the `onPanels` hook that panels.js
 // installs on `window.domeViz`.
 (() => {
@@ -18,7 +21,8 @@
   let held = null;
   let timer = null;
 
-  const send = (linear, angular) => viz.send({ type: "drive", linear, angular });
+  const send = (linear, angular, fast = false) =>
+    viz.send({ type: "drive", linear, angular, fast });
 
   function release() {
     if (!held) return;
@@ -32,10 +36,11 @@
     release();
     const linear = Number(button.dataset.linear);
     const angular = Number(button.dataset.angular);
+    const fast = button.dataset.fast === "true";
     held = button;
     button.dataset.held = "true";
-    send(linear, angular);
-    timer = setInterval(() => send(linear, angular), SEND_PERIOD_MS);
+    send(linear, angular, fast);
+    timer = setInterval(() => send(linear, angular, fast), SEND_PERIOD_MS);
   }
 
   for (const button of panel.querySelectorAll("[data-linear]")) {
@@ -63,10 +68,16 @@
     if (document.hidden) release();
   });
 
+  const speedText = (speed) =>
+    `${speed.linear_mps.toFixed(2)} m/s · ${speed.angular_radps.toFixed(2)} rad/s`;
+
   function render() {
     const isShown = state.isTeleopOn && state.isSocketOpen;
     if (!isShown) release();
     panel.hidden = !isShown;
+    if (!isShown) return;
+    document.getElementById("speedNormal").textContent = speedText(state.teleopSpeeds.normal);
+    document.getElementById("speedFast").textContent = speedText(state.teleopSpeeds.fast);
   }
 
   const onPanels = viz.onPanels;

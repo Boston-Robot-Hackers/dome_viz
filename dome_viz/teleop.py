@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # teleop — the rules for driving the robot from the page, free of ROS
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-30
-# Updated: 2026-12-03
+# Updated: 2026-12-06
 # Open Source Under MIT license
 """Decides what velocity to publish, and when to stop, for the page's arrows.
 
@@ -13,6 +13,8 @@ that into what the bridge should publish each time its timer calls `due`:
 
 - **The speed is set here, not by the page.** A direction is clamped to -1..1
   and scaled by `DriveLimits`, so nothing a browser sends can exceed them.
+  A direction marked fast (the page's double arrows) is scaled by the fast
+  limits instead.
 - **While an arrow is held**, `due` returns the same velocity every call.
 - **The robot is stopped exactly once**, with a zero velocity, when the arrow
   is released, when the driving page closes, or when nothing has been heard
@@ -49,6 +51,10 @@ class Direction:
 
     linear: float
     angular: float
+    is_fast: bool = False
+
+    def is_zero(self) -> bool:
+        return self.linear == 0.0 and self.angular == 0.0
 
 
 @dataclass(frozen=True)
@@ -64,21 +70,27 @@ def direction_of(message: dict) -> Direction:
     """The direction in a page's drive message; raises on anything malformed.
 
     `json.loads` accepts NaN and Infinity, and a bool is an int in Python, so
-    both are refused here rather than scaled into a velocity.
+    both are refused here rather than scaled into a velocity. `fast` is
+    optional, and must be a bool when present.
     """
     parts = (message["linear"], message["angular"])
     for part in parts:
         is_number = isinstance(part, (int, float)) and not isinstance(part, bool)
         if not is_number or not math.isfinite(part):
             raise ValueError(f"not a drive direction: {part!r}")
-    return Direction(*(max(-1.0, min(1.0, float(part))) for part in parts))
+    is_fast = message.get("fast", False)
+    if not isinstance(is_fast, bool):
+        raise ValueError(f"not a drive speed flag: {is_fast!r}")
+    linear, angular = (max(-1.0, min(1.0, float(part))) for part in parts)
+    return Direction(linear, angular, is_fast)
 
 
 class Teleop:
     """One robot's drive state; see the module docstring."""
 
-    def __init__(self, limits: DriveLimits):
+    def __init__(self, limits: DriveLimits, fast_limits: DriveLimits):
         self.limits = limits
+        self.fast_limits = fast_limits
         self.driver: object | None = None
         self.velocity = STOPPED
         self.last_heard_s = 0.0
@@ -87,14 +99,15 @@ class Teleop:
     def on_drive(self, page: object, direction: Direction, now_s: float) -> None:
         if self.driver is not None and self.driver is not page:
             return
-        if direction == Direction(0.0, 0.0):
+        if direction.is_zero():
             self.on_page_closed(page)
             return
         self.driver = page
         self.last_heard_s = now_s
+        limits = self.fast_limits if direction.is_fast else self.limits
         self.velocity = Velocity(
-            direction.linear * self.limits.linear_mps,
-            direction.angular * self.limits.angular_radps,
+            direction.linear * limits.linear_mps,
+            direction.angular * limits.angular_radps,
         )
 
     def on_page_closed(self, page: object) -> None:

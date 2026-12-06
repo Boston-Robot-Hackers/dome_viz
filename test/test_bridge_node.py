@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 14
+# Version: 15
 # Created: 2026-11-14
-# Updated: 2026-12-05
+# Updated: 2026-12-06
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -502,7 +502,14 @@ def test_by_default_nothing_can_drive_the_robot(node):
 def test_teleop_on_publishes_cmd_vel_and_tells_the_page(driving_node):
     assert CMD_VEL_TOPIC in published_topics(driving_node)
     assert driving_node.server.on_drive is not None
-    assert driving_node.server.on_connect()[0] == {"type": "teleop", "is_on": True}
+    assert driving_node.server.on_connect()[0] == {
+        "type": "teleop",
+        "is_on": True,
+        "speeds": {
+            "normal": {"linear_mps": 0.2, "angular_radps": 0.35},
+            "fast": {"linear_mps": 0.25, "angular_radps": 0.45},
+        },
+    }
 
 
 def test_teleop_stays_off_on_a_replay(monkeypatch):
@@ -525,6 +532,14 @@ def test_turning_uses_the_default_angular_speed(driving_node):
     driving_node.server.on_drive(PAGE, Direction(0.0, -1.0))
     driving_node.push_drive()
     assert driving_node.cmd_vel.twists == [(0.0, -0.35)]
+
+
+def test_a_double_arrow_uses_the_default_fast_speeds(driving_node):
+    driving_node.server.on_drive(PAGE, Direction(1.0, 0.0, is_fast=True))
+    driving_node.push_drive()
+    driving_node.server.on_drive(PAGE, Direction(0.0, -1.0, is_fast=True))
+    driving_node.push_drive()
+    assert driving_node.cmd_vel.twists == [(0.25, 0.0), (0.0, -0.45)]
 
 
 def test_nothing_is_published_while_no_arrow_is_held(driving_node):

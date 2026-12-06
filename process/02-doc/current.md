@@ -2,13 +2,18 @@
 
 ## Open
 
-### Pick up here (2026-12-04)
+### Pick up here (2026-12-06)
 
-- **No feature is open.** The three robot checks from 2026-12-03 passed
-  (drive arrows by both new routes, shutdown stop, "last heard" text).
-  225 tests pass as of 2026-12-03. I02 is closed: face 3 accepted, no code
-  change.
-- **Next**: the user picks.
+- **F06 is closed: the page's master stop passed on the robot.** All eight
+  demo steps passed (TF06.7 in `process/04-tasks/results/TF06-results.md`).
+  The arrows publish on `/cmd_vel_page`, behind dome2's twist_mux.
+- **F07 (fast arrows) is built, uncommitted.** Each arrow is a pair: single
+  0.15 m/s / 0.35 rad/s, double 0.25 / 0.45, legend under "Drive" (mockup
+  option B). Open: run the full suite on the VM (the Pi lacks `aiohttp`),
+  then TF07.6, the live check.
+- **Open question:** the Pi's CPU cost of running dome2's `station.launch.py`
+  on the Pi has never been measured (TF01's and TF05's CPU checks went
+  unrecorded).
 
 ### For other repos (no issues filed yet)
 

@@ -38,7 +38,10 @@ bl dome2 station.launch.py                  # dome2's station turns it on too
 ```
 
 A **Drive** panel appears at the bottom of the sidebar. Hold an arrow to
-move; let go to stop. Speeds are low (0.15 m/s, 0.35 rad/s), set in `config/bridge.yaml`.
+move; let go to stop. Each direction has two arrows: the single arrow drives
+at 0.15 m/s or 0.35 rad/s, the smaller double arrow at 0.25 m/s or 0.45 rad/s.
+All four speeds are set in `config/bridge.yaml`, and the panel's legend shows
+them.
 
 - **The page has no login.** With teleop on, anyone who can open the page can
   drive the robot, so `make view` and a plain

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 16
+# Version: 17
 # Created: 2026-11-14
-# Updated: 2026-12-05
+# Updated: 2026-12-06
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -70,6 +70,7 @@ import math
 import signal
 import threading
 import time
+from dataclasses import asdict
 from pathlib import Path
 
 import rclpy
@@ -200,12 +201,16 @@ class BridgeNode(Node):
             self.declare_parameter("teleop_linear_mps", 0.15).value,
             self.declare_parameter("teleop_angular_radps", 0.35).value,
         )
+        fast_limits = DriveLimits(
+            self.declare_parameter("teleop_fast_linear_mps", 0.25).value,
+            self.declare_parameter("teleop_fast_angular_radps", 0.45).value,
+        )
         if not is_wanted:
             return None
         if self.get_parameter("use_sim_time").value:
             self.get_logger().warning("teleop stays off: this is a replay")
             return None
-        return Teleop(limits)
+        return Teleop(limits, fast_limits)
 
     def master_stop_if_on(self) -> MasterStop | None:
         """The stop's rules, or None on a replay, for the reason teleop is off."""
@@ -347,11 +352,20 @@ class BridgeNode(Node):
         with self.lock:
             snapshot = self.view.snapshot(self.now_s())
             stop_message = self.stop_message()
-        return [
-            {"type": "teleop", "is_on": self.teleop is not None},
-            stop_message,
-            *snapshot,
-        ]
+        return [self.teleop_message(), stop_message, *snapshot]
+
+    def teleop_message(self) -> dict:
+        """Whether the page may drive, and each arrow's speeds for its legend."""
+        if self.teleop is None:
+            return {"type": "teleop", "is_on": False}
+        return {
+            "type": "teleop",
+            "is_on": True,
+            "speeds": {
+                "normal": asdict(self.teleop.limits),
+                "fast": asdict(self.teleop.fast_limits),
+            },
+        }
 
     def stop_message(self) -> dict:
         """The stop's state for the pages; call under the lock."""

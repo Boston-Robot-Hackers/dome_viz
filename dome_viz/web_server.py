@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # web_server — serves the page and one websocket on the local network
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-11-14
-# Updated: 2026-12-05
+# Updated: 2026-12-06
 # Open Source Under MIT license
 """aiohttp server for the page, in its own thread with its own asyncio loop.
 
@@ -15,7 +15,8 @@
   the camera on goes from zero to one or back, including when such a page
   closes. Camera JPEGs go only to those pages, as binary frames.
 - **Only when given `on_drive`** does it also accept
-  `{"type": "drive", "linear": n, "angular": n}`, and calls
+  `{"type": "drive", "linear": n, "angular": n}` (with an optional
+  `"fast": true` for the double arrows), and calls
   `on_drive(page, direction)`. When a page closes it calls
   `on_drive(page, None)`, so a held arrow cannot outlive its page. Without
   `on_drive`, a drive message is unexpected like any other and is dropped.

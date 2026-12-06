@@ -16,7 +16,7 @@
   const state = {
     scale: 80, cx: 0, cy: 0,       // px per metre, view centre in map metres
     follow: false, showLaser: true, selected: null, isSquared: true,
-    isSocketOpen: false, robotState: "not_connected", isTeleopOn: false,
+    isSocketOpen: false, robotState: "not_connected", isTeleopOn: false, teleopSpeeds: undefined,
   };
   const world = {
     plan: null, robot: null, trail: [], trailMax: 2000, laser: null,
@@ -146,7 +146,10 @@
       world.status = message;
       state.robotState = message.state;
     },
-    teleop(message) { state.isTeleopOn = message.is_on; },
+    teleop(message) {
+      state.isTeleopOn = message.is_on;
+      state.teleopSpeeds = message.speeds;
+    },
   };
 
   let socket = null;

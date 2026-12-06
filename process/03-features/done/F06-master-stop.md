@@ -4,13 +4,13 @@
 
 **Date Created:** 2026-12-05
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: The page's half of **dome2's F14** (`dome2/process/03-features/done/F14-master-stop.md`).
 

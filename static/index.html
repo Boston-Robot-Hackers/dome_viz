@@ -122,12 +122,28 @@
           <h2>Drive</h2>
           <span class="drive-hint">Hold an arrow to move</span>
         </div>
+        <div class="speed-key" aria-label="Arrow speeds">
+          <span class="ico"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></span><span id="speedNormal"></span>
+          <span class="ico"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></span><span id="speedFast"></span>
+        </div>
         <div class="drive-pad">
-          <button class="btn forward" data-linear="1" data-angular="0" aria-label="Forward"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
-          <button class="btn left" data-linear="0" data-angular="1" aria-label="Turn left"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+          <div class="pair col forward">
+            <button class="btn fast" data-linear="1" data-angular="0" data-fast="true" aria-label="Forward, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+            <button class="btn" data-linear="1" data-angular="0" aria-label="Forward"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+          </div>
+          <div class="pair left">
+            <button class="btn fast" data-linear="0" data-angular="1" data-fast="true" aria-label="Turn left, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+            <button class="btn" data-linear="0" data-angular="1" aria-label="Turn left"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+          </div>
           <button class="btn stop" id="driveStop" aria-label="Stop"><span></span></button>
-          <button class="btn right" data-linear="0" data-angular="-1" aria-label="Turn right"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
-          <button class="btn back" data-linear="-1" data-angular="0" aria-label="Back"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+          <div class="pair right">
+            <button class="btn" data-linear="0" data-angular="-1" aria-label="Turn right"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+            <button class="btn fast" data-linear="0" data-angular="-1" data-fast="true" aria-label="Turn right, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+          </div>
+          <div class="pair col back">
+            <button class="btn" data-linear="-1" data-angular="0" aria-label="Back"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+            <button class="btn fast" data-linear="-1" data-angular="0" data-fast="true" aria-label="Back, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+          </div>
         </div>
       </section>
     </aside>
