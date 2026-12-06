@@ -21,6 +21,15 @@ robot's map as it is built (read-only apart from an optional teleop control, F03
 `process/04-tasks/`, issues in `process/05-issues/`, and the spec at
 `process/02-doc/spec.md`.
 
+## Larger project
+
+This repo is part of the DOME larger project; **dome2 is the lead repo**.
+The rank file is the only ranking of open work across the DOME packages.
+Only the user changes it: propose a change and wait.
+
+- **Rank file:** `~/ros2_ws/src/dome2/stack/backlog-rank.md`
+- **Backlog command:** `make -C ~/ros2_ws/src/dome2 backlog`
+
 ## Commands
 
 `dome_viz` is a ROS 2 package (`ament_python`) in the `~/ros2_ws` workspace,
