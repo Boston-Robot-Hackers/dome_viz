@@ -2,7 +2,7 @@
 
 **Date Created:** 2026-12-06
 
-Feature: `process/03-features/notdone/F07-fast-arrows.md`.
+Feature: `process/03-features/done/F07-fast-arrows.md`.
 
 ## Status
 
@@ -13,7 +13,7 @@ Feature: `process/03-features/notdone/F07-fast-arrows.md`.
 | TF07.2 | The bridge's fast parameters, and the speeds in the snapshot | done (2026-12-06) |
 | TF07.3 | The page: arrow pairs and the legend | done (2026-12-06) |
 | TF07.4 | Docs | done (2026-12-06) |
-| TF07.5 | Write the tests | written (2026-12-06); bridge and web server tests not yet run (need the VM) |
+| TF07.5 | Write the tests | done (2026-12-06); full suite passed on the VM |
 | TF07.6 | Live check with the robot | done (2026-12-06), after a forced reload |
 
 ## TF07.0 — Mockup of the pairs and the legend

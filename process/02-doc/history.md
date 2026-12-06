@@ -253,3 +253,7 @@
 
 - **F06 closed.** TF06.7, the live check, passed: steps 1, 3 and 7 in
   dome2's F14 demo on 2026-12-05, the rest reported passing by the user.
+- **F07 closed**: fast double arrows (0.25 m/s, 0.45 rad/s) beside the
+  single ones, a speed legend under "Drive" (mockup option B). Full suite
+  passed on the VM. A browser kept the old `teleop.js` after the rebuild;
+  the server now sends `Cache-Control: no-cache` (`chores.md`).

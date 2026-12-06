@@ -48,7 +48,9 @@ browser. The mockup itself is the picture; open it to see the layout.
   plate, drive wheels, caster, lidar puck, camera bar at the front, and a
   heading chevron. It never shrinks below about 30 px. Grey with no halo
   when the robot isn't connected.
-- **Trail**: a soft line in the robot colour, older parts fainter.
+- **Trail**: a soft magenta line (`--trail`), older parts fainter. Its own
+  colour so it stands apart from the robot's teal (2026-12-06; was the robot
+  colour).
 - **Route** (F04): while Nav2 drives the robot, its planned path as a
   dashed line in the robot colour, drawn over the trail and under the robot,
   and a small upright flag at the goal. Gone when the goal ends, and hidden

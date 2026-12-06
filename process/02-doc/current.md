@@ -7,10 +7,9 @@
 - **F06 is closed: the page's master stop passed on the robot.** All eight
   demo steps passed (TF06.7 in `process/04-tasks/results/TF06-results.md`).
   The arrows publish on `/cmd_vel_page`, behind dome2's twist_mux.
-- **F07 (fast arrows) is built, uncommitted.** Each arrow is a pair: single
-  0.15 m/s / 0.35 rad/s, double 0.25 / 0.45, legend under "Drive" (mockup
-  option B). Open: run the full suite on the VM (the Pi lacks `aiohttp`),
-  then TF07.6, the live check.
+- **F07 is closed** (2026-12-06): fast double arrows and a speed legend.
+  Full suite passed on the VM. The server now sends `Cache-Control:
+  no-cache`, so a rebuild needs no forced reload.
 - **Open question:** the Pi's CPU cost of running dome2's `station.launch.py`
   on the Pi has never been measured (TF01's and TF05's CPU checks went
   unrecorded).

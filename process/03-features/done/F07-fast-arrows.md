@@ -4,13 +4,13 @@
 
 **Date Created:** 2026-12-06
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: Each of the Drive panel's four arrows becomes a pair: a single arrow that drives at today's speed, and a double arrow that drives at a faster one. A small legend in the panel gives both speeds.
 

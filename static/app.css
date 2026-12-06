@@ -11,6 +11,7 @@
   --fg: #1d232b;
   --muted: #646d77;
   --robot: #0b7a83;
+  --trail: #c0267a;        /* where the robot has driven: apart from the robot's teal */
   --grid: rgb(40 48 59 / .10);
   --axis: #3d4652;
   --clutter: #8b939c;
@@ -26,7 +27,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --unknown: #12161b; --floor: #232a33; --wall: #7d93ab; --surface: #1a2027;
-    --line: #313a45; --fg: #e8ecf0; --muted: #98a2ad; --robot: #3fc6cf;
+    --line: #313a45; --fg: #e8ecf0; --muted: #98a2ad; --robot: #3fc6cf; --trail: #f06aa8;
     --grid: rgb(217 223 230 / .10); --axis: #c3cbd4; --clutter: #6c7784;
     --can: #f0804a; --cup: #a98bf0; --ok: #4fbf6a; --warn: #e0a83c; --bad: #ee6a6a;
     --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .35);
@@ -35,7 +36,7 @@
 }
 :root[data-theme="dark"] {
   --unknown: #12161b; --floor: #232a33; --wall: #7d93ab; --surface: #1a2027;
-  --line: #313a45; --fg: #e8ecf0; --muted: #98a2ad; --robot: #3fc6cf;
+  --line: #313a45; --fg: #e8ecf0; --muted: #98a2ad; --robot: #3fc6cf; --trail: #f06aa8;
   --grid: rgb(217 223 230 / .10); --axis: #c3cbd4; --clutter: #6c7784;
   --can: #f0804a; --cup: #a98bf0; --ok: #4fbf6a; --warn: #e0a83c; --bad: #ee6a6a;
   --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .35);
@@ -227,6 +228,7 @@ canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: b
 .key-list .key-marker .chip { box-shadow: none; }
 .k-plate { fill: var(--surface); stroke: var(--robot); stroke-width: 2; }
 .k-robot, .k-trail { fill: none; stroke: var(--robot); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.k-trail { stroke: var(--trail); }
 .k-route { fill: none; stroke: var(--robot); stroke-width: 1.8; stroke-dasharray: 3 2.5; }
 .k-flag { fill: var(--robot); stroke: var(--robot); stroke-width: 1.4; stroke-linejoin: round; }
 .k-wall { stroke: var(--wall); stroke-width: 1.6; stroke-linecap: round; }

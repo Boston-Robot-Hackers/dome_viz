@@ -233,7 +233,7 @@
     const points = world.trail;
     ctx.lineWidth = Math.max(2, .05 * state.scale);
     ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.strokeStyle = css("--robot");
+    ctx.strokeStyle = css("--trail");
     for (let i = 1; i < points.length; i++) {
       ctx.globalAlpha = .12 + .45 * (i / points.length);
       const [x0, y0] = toScreen(points[i - 1][0], points[i - 1][1]);
