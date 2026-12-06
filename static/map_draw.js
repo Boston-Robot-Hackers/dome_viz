@@ -231,14 +231,17 @@
 
   function drawTrail() {
     const points = world.trail;
-    ctx.lineWidth = Math.max(2, .05 * state.scale);
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.strokeStyle = css("--trail");
-    for (let i = 1; i < points.length; i++) {
-      ctx.globalAlpha = .12 + .45 * (i / points.length);
-      const [x0, y0] = toScreen(points[i - 1][0], points[i - 1][1]);
-      const [x1, y1] = toScreen(points[i][0], points[i][1]);
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    const r = Math.max(1.5, .01 * state.scale);
+    // Skip points closer than ~3 diameters on screen, so the dots never merge when zoomed out.
+    const minGap = 6 * r;
+    ctx.fillStyle = css("--trail");
+    let lastX = -Infinity, lastY = -Infinity;
+    for (let i = 0; i < points.length; i++) {
+      const [sx, sy] = toScreen(points[i][0], points[i][1]);
+      if (Math.hypot(sx - lastX, sy - lastY) < minGap) continue;
+      lastX = sx; lastY = sy;
+      ctx.globalAlpha = .12 + .45 * ((i + 1) / points.length);
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
   }

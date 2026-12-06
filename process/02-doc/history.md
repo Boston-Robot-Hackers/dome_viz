@@ -262,3 +262,6 @@
 - **Robot marker froze with no trail** after the robot stack restarted: the
   `odom` frame did not exist yet. It recovered by itself; no dome_viz fault
   found.
+- **Trail drawn as a dotted line**: one small dot per point, thinned so dots
+  stay about three diameters apart on screen at any zoom; the Key's swatch
+  matches (`chores.md`).

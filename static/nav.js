@@ -6,7 +6,7 @@
 // Navigation panel at the top of the sidebar.
 //
 // On the map: a dashed line in the robot's colour, so it reads as the robot's
-// own route, apart from the solid fading trail of where it has been, and a
+// own route, apart from the dotted fading trail of where it has been, and a
 // small flag at the goal.
 //
 // In the panel, plain words: "Exploring", then "Heading to the goal · 2.3 m
