@@ -51,6 +51,11 @@ browser. The mockup itself is the picture; open it to see the layout.
 - **Trail**: a dotted magenta line (`--trail`), older dots fainter
   (35 % to 90 % opacity). Its own colour so it stands apart from
   the robot's teal (2026-12-06; was the robot colour).
+- **Frontiers** (F08): while the explorer is exploring, each frontier cell
+  as a solid 5 cm yellow square (`--frontier`, `#e8c400`, like RViz), drawn
+  over the laser and under the trail, route and robot. Mockup option D
+  (`mockup/frontiers.html`), chosen 2026-12-06. Not thinned: about 700
+  points is ~10 KB/s.
 - **Route** (F04): while Nav2 drives the robot, its planned path as a
   dashed line in the robot colour, drawn over the trail and under the robot,
   and a small upright flag at the goal. Gone when the goal ends, and hidden

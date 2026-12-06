@@ -20,7 +20,7 @@
   };
   const world = {
     plan: null, robot: null, trail: [], trailMax: 2000, laser: null,
-    targets: [], series: {}, runMax: 1800, status: null, nav: null,
+    targets: [], series: {}, runMax: 1800, status: null, nav: null, frontiers: [],
   };
 
   // The seam to the other scripts, which replace these hooks:
@@ -131,6 +131,7 @@
       }
     },
     laser(message) { world.laser = message; },
+    frontiers(message) { world.frontiers = message.points; },
     targets(message) { world.targets = message.targets; },
     run(message) {
       world.runMax = message.max_points;

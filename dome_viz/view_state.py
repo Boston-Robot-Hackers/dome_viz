@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # view_state — robot data in, the page's JSON messages out
 # Author: Pito Salas and Claude Code
-# Version: 10
+# Version: 11
 # Created: 2026-11-14
-# Updated: 2026-12-03
+# Updated: 2026-12-06
 # Open Source Under MIT license
 """Everything the page shows, kept as plain state and sent as JSON messages.
 
@@ -34,6 +34,8 @@ Messages, by `type`:
 - `nav`: see `nav_state`. **Nav2's topics are not among SOURCES**: they are
   silent whenever Nav2 is idle, so they have no age and never start a run.
   The bridge feeds `self.nav` directly; a new run replaces it.
+- `frontiers`: see `frontiers` (F08). Fed directly by the bridge, like
+  `nav`, so it never starts a run; a new run empties it.
 - `status`: seconds since each source was heard (None if never) and since
   the last sign of life, the run's elapsed seconds, and one `state`: live,
   waiting_for_map or not_connected. **Any sign of life counts as connected**,
@@ -48,6 +50,7 @@ Messages, by `type`:
 import math
 
 from dome_viz.floor_plan import FloorPlanner, OccupancyData
+from dome_viz.frontiers import Frontiers
 from dome_viz.function_lights import FunctionLights
 from dome_viz.nav_state import NavState
 from dome_viz.page_messages import (
@@ -89,6 +92,7 @@ class ViewState:
         self.planner = FloorPlanner()
         self.trail = Trail()
         self.nav = NavState()
+        self.frontiers = Frontiers()
         self.lights = FunctionLights()
         self.run: RunSeries | None = None
         self.floor_plan: dict | None = None
@@ -107,12 +111,14 @@ class ViewState:
             return []
         self.planner, self.trail, self.run = FloorPlanner(), Trail(), RunSeries(now_s)
         self.nav = NavState()
+        self.frontiers = Frontiers()
         self.lights = FunctionLights()
         self.has_run_map = False
         return [
             self.trail.snapshot(),
             self.run.snapshot(),
             self.nav.message(),
+            self.frontiers.message(),
             self.lights.message(),
         ]
 
@@ -229,6 +235,7 @@ class ViewState:
             self.status_message(now_s),
             self.targets_message(now_s),
             *self.nav.tick(now_s),
+            *self.frontiers.tick(now_s),
             *self.lights.update(self.lights_evidence(now_s)),
         ]
 
@@ -241,6 +248,7 @@ class ViewState:
             self.targets_message(now_s),
             self.trail.snapshot(),
             self.nav.message(),
+            self.frontiers.message(),
             self.lights.message(),
         ]
         if self.run is not None:

@@ -18,6 +18,7 @@
   <depend>std_msgs</depend>
   <depend>sensor_msgs</depend>
   <depend>tf2_ros</depend>
+  <depend>visualization_msgs</depend>
   <depend>dome_semantic_msgs</depend>
   <depend>dome_telemetry_msgs</depend>
   <exec_depend>better_launch</exec_depend>

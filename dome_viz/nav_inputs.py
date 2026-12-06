@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# nav_inputs — Nav2 and explorer messages converted to nav_state's plain values
+# nav_inputs — Nav2 and explorer messages converted to plain values
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-02
-# Updated: 2026-12-02
+# Updated: 2026-12-06
 # Open Source Under MIT license
 """The ROS side of F04: message types in, `nav_state` inputs out.
 
@@ -18,6 +18,10 @@ conversions can be tested with hand-built messages and no running node.
   refused rather than transformed by guess.
 - `explore_state_of`: the explorer's JSON `state`. A message that is not that
   JSON raises ValueError, for the bridge to log.
+- `frontier_points_of` (F08): the `frontiers` marker of `/explore/markers`
+  as (x, y) in `map`. The explorer sends it every tick, as DELETE when not
+  exploring, which gives an empty list. A marker in another frame gives
+  None, as for the plan.
 """
 
 import json
@@ -25,10 +29,12 @@ import json
 from action_msgs.msg import GoalStatus, GoalStatusArray
 from nav_msgs.msg import Path
 from std_msgs.msg import String
+from visualization_msgs.msg import Marker, MarkerArray
 
 from dome_viz.nav_state import ACTIVE, GoalData
 
 MAP_FRAME = "map"
+FRONTIER_NAMESPACE = "frontiers"
 STATE_OF_STATUS = {
     GoalStatus.STATUS_ACCEPTED: ACTIVE,
     GoalStatus.STATUS_EXECUTING: ACTIVE,
@@ -62,3 +68,15 @@ def explore_state_of(message: String) -> str:
         return json.loads(message.data)["state"]
     except (json.JSONDecodeError, KeyError, TypeError) as error:
         raise ValueError(f"not explorer status JSON: {message.data!r}") from error
+
+
+def frontier_points_of(array: MarkerArray) -> list | None:
+    for marker in array.markers:
+        if marker.ns != FRONTIER_NAMESPACE:
+            continue
+        if marker.action != Marker.ADD:
+            return []
+        if marker.header.frame_id != MAP_FRAME:
+            return None
+        return [(point.x, point.y) for point in marker.points]
+    return []

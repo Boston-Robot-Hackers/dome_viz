@@ -11,6 +11,8 @@ optional teleop control** (see Outputs). It shows:
 - **where the robot is**, and where it has been,
 - **where it is going**, when Nav2 is driving it: the goal, the planned
   path, and a plain-words status (F04),
+- **the frontiers the explorer is choosing between**, while it is
+  exploring (F08),
 - **which of the robot's key functions are working**, as a row of lights
   (F05),
 - **what the camera sees**, on request.
@@ -54,9 +56,10 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 | `/plan` | `nav_msgs/Path` | Nav2 planner (`dome_nav`), only while navigating |
 | `/navigate_to_pose/_action/status` | `action_msgs/GoalStatusArray` | Nav2 `bt_navigator` |
 | `/explore/status` | `std_msgs/String` (JSON) | `dome_nav`'s explorer |
+| `/explore/markers` | `visualization_msgs/MarkerArray` | `dome_nav`'s explorer, 1 Hz; only its `frontiers` marker is used (F08) |
 | `/stop` | `std_msgs/Bool` | the master stop's state: this bridge, or anyone (F06) |
 
-**The Nav2 inputs are optional.** With Nav2 not running the page looks as it
+**The Nav2 and explorer inputs are optional.** With Nav2 not running the page looks as it
 does without them. The viewer only listens; it never sends goals.
 
 Display names and abbrevs for objects come from `dome_semantic`'s

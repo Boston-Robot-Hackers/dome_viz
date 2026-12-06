@@ -1,4 +1,4 @@
-// map_draw.js — paints the map canvas: floor, grid, walls, laser, trail, robot.
+// map_draw.js — paints the map canvas: floor, grid, walls, laser, frontiers, trail, robot.
 //
 // The expensive part of drawing is the floor raster, so it is built once per
 // map into an offscreen canvas and only rebuilt when a new `floor_plan`
@@ -108,7 +108,7 @@
     if (world.plan || world.robot) {
       drawGrid();
       if (world.plan) drawWalls();
-      drawOrigin(); drawLaser(); drawTrail(); viz.onDrawRoute(); drawRobot();
+      drawOrigin(); drawLaser(); drawFrontiers(); drawTrail(); viz.onDrawRoute(); drawRobot();
     }
     drawScale();
     viz.onDraw();
@@ -227,6 +227,16 @@
       ctx.moveTo(sx + r, sy); ctx.arc(sx, sy, r, 0, Math.PI * 2);
     }
     ctx.fill(); ctx.globalAlpha = 1;
+  }
+
+  // The explorer's frontier cells, solid like RViz's, so they read at a glance (F08).
+  function drawFrontiers() {
+    const side = Math.max(2, .05 * state.scale);
+    ctx.fillStyle = css("--frontier");
+    for (const [x, y] of world.frontiers) {
+      const [sx, sy] = toScreen(x, y);
+      ctx.fillRect(sx - side / 2, sy - side / 2, side, side);
+    }
   }
 
   function drawTrail() {

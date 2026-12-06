@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-11-14
-# Updated: 2026-12-03
+# Updated: 2026-12-06
 # Open Source Under MIT license
 
 import base64
@@ -213,7 +213,16 @@ def test_snapshot_has_what_a_new_page_needs():
     state.on_targets([can(0.0)], 0.0)
     state.on_pose(Pose2D(0.0, 0.0, 0.0), ORIGIN, 0.0)
     types = [message["type"] for message in state.snapshot(1.0)]
-    assert types == ["robot", "targets", "trail", "nav", "lights", "run", "status"]
+    assert types == [
+        "robot",
+        "targets",
+        "trail",
+        "nav",
+        "frontiers",
+        "lights",
+        "run",
+        "status",
+    ]
 
 
 def test_snapshot_carries_a_goal_in_progress():

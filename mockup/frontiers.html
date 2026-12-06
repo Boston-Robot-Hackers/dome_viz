@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup: frontier dots (F08, TF08.1)</title>
+<link rel="stylesheet" href="../static/app.css">
+<style>
+  /* mockup-only: four copies of the real map, one per frontier style */
+  body { overflow: auto; height: auto; }
+  .note { max-width: 75ch; margin: 16px; font: 14px/1.5 var(--font-ui); color: var(--fg); }
+  .grid { display: flex; flex-wrap: wrap; gap: 20px; margin: 16px; }
+  .case { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .case > h3 { margin: 0; padding: 8px 14px; font: 600 13px var(--font-ui); background: var(--unknown); color: var(--fg); }
+  .case > p { margin: 0; padding: 6px 14px 10px; font: 12px var(--font-ui); color: var(--muted); max-width: 340px; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+
+<div class="note">
+  <h2 style="margin:0 0 8px">Frontier dots: four styles</h2>
+  The map is the last <code>/map</code> of today's explore run; the dots are one real
+  <code>/explore/markers</code> frame (683 points, 5 cm cells) from earlier in that run, so some
+  frontiers sit inside space mapped since. A short stretch of the magenta trail is drawn
+  for contrast. Pick one, or say what to change.
+</div>
+
+<div class="grid" id="grid"></div>
+
+<script src="frontiers_data.js"></script>
+<script>
+const STYLES = [
+  { key: "A", title: "A · amber dots", note: "2 cm dots, 70 % opacity, amber #d97706.",
+    draw: (c, x, y, s) => dot(c, x, y, Math.max(1.5, .01 * s), "#d97706", .7) },
+  { key: "B", title: "B · amber cells, soft", note: "Each 5 cm cell filled, 35 % opacity: reads as a band.",
+    draw: (c, x, y, s) => cell(c, x, y, .05 * s, "#d97706", .35) },
+  { key: "C", title: "C · amber rings", note: "Hollow 3 cm rings: lighter, more 'candidate' than 'thing'.",
+    draw: (c, x, y, s) => ring(c, x, y, Math.max(2, .015 * s), "#d97706", .8) },
+  { key: "D", title: "D · RViz yellow", note: "Like RViz: 5 cm yellow squares, solid. Loud on a light page.",
+    draw: (c, x, y, s) => cell(c, x, y, .05 * s, "#e8c400", 1) },
+];
+const TRAIL = "#c0267a";
+
+function dot(c, x, y, r, col, a) { c.globalAlpha = a; c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+function cell(c, x, y, w, col, a) { c.globalAlpha = a; c.fillStyle = col; c.fillRect(x - w / 2, y - w / 2, w, w); }
+function ring(c, x, y, r, col, a) { c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); }
+
+const M = MOCK, cells = Uint8Array.from(atob(M.cells), ch => ch.charCodeAt(0));
+const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+const SCALE = 400 / (M.h * M.res);           // pixels per metre: map height fills 400 px
+const W = Math.ceil(M.w * M.res * SCALE), H = Math.ceil(M.h * M.res * SCALE);
+const toScreen = (x, y) => [(x - M.ox) * SCALE, H - (y - M.oy) * SCALE];
+
+function drawMap(c) {
+  const img = c.createImageData(M.w, M.h);
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const [u, f, w] = [hex(css("--unknown")), hex(css("--floor")), hex(css("--wall"))];
+  for (let row = 0; row < M.h; row++) for (let col = 0; col < M.w; col++) {
+    const v = cells[row * M.w + col], rgb = v === 255 ? u : v >= 50 ? w : f;
+    const o = ((M.h - 1 - row) * M.w + col) * 4;
+    img.data.set([...rgb, 255], o);
+  }
+  const off = document.createElement("canvas"); off.width = M.w; off.height = M.h;
+  off.getContext("2d").putImageData(img, 0, 0);
+  c.imageSmoothingEnabled = false; c.drawImage(off, 0, 0, W, H);
+}
+
+function drawTrail(c) {
+  const [x0, y0] = [0, 0];
+  for (let i = 0; i <= 30; i++) {
+    const t = i / 30, [sx, sy] = toScreen(x0 + t * 1.5, y0 + t * 1.0);
+    dot(c, sx, sy, Math.max(1.5, .01 * SCALE), TRAIL, .35 + .55 * t);
+  }
+}
+
+for (const st of STYLES) {
+  const box = document.createElement("div"); box.className = "case";
+  box.innerHTML = `<h3>${st.title}</h3>`;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; box.appendChild(cv);
+  const p = document.createElement("p"); p.textContent = st.note; box.appendChild(p);
+  document.getElementById("grid").appendChild(box);
+  const c = cv.getContext("2d");
+  drawMap(c);
+  for (const [x, y] of M.frontiers) { const [sx, sy] = toScreen(x, y); st.draw(c, sx, sy, SCALE); }
+  drawTrail(c);
+  c.globalAlpha = 1;
+}
+</script>
+</body>
+</html>

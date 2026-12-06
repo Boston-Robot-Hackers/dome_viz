@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 17
+# Version: 18
 # Created: 2026-11-14
 # Updated: 2026-12-06
 # Open Source Under MIT license
@@ -55,7 +55,8 @@ thread the moment a page opens.
   releases by itself: a stop holds when it shuts down.
 - **Nav2 (F04)**: the action status, `/plan` and the
   explorer's status feed `view.nav` directly, never `heard`, so a goal
-  cannot start a run. `nav_inputs` does the converting.
+  cannot start a run. `nav_inputs` does the converting. The explorer's
+  markers feed `view.frontiers` the same way (F08).
 - **Function lights (F05) add no subscription.** Evidence the view does not
   already get goes to `view.saw`: a raw `/scan` (before TF places it), a
   fresh `map -> odom` on the pose timer, any explorer status, and, on the
@@ -93,6 +94,7 @@ from rclpy.signals import SignalHandlerOptions
 from rclpy.time import Time
 from sensor_msgs.msg import CompressedImage, LaserScan
 from std_msgs.msg import Bool, String
+from visualization_msgs.msg import MarkerArray
 
 from dome_viz.class_labels import (
     PROFILE_PACKAGE,
@@ -101,7 +103,12 @@ from dome_viz.class_labels import (
     profiles_by_label,
 )
 from dome_viz.master_stop import MasterStop
-from dome_viz.nav_inputs import explore_state_of, goals_of, plan_points_of
+from dome_viz.nav_inputs import (
+    explore_state_of,
+    frontier_points_of,
+    goals_of,
+    plan_points_of,
+)
 from dome_viz.robot_inputs import occupancy_of, scan_of, targets_of
 from dome_viz.run_history import Pose2D
 from dome_viz.teleop import STOPPED, Direction, DriveLimits, Teleop, Velocity
@@ -119,6 +126,7 @@ STOP_ZEROS_TOPIC = "/cmd_vel_stop"
 NAV_STATUS_TOPIC = "/navigate_to_pose/_action/status"
 PLAN_TOPIC = "/plan"
 EXPLORE_TOPIC = "/explore/status"
+EXPLORE_MARKERS_TOPIC = "/explore/markers"
 VISION_TOPIC = "/oak/detections"  # only its publisher is checked, never received
 POSE_PERIOD_S = 0.1
 # Twice the page's 10 Hz, so a command or a stop waits at most 50 ms.
@@ -240,6 +248,9 @@ class BridgeNode(Node):
         )
         self.create_subscription(PlanPath, PLAN_TOPIC, self.take_plan, 10)
         self.create_subscription(String, EXPLORE_TOPIC, self.take_explore, 10)
+        self.create_subscription(
+            MarkerArray, EXPLORE_MARKERS_TOPIC, self.take_explore_markers, 10
+        )
 
     def now_s(self) -> float:
         """Node time, so `use_sim_time` carries through to bag replay."""
@@ -300,6 +311,13 @@ class BridgeNode(Node):
             self.get_logger().warning(f"explorer status skipped: {error}", once=True)
             return
         self.feed(self.view.nav.on_explore, state)
+
+    def take_explore_markers(self, array: MarkerArray) -> None:
+        points = frontier_points_of(array)
+        if points is None:
+            self.get_logger().warning("frontiers dropped: not in map", once=True)
+            return
+        self.feed(self.view.frontiers.on_points, points)
 
     def take_odom(self, odometry: Odometry) -> None:
         linear = odometry.twist.twist.linear

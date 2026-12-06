@@ -265,3 +265,7 @@
 - **Trail drawn as a dotted line**: one small dot per point, thinned so dots
   stay about three diameters apart on screen at any zoom; the Key's swatch
   matches (`chores.md`).
+- **Trail dots**: the thinning was dropped again and the dots made more
+  opaque (35–90 %).
+- **F08, frontier dots, started**: spec extended with `/explore/markers`;
+  TF08.0–.5 done (mockup option D chosen, code written, not yet seen live).
