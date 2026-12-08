@@ -21,7 +21,7 @@ so they can be tested without ROS or a browser.
 | TF08.3 | View state: keep, clear, go stale; page message | done (2026-12-06) |
 | TF08.4 | The bridge subscribes | done (2026-12-06) |
 | TF08.5 | The page draws the dots and the Key entry | done (2026-12-06), not yet seen |
-| TF08.6 | Write the tests | not done |
+| TF08.6 | Write the tests | done (2026-12-08), 280 pass on the Pi; VM not run |
 | TF08.7 | Live check with the robot | not done |
 
 ## TF08.0 — Confirm the topic and record a bag

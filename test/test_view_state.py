@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-11-14
-# Updated: 2026-12-06
+# Updated: 2026-12-08
 # Open Source Under MIT license
 
 import base64
@@ -13,6 +13,7 @@ import pytest
 from dome_semantic.class_profiles import TargetClassProfile, parse_class_profiles
 
 from dome_viz.floor_plan import OccupancyData
+from dome_viz.frontiers import STALE_S
 from dome_viz.function_lights import NOT_SEEN, STOPPED, WORKING
 from dome_viz.nav_state import OUTCOME_SHOW_S, GoalData
 from dome_viz.page_messages import (
@@ -356,3 +357,28 @@ def test_a_small_step_back_keeps_the_run():
     run = state.run
     state.on_speed(0.0, 500.0 - CLOCK_BACK_S / 2)
     assert state.run is run
+
+
+def test_run_start_empties_the_frontiers():
+    state = ViewState(PROFILES)
+    state.on_speed(0.0, 0.0)
+    state.frontiers.on_points([(1.0, 2.0)], 1.0)
+    messages = state.on_speed(0.0, 1.0 + RUN_GAP_S + 1.0)
+    (frontiers,) = by_type(messages, "frontiers")
+    assert frontiers["points"] == []
+    assert state.frontiers.points == []
+
+
+def test_a_new_page_gets_the_current_frontiers():
+    state = ViewState(PROFILES)
+    state.frontiers.on_points([(1.0, 2.0)], 0.0)
+    (frontiers,) = by_type(state.snapshot(1.0), "frontiers")
+    assert frontiers["points"] == [[1.0, 2.0]]
+
+
+def test_tick_clears_frontiers_gone_stale():
+    state = ViewState(PROFILES)
+    state.frontiers.on_points([(1.0, 2.0)], 0.0)
+    assert by_type(state.tick(STALE_S), "frontiers") == []
+    (frontiers,) = by_type(state.tick(STALE_S + 1.0), "frontiers")
+    assert frontiers["points"] == []

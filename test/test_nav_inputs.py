@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 # test_nav_inputs — Nav2 and explorer messages to nav_state's plain values
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-02
-# Updated: 2026-12-02
+# Updated: 2026-12-08
 # Open Source Under MIT license
 
 import pytest
 from action_msgs.msg import GoalStatus, GoalStatusArray
-from geometry_msgs.msg import PoseStamped
+from geometry_msgs.msg import Point, PoseStamped
 from nav_msgs.msg import Path
 from std_msgs.msg import String
+from visualization_msgs.msg import Marker, MarkerArray
 
-from dome_viz.nav_inputs import explore_state_of, goals_of, plan_points_of
+from dome_viz.nav_inputs import (
+    explore_state_of,
+    frontier_points_of,
+    goals_of,
+    plan_points_of,
+)
 
 
 def a_status(uuid_byte: int, stamp_sec: int, status: int) -> GoalStatus:
@@ -82,3 +88,40 @@ def test_explore_state_read_from_its_json():
 def test_bad_explore_status_raises(data):
     with pytest.raises(ValueError):
         explore_state_of(String(data=data))
+
+
+def a_marker(namespace: str, points: list, action: int = Marker.ADD) -> Marker:
+    marker = Marker(ns=namespace, action=action, type=Marker.POINTS)
+    marker.header.frame_id = "map"
+    marker.points = [Point(x=x_m, y=y_m) for x_m, y_m in points]
+    return marker
+
+
+def test_frontier_points_come_from_the_frontiers_marker_only():
+    array = MarkerArray(
+        markers=[
+            a_marker("blacklist", [(9.0, 9.0)]),
+            a_marker("frontiers", [(1.0, 2.0), (-0.5, 0.25)]),
+            a_marker("goal", [(8.0, 8.0)]),
+        ]
+    )
+    assert frontier_points_of(array) == [(1.0, 2.0), (-0.5, 0.25)]
+
+
+@pytest.mark.parametrize("action", [Marker.DELETE, Marker.DELETEALL])
+def test_a_frontiers_marker_that_is_not_add_gives_no_points(action):
+    array = MarkerArray(markers=[a_marker("frontiers", [(1.0, 2.0)], action)])
+    assert frontier_points_of(array) == []
+
+
+def test_no_frontiers_marker_gives_no_points():
+    assert frontier_points_of(MarkerArray()) == []
+    assert (
+        frontier_points_of(MarkerArray(markers=[a_marker("goal", [(1.0, 1.0)])])) == []
+    )
+
+
+def test_frontiers_in_another_frame_are_refused():
+    marker = a_marker("frontiers", [(1.0, 2.0)])
+    marker.header.frame_id = "odom"
+    assert frontier_points_of(MarkerArray(markers=[marker])) is None

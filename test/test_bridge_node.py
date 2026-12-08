@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 15
+# Version: 16
 # Created: 2026-11-14
-# Updated: 2026-12-06
+# Updated: 2026-12-08
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -21,7 +21,7 @@ import yaml
 from action_msgs.msg import GoalStatus, GoalStatusArray
 from dome_semantic_msgs.msg import SemanticTarget, SemanticTargetArray
 from dome_telemetry_msgs.msg import BatteryStats
-from geometry_msgs.msg import PoseStamped, TransformStamped
+from geometry_msgs.msg import Point, PoseStamped, TransformStamped
 from nav_msgs.msg import OccupancyGrid, Odometry
 from nav_msgs.msg import Path as PlanPath
 from rclpy.clock import ClockType
@@ -30,6 +30,7 @@ from rclpy.parameter import Parameter
 from rclpy.time import Time
 from sensor_msgs.msg import CompressedImage, LaserScan
 from std_msgs.msg import Bool, String
+from visualization_msgs.msg import Marker, MarkerArray
 
 from dome_viz import bridge_node
 from dome_viz.bridge_node import (
@@ -727,3 +728,35 @@ def test_a_heard_change_is_told_to_every_page(stopping_node):
     told = [m for m in stopping_node.server.messages if m["type"] == "master_stop"]
     assert told == [{"type": "master_stop", "is_on": True, "state": "on"}]
     assert stopping_node.server.on_connect()[1]["state"] == "on"
+
+
+def frontier_markers(points: list, frame_id: str = "map") -> MarkerArray:
+    marker = Marker(ns="frontiers", action=Marker.ADD, type=Marker.POINTS)
+    marker.header.frame_id = frame_id
+    marker.points = [Point(x=x_m, y=y_m) for x_m, y_m in points]
+    return MarkerArray(markers=[marker])
+
+
+def test_explore_markers_reach_the_page_as_frontiers(node):
+    node.take_explore_markers(frontier_markers([(1.0, 2.0), (3.0, 4.0)]))
+    assert only(node.server, "frontiers")["points"] == [[1.0, 2.0], [3.0, 4.0]]
+    snapshot = node.server.on_connect()
+    (current,) = [m for m in snapshot if m["type"] == "frontiers"]
+    assert current["points"] == [[1.0, 2.0], [3.0, 4.0]]
+
+
+def test_with_no_explorer_no_frontier_dots_are_sent(node):
+    node.push_tick()
+    assert "frontiers" not in types_in(node.server)
+    (current,) = [m for m in node.server.on_connect() if m["type"] == "frontiers"]
+    assert current["points"] == []
+
+
+def test_frontiers_in_another_frame_send_nothing(node):
+    node.take_explore_markers(frontier_markers([(1.0, 2.0)], frame_id="odom"))
+    assert "frontiers" not in types_in(node.server)
+
+
+def test_the_bridge_listens_for_explore_markers(node):
+    topics = [subscription.topic_name for subscription in node.subscriptions]
+    assert "/explore/markers" in topics
