@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 18
+# Version: 19
 # Created: 2026-11-14
-# Updated: 2026-12-06
+# Updated: 2026-12-10
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -36,8 +36,10 @@ thread the moment a page opens.
   creates and destroys the subscription, so that work happens on the
   executor's thread rather than the server's.
 - **Teleop is the node's only output to the robot, and off unless asked
-  for.** With the `teleop` parameter on (and never with `use_sim_time`, when
-  there is no robot to drive) the pages may send drive directions. As with the
+  for.** With the `teleop` parameter on (and never with `replay`, when there
+  is no robot to drive) the pages may send drive directions. Sim time alone
+  does not turn it off: the Gazebo sim runs on sim time and has a robot
+  (dome2 F06). As with the
   camera, the server's callback only updates `Teleop`'s rules under the lock;
   `push_drive`, on its own timer, publishes whatever is then due on
   `/cmd_vel_page`, one of dome2's `twist_mux` inputs (F06). With it off there
@@ -48,7 +50,7 @@ thread the moment a page opens.
   the monotonic clock, not the node's, so a stopped `/clock` cannot hold off
   its stop-on-silence.
 - **The master stop (F06) is on whatever `teleop` says**, and off only on
-  sim time. The node hears `/stop`, tells every page its value, and
+  a replay. The node hears `/stop`, tells every page its value, and
   `push_stop`, on its own timer, publishes what `MasterStop` says is due:
   `/stop` itself, and the zeros on `/cmd_vel_stop`. The server's callback
   only presses the button under the lock, as with drive. The node never
@@ -160,6 +162,7 @@ class BridgeNode(Node):
         self.is_camera_wanted = False
         self.camera_subscription = None
         self.pending_scan: LaserScan | None = None
+        self.is_replay = self.declare_parameter("replay", False).value
         self.teleop = self.teleop_if_on()
         self.master_stop = self.master_stop_if_on()
 
@@ -200,9 +203,10 @@ class BridgeNode(Node):
     def teleop_if_on(self) -> Teleop | None:
         """The drive rules, or None when the page must not drive the robot.
 
-        Off unless the `teleop` parameter asks for it, and off on sim time
+        Off unless the `teleop` parameter asks for it, and off on a replay
         whatever it says: a replay has no robot, and a command published then
-        would reach any real one that happened to be on the network.
+        would reach any real one that happened to be on the network. Sim
+        time alone does not count: the Gazebo sim has a robot to drive.
         """
         is_wanted = self.declare_parameter("teleop", False).value
         limits = DriveLimits(
@@ -215,14 +219,14 @@ class BridgeNode(Node):
         )
         if not is_wanted:
             return None
-        if self.get_parameter("use_sim_time").value:
+        if self.is_replay:
             self.get_logger().warning("teleop stays off: this is a replay")
             return None
         return Teleop(limits, fast_limits)
 
     def master_stop_if_on(self) -> MasterStop | None:
         """The stop's rules, or None on a replay, for the reason teleop is off."""
-        if self.get_parameter("use_sim_time").value:
+        if self.is_replay:
             return None
         return MasterStop()
 

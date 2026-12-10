@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 15
+# Version: 16
 # Created: 2026-11-14
-# Updated: 2026-12-06
+# Updated: 2026-12-10
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -513,11 +513,22 @@ def test_teleop_on_publishes_cmd_vel_and_tells_the_page(driving_node):
 
 
 def test_teleop_stays_off_on_a_replay(monkeypatch):
-    bridge = bridge_with(monkeypatch, teleop=True, use_sim_time=True)
+    bridge = bridge_with(monkeypatch, teleop=True, use_sim_time=True, replay=True)
     try:
         assert CMD_VEL_TOPIC not in published_topics(bridge)
         assert bridge.server.on_drive is None
         assert bridge.server.on_connect()[0] == {"type": "teleop", "is_on": False}
+    finally:
+        bridge.destroy_node()
+
+
+def test_sim_time_alone_still_drives(monkeypatch):
+    """dome2's Gazebo sim runs on sim time and has a robot (F06)."""
+    bridge = bridge_with(monkeypatch, teleop=True, use_sim_time=True)
+    try:
+        assert CMD_VEL_TOPIC in published_topics(bridge)
+        assert bridge.server.on_drive is not None
+        assert bridge.server.on_stop is not None
     finally:
         bridge.destroy_node()
 
@@ -697,7 +708,7 @@ def test_the_stop_is_there_even_with_teleop_off(node):
 
 
 def test_no_stop_on_a_replay(monkeypatch):
-    bridge = bridge_with(monkeypatch, use_sim_time=True)
+    bridge = bridge_with(monkeypatch, use_sim_time=True, replay=True)
     try:
         assert bridge.server.on_stop is None
         assert STOP_TOPIC not in published_topics(bridge)

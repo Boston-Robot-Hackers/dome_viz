@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # remote.launch.py — dome_viz's bridge and web page, on the remote computer
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-11-15
-# Updated: 2026-12-05
+# Updated: 2026-12-10
 # Open Source Under MIT license
 #
 # Usage:
@@ -27,7 +27,7 @@ through `params`, which are the two mechanisms observed to work.
 **`--teleop True` lets the page drive the robot**, by publishing `/cmd_vel_page`.
 It is off by default because the page has no login: with it on, anyone who
 can open the page can move the robot. dome2's `viz` subsystem turns it on.
-The bridge ignores it on sim time.
+The bridge ignores it with `--replay True`, which `make replay` passes.
 
 **The Drive panel's speeds are in `config/bridge.yaml`**, passed as a
 parameter file. The launch arguments below go in `params` and are not in the
@@ -48,14 +48,18 @@ def remote_launch(
     host: str = "0.0.0.0",
     port: int = 8080,
     teleop: bool = False,
+    replay: bool = False,
 ):
     """Serve the live map view.
 
     Parameters
     ----------
     sim_time : bool, optional
-        Follow /clock, for bag replay. True whenever a bag is played with
-        --clock, false otherwise.
+        Follow /clock: for bag replay, and for dome2's Gazebo sim. Only the
+        clock; whether the page may drive is `replay`'s job.
+    replay : bool, optional
+        A bag replay: no robot, so teleop and the master stop stay off
+        whatever `teleop` says. `make replay` sets it with --sim_time.
     host : str, optional
         Address to serve on; 0.0.0.0 is every interface.
     port : int, optional
@@ -75,6 +79,7 @@ def remote_launch(
             "port": port,
             "use_sim_time": sim_time,
             "teleop": teleop,
+            "replay": replay,
         },
     )
     for url in page_urls(port):

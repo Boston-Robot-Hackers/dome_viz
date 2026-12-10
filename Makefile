@@ -61,5 +61,5 @@ replay: ## BAG REPLAY, on sim time: make replay BAG=~/.dome/bags/viz01
 		echo "Run make stop first."; exit 1; fi
 	@echo "Replaying $(BAG) on sim time. Ctrl+C stops both."
 	@$(source_workspace); \
-	bl dome_viz remote.launch.py --sim_time True & \
+	bl dome_viz remote.launch.py --sim_time True --replay True & \
 	sleep 4 && ros2 bag play $(BAG) --clock; kill %1
