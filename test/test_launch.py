@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_launch — the remote launchfile's arguments, and the URLs it prints
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 7
 # Created: 2026-11-15
-# Updated: 2026-12-01
+# Updated: 2026-12-10
 # Open Source Under MIT license
 """Reads the launchfile as source, and tests the URL helper for real.
 
@@ -60,19 +60,25 @@ def node_call() -> ast.Call:
     return call
 
 
-def test_declares_sim_time_host_port_and_teleop():
-    assert set(arguments()) == {"sim_time", "host", "port", "teleop"}
+def test_declares_sim_time_host_port_teleop_and_replay():
+    assert set(arguments()) == {"sim_time", "host", "port", "teleop", "replay"}
 
 
 def test_argument_defaults_serve_the_lan_on_8080():
     defaults = arguments()
     del defaults["teleop"]
+    del defaults["replay"]
     assert defaults == {"sim_time": False, "host": "0.0.0.0", "port": 8080}
 
 
 def test_teleop_is_off_unless_asked_for():
     """The page has no login, so driving the robot must be opted into."""
     assert arguments()["teleop"] is False
+
+
+def test_replay_is_off_unless_asked_for():
+    """Sim time alone is not a replay: dome2's Gazebo sim has a robot (F06)."""
+    assert arguments()["replay"] is False
 
 
 def test_it_starts_the_bridge():
@@ -92,12 +98,14 @@ def test_the_arguments_reach_the_node_as_parameters():
         "port",
         "use_sim_time",
         "teleop",
+        "replay",
     ]
     assert [value.id for value in params.values] == [
         "host",
         "port",
         "sim_time",
         "teleop",
+        "replay",
     ]
 
 
