@@ -17,11 +17,18 @@ evidence and one graph check.
 |---|---|---|
 | TF09.0 | Read the node's name and what the graph shows | partly done (2026-12-12): name `/gendrv`, topics and rates read; unplug and agent-stop timings need the user |
 | TF09.1 | Settle how the light is judged, and its label | settled 2026-12-12 by the user: **option A** (node `/gendrv` on the graph), label `ESP32`, just before *Base*; A still depends on TF09.0's unplug timing |
-| TF09.2 | The light and its evidence | not done |
-| TF09.3 | The bridge checks the graph | not done |
-| TF09.4 | The page shows the light | not done |
-| TF09.5 | Write the tests | not done |
+| TF09.2 | The light and its evidence | done (2026-12-13) |
+| TF09.3 | The bridge checks the graph | done (2026-12-13), option A; **rests on TF09.0's unmeasured unplug timing** |
+| TF09.4 | The page shows the light | code done (2026-12-13); the row checked offline in Firefox, not on the live page (TF09.6) |
+| TF09.5 | Write the tests | done (2026-12-13): full suite, 290 passed on the VM |
 | TF09.6 | Live check with the robot | not done |
+
+**Outstanding: the unplug timing.** Option A was built before anyone measured
+how long `/gendrv` stays on the graph after the ESP32 is unplugged (TF09.0).
+The light turns red that long **plus `QUIET_S` (5 s)** after the unplug. If the
+node lingers much past 10 s, A is the wrong test. Option B then replaces the
+two-line check in `bridge_node.push_tick` with a subscription, and the spec's
+no-subscription line changes first; the light, its label and its place stay.
 
 ## TF09.0 — Read the node's name and what the graph shows
 

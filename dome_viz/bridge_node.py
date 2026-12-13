@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 21
+# Version: 22
 # Created: 2026-11-14
 # Updated: 2026-12-13
 # Open Source Under MIT license
@@ -30,11 +30,15 @@ thread the moment a page opens.
   and retried on the pose timer until TF reaches its stamp; a newer scan
   replaces it. A blocking wait cannot work: the TF listener shares this
   single-threaded executor.
-- **The camera costs the Pi nothing while nobody watches it.** The
-  subscription exists only while some page has the panel on. The server's
-  callback merely records the wish; `reconcile_camera` on the pose timer
-  creates and destroys the subscription, so that work happens on the
-  executor's thread rather than the server's.
+- **The camera costs the Pi nothing while nobody watches it.** Each page
+  picks its own picture (F10), and a topic is subscribed only while some page
+  with the panel on has picked it. The server's callback merely records the
+  topics wanted; `reconcile_pictures` on the pose timer creates and destroys
+  the subscriptions, so that work happens on the executor's thread rather
+  than the server's. The 1 s tick reads the list of pictures off the graph
+  and tells the pages when it changes. **A picked topic that nobody publishes
+  waits**: it is subscribed once it is in that list, and then kept through
+  its publisher's restarts until no page wants it.
 - **Teleop is the node's only output to the robot, and off unless asked
   for.** With the `teleop` parameter on (and never with `replay`, when there
   is no robot to drive) the pages may send drive directions. Sim time alone
@@ -62,8 +66,9 @@ thread the moment a page opens.
 - **Function lights (F05) add no subscription.** Evidence the view does not
   already get goes to `view.saw`: a raw `/scan` (before TF places it), a
   fresh `map -> odom` on the pose timer, any explorer status, and, on the
-  1 s tick, a publisher on the graph for Nav2's status or `/oak/detections`.
-  Reading the graph sends nothing to the Pi.
+  1 s tick, a publisher on the graph for Nav2's status or `/oak/detections`
+  and the ESP32's node on the graph (F09). Reading the graph sends nothing to
+  the Pi.
 - Pushes are rate-limited inside `ViewState` already (the laser to ~5 Hz, the
   run graphs to ~1 point per 2 s) and it returns nothing when there is
   nothing new, so a fast topic cannot flood the browser.
@@ -74,6 +79,7 @@ import signal
 import threading
 import time
 from dataclasses import asdict
+from functools import partial
 from pathlib import Path
 
 import rclpy
@@ -104,6 +110,7 @@ from dome_viz.class_labels import (
     default_profile_path,
     profiles_by_label,
 )
+from dome_viz.function_lights import is_esp32_listed
 from dome_viz.master_stop import MasterStop
 from dome_viz.nav_inputs import (
     explore_state_of,
@@ -111,6 +118,7 @@ from dome_viz.nav_inputs import (
     goals_of,
     plan_points_of,
 )
+from dome_viz.pictures import pictures_message, pictures_of
 from dome_viz.robot_inputs import occupancy_of, scan_of, targets_of
 from dome_viz.run_history import Pose2D
 from dome_viz.teleop import STOPPED, Direction, DriveLimits, Teleop, Velocity
@@ -121,7 +129,6 @@ from dome_viz.web_server import ServerConfig, WebServer
 MAP_FRAME = "map"
 ODOM_FRAME = "odom"
 ROBOT_FRAME = "base_footprint"
-CAMERA_TOPIC = "/oak/image_annotated/compressed"
 CMD_VEL_TOPIC = "/cmd_vel_page"
 STOP_TOPIC = "/stop"
 STOP_ZEROS_TOPIC = "/cmd_vel_stop"
@@ -159,8 +166,9 @@ class BridgeNode(Node):
 
         self.lock = threading.Lock()
         self.view = ViewState(self.profiles(profile_path))
-        self.is_camera_wanted = False
-        self.camera_subscription = None
+        self.pictures: list = []
+        self.wanted_pictures: frozenset = frozenset()
+        self.picture_subscriptions: dict = {}
         self.pending_scan: LaserScan | None = None
         self.is_replay = self.declare_parameter("replay", False).value
         self.teleop = self.teleop_if_on()
@@ -345,12 +353,12 @@ class BridgeNode(Node):
         self.pending_scan = None
         self.feed(self.view.on_scan, lidar_in_map, scan_of(scan))
 
-    def take_camera(self, image: CompressedImage) -> None:
+    def take_picture(self, topic: str, image: CompressedImage) -> None:
         self.feed(self.view.on_camera)
-        self.server.send_camera(bytes(image.data))
+        self.server.send_camera(topic, bytes(image.data))
 
     def push_pose(self) -> None:
-        self.reconcile_camera()
+        self.reconcile_pictures()
         self.resolve_scan()
         latest = Time()
         robot_in_odom = self.tf_poses.lookup(ODOM_FRAME, ROBOT_FRAME, latest)
@@ -367,14 +375,28 @@ class BridgeNode(Node):
         for light, topic in (("nav2", NAV_STATUS_TOPIC), ("vision", VISION_TOPIC)):
             if self.count_publishers(topic):
                 self.feed(self.view.saw, light)
+        if is_esp32_listed(self.get_node_names_and_namespaces()):
+            self.feed(self.view.saw, "esp32")
+        self.take_pictures(
+            pictures_of(self.get_topic_names_and_types(), self.count_publishers)
+        )
         self.feed(self.view.tick)
+
+    def take_pictures(self, pictures: list) -> None:
+        """The pictures published now; the pages hear of it only on a change."""
+        if pictures == self.pictures:
+            return
+        with self.lock:
+            self.pictures = pictures
+        self.server.broadcast([pictures_message(pictures)])
 
     def on_connect(self) -> list:
         """A page opened; runs on the web server's thread, hence the lock."""
         with self.lock:
             snapshot = self.view.snapshot(self.now_s())
             stop_message = self.stop_message()
-        return [self.teleop_message(), stop_message, *snapshot]
+            pictures = pictures_message(self.pictures)
+        return [self.teleop_message(), stop_message, pictures, *snapshot]
 
     def teleop_message(self) -> dict:
         """Whether the page may drive, and each arrow's speeds for its legend."""
@@ -444,24 +466,26 @@ class BridgeNode(Node):
         twist.angular.z = velocity.angular_radps
         self.cmd_vel.publish(twist)
 
-    def on_camera_change(self, is_wanted: bool) -> None:
+    def on_camera_change(self, topics: frozenset) -> None:
         """Also the server's thread: only record the wish, never subscribe."""
         with self.lock:
-            self.is_camera_wanted = is_wanted
+            self.wanted_pictures = topics
 
-    def reconcile_camera(self) -> None:
-        """Match the camera subscription to what the pages want, on our thread."""
+    def reconcile_pictures(self) -> None:
+        """Match the subscriptions to what the pages want, on our thread."""
         with self.lock:
-            is_wanted = self.is_camera_wanted
-        if is_wanted and self.camera_subscription is None:
-            self.camera_subscription = self.create_subscription(
-                CompressedImage, CAMERA_TOPIC, self.take_camera, qos_profile_sensor_data
+            wanted = self.wanted_pictures
+        for topic in self.picture_subscriptions.keys() - wanted:
+            self.destroy_subscription(self.picture_subscriptions.pop(topic))
+            self.get_logger().info(f"no page wants {topic}: subscription dropped")
+        for topic in (wanted & set(self.pictures)) - self.picture_subscriptions.keys():
+            self.picture_subscriptions[topic] = self.create_subscription(
+                CompressedImage,
+                topic,
+                partial(self.take_picture, topic),
+                qos_profile_sensor_data,
             )
-            self.get_logger().info(f"a page wants the camera: {CAMERA_TOPIC} on")
-        elif not is_wanted and self.camera_subscription is not None:
-            self.destroy_subscription(self.camera_subscription)
-            self.camera_subscription = None
-            self.get_logger().info("no page wants the camera: subscription dropped")
+            self.get_logger().info(f"a page wants {topic}: subscribed")
 
     def destroy_node(self) -> None:
         self.server.stop()

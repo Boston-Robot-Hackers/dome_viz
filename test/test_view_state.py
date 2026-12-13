@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 10
+# Version: 11
 # Created: 2026-11-14
-# Updated: 2026-12-08
+# Updated: 2026-12-13
 # Open Source Under MIT license
 
 import base64
@@ -287,6 +287,18 @@ def test_saw_evidence_lights_its_function():
     states = lights_in(state.tick(1.0))
     lit = {light for light, light_state in states.items() if light_state == WORKING}
     assert lit == {"lidar", "localized", "explore", "nav2", "vision"}
+
+
+def test_the_esp32_light_goes_grey_green_red_while_base_stays_green():
+    state = ViewState(PROFILES)
+    assert lights_in(state.snapshot(0.0))["esp32"] == NOT_SEEN
+    state.on_speed(0.0, 0.0)
+    state.saw("esp32", 0.0)
+    assert lights_in(state.tick(1.0))["esp32"] == WORKING
+    state.on_speed(0.0, QUIET_S + 1.0)
+    states = lights_in(state.tick(QUIET_S + 1.0))
+    assert states["esp32"] == STOPPED
+    assert states["base"] == WORKING
 
 
 def test_a_working_light_alone_connects_but_starts_no_run():

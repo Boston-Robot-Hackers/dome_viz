@@ -108,3 +108,14 @@ unplug timing shows it leaves the graph within about 10 s.**
 Decisions for the user: (1) A or B; (2) the label; (3) its place in the row.
 
 **Decision 2026-12-12: the user chose option A.** **Label `ESP32`, placed just before *Base*** (the user, not after it as proposed). The recommendation's condition (the node leaves the graph within about 10 s of unplugging) is still unmeasured.
+
+## TF09.0 — The VM sees the node (2026-12-13)
+
+Read-only, from the viewer VM, with base running on the robot:
+
+- `ros2 node list --no-daemon --spin-time 8` listed `/gendrv`.
+- A fresh `rclpy` node on the VM did not have it on its first check and had
+  it about 0.1 s later.
+
+**Still not measured:** the unplug, agent-stop and replug timings above. They
+need the user at the robot.

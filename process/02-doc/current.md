@@ -2,21 +2,34 @@
 
 ## Open
 
-### Pick up here (2026-12-12)
+### Status when we left off (2026-12-13)
 
-- **F08, frontier dots, closed** 2026-12-12: the user validated TF08.7 live on
-  the real robot. **Caveat:** TF08.6's suite run on the viewer VM was never
-  done; the suite passes on the robot's Pi (282 passed).
-- **F09, a light for the ESP32** (`TF09-esp32-light.md`): TF09.0 partly done,
-  TF09.1 prepared. The node is `/gendrv`; recommendation is option A, if
-  unplugging shows it leaves the graph within about 10 s. Findings:
-  `results/TF09-results.md`; mockup: `mockup/esp32_light.html`.
-- **Decided 2026-12-12: option A, label `ESP32`, just before *Base*.**
-  **Waiting on the user:** the unplug and agent-stop timings listed in `results/TF09-results.md`. TF09.2 onward is not written.
-- **Check the dotted trail** after a hard reload (chore, 35–90 % opacity).
-- **Literate docs stale:** `17-map_draw.md`, `12-nav.md`, and those for
-  `view_state`, `bridge_node`, `nav_inputs`, `app.js`; new module
-  `frontiers.py` has none. Run `/literate` when asked.
+- **F09 (ESP32 light) and F10 (camera picture dropdown) are built and
+  merged;** 311 tests pass on the viewer VM. Neither has been tried with the
+  real robot, so both stay in `notdone/`.
+- **F09 rests on an unmeasured timing.** It is built as option A (`/gendrv` in
+  the node list). If the node stays listed much past 10 s after an unplug,
+  switch to option B (`TF09-esp32-light.md`, *Outstanding*).
+- **F08's caveat is settled:** the full suite has now run on the viewer VM.
+
+### Next
+
+**Approved to start: nothing more to code.** What is left needs the user at
+the robot.
+
+**Waiting on something**
+
+- **TF09.0** (the user, at the ESP32): the unplug, agent-stop and replug
+  timings, listed in `results/TF09-results.md`.
+- **TF09.6** (TF09.0, and the robot): the live light, and whether the top bar
+  still fits with nine lights.
+- **TF10.5** (the robot, with `dome_vision` and `floor_clutter`): F10's demo.
+
+### Chores
+
+- **Check the dotted trail** after a hard reload (35–90 % opacity).
+- **Literate docs stale:** 04, 05, 06, 07, 08, 11, 12, 13, 14, 17 and X02.
+  `frontiers.py` and `pictures.py` have none. Run `/literate` when asked.
 
 ### Later
 
@@ -40,6 +53,8 @@
 
 ### Watch for
 
+- **The *Camera* age counts frames of any watched picture** (F10). With two
+  pages on different pictures it can look fresh on a page whose own stopped.
 - **Camera images arriving while the page says "not connected"** (seen once,
   2026-11-19, unexplained; `chores.md`). If it recurs, note the exact wording
   and the ages in the status panel.

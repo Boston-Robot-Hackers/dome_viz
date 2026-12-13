@@ -96,6 +96,15 @@ browser. The mockup itself is the picture; open it to see the layout.
 
 - **Off by default.** The panel says turning it on adds load on the robot.
   A switch turns it on (the bridge subscribes) and off (it unsubscribes).
+- **A list above the picture chooses which one** (added 2026-12-13, F10;
+  `mockup/camera_picture.html`, case 1). It spans the panel and shows only
+  while the camera is on. It holds the compressed pictures being published
+  now, by short name (*Labelled*, *Plain*, *Floor clutter*) or else by topic;
+  hovering shows the full topic.
+- ***Labelled* is the default.** The page remembers the pick after a reload,
+  and each open page has its own.
+- **A picked picture that goes away stays picked**, marked "(not available)",
+  with a short note in place of the picture. It returns by itself.
 
 ## Navigation
 
@@ -163,8 +172,8 @@ Added 2026-12-05 (F06), from `mockup/master_stop.html`.
 - **Clicking it** opens a small panel with when each source was last heard
   from: Map, Robot, Objects, Laser, Camera.
 - **Function lights** (F05): one dot per robot function, each with a short
-  name: Base, Lidar, Localized, Nav2, Explore, Vision, Objects,
-  Battery. **Green** working, **red** worked earlier this run and stopped
+  name: ESP32 (F09), Base, Lidar, Localized, Nav2, Explore, Vision,
+  Objects, Battery. **Green** working, **red** worked earlier this run and stopped
   (the name turns red too), **grey** not seen this run. A tooltip says it
   in words ("Lidar · stopped"). Below 760 px only the dots show. Hidden
   until the bridge sends the first lights.

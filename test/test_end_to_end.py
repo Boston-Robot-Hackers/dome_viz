@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_end_to_end — fake messages in at the ROS side, JSON out at a websocket
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-11-15
-# Updated: 2026-12-03
+# Updated: 2026-12-13
 # Open Source Under MIT license
 """The one test that exercises the whole chain with nothing faked in between.
 
@@ -13,8 +13,9 @@ this covers the bridge's conversions, `ViewState`, the message shapes and the
 server's per-page queueing together — the seams the per-module tests cannot
 see.
 
-Messages are handed to the callbacks directly rather than published, so no ROS
-graph, discovery or timing is involved; TF is injected into the node's buffer.
+Most messages are handed to the callbacks directly rather than published, so no
+ROS graph, discovery or timing is involved; TF is injected into the node's
+buffer. The drive and camera picture tests do use the graph, on the test domain.
 """
 
 import asyncio
@@ -31,6 +32,8 @@ from geometry_msgs.msg import TransformStamped, Twist
 from nav_msgs.msg import OccupancyGrid
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.parameter import Parameter
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import CompressedImage
 
 from dome_viz import bridge_node
 from dome_viz.bridge_node import CMD_VEL_TOPIC, BridgeNode
@@ -224,6 +227,40 @@ def test_a_page_opened_late_still_gets_the_snapshot(node):
     second = asyncio.run(collect(node.port, {"floor_plan", "status"}))
     assert first["floor_plan"]["floor"] == second["floor_plan"]["floor"]
     assert second["status"]["ages_s"]["map"] is not None
+
+
+def test_a_picked_picture_travels_from_its_topic_to_the_page(node):
+    """Picked before anything publishes it; a real publisher then appears."""
+    topic = "/test_camera/image/compressed"
+    robot = Robot(node)
+
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await session.ws_connect(f"http://{HOST}:{node.port}/ws")
+            await page.send_json({"type": "camera", "is_on": True, "topic": topic})
+            await robot.spin_until(lambda: node.wanted_pictures == {topic})
+            publisher = robot.listener.create_publisher(
+                CompressedImage, topic, qos_profile_sensor_data
+            )
+
+            async def publish():
+                publisher.publish(CompressedImage(data=b"jpeg"))
+
+            listening = asyncio.create_task(first_frame(page))
+            await robot.spin_until(listening.done, each=publish)
+            return listening.result()
+
+    try:
+        assert asyncio.run(talk()) == b"jpeg"
+    finally:
+        robot.close()
+
+
+async def first_frame(page) -> bytes:
+    async for message in page:
+        if message.type == aiohttp.WSMsgType.BINARY:
+            return message.data
+    raise AssertionError("the page closed before any frame came")
 
 
 FORWARD = {"type": "drive", "linear": 1, "angular": 0}

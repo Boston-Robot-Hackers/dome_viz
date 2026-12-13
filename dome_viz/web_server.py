@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # web_server — serves the page and one websocket on the local network
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-11-14
-# Updated: 2026-12-06
+# Updated: 2026-12-13
 # Open Source Under MIT license
 """aiohttp server for the page, in its own thread with its own asyncio loop.
 
@@ -12,10 +12,14 @@
   newer file on each load: after a rebuild, a page never runs old JS.
 - `GET /ws` is the websocket. A new page first gets `on_connect()`'s
   messages (the view's snapshot), then every broadcast.
-- The page sends `{"type": "camera", "is_on": bool}`.
-  `on_camera_change(is_wanted)` is called only when the number of pages with
-  the camera on goes from zero to one or back, including when such a page
-  closes. Camera JPEGs go only to those pages, as binary frames.
+- The page sends `{"type": "camera", "is_on": bool, "topic": name}`; without
+  a topic it means the default picture (F10). `on_camera_change(topics)` gets
+  the set of topics that pages are watching, and is called only when that set
+  changes, including when a page closes. Camera JPEGs go only to the pages
+  that picked their topic, as binary frames.
+- **A pick is answered** with `{"type": "camera", "topic": name}`, in the same
+  queue as the frames. A binary frame does not say its topic, so this is how
+  the page tells the new picture's frames from late ones of the old.
 - **Only when given `on_drive`** does it also accept
   `{"type": "drive", "linear": n, "angular": n}` (with an optional
   `"fast": true` for the double arrows), and calls
@@ -44,6 +48,7 @@ from pathlib import Path
 
 from aiohttp import WSMsgType, web
 
+from dome_viz.pictures import picture_wish_of
 from dome_viz.teleop import Direction, direction_of
 
 START_TIMEOUT_S = 5.0
@@ -66,18 +71,11 @@ class ServerConfig:
 
 @dataclass
 class Page:
-    """One open websocket: its outgoing queue and whether it shows the camera."""
+    """One open websocket: its outgoing queue and the picture it watches."""
 
     socket: web.WebSocketResponse
     outbox: asyncio.Queue = field(default_factory=asyncio.Queue)
-    is_camera_on: bool = False
-
-
-def camera_wish_of(message: dict) -> bool:
-    is_on = message["is_on"]
-    if not isinstance(is_on, bool):
-        raise ValueError(f"not a camera wish: {is_on!r}")
-    return is_on
+    picture: str | None = None  # a topic, or None with the camera off
 
 
 class WebServer:
@@ -87,7 +85,7 @@ class WebServer:
         self,
         config: ServerConfig,
         on_connect: Callable[[], list],
-        on_camera_change: Callable[[bool], None],
+        on_camera_change: Callable[[frozenset], None],
         on_drive: Callable[[Page, Direction | None], None] | None = None,
         on_stop: Callable[[bool], None] | None = None,
     ):
@@ -96,7 +94,7 @@ class WebServer:
         self.on_camera_change = on_camera_change
         self.on_drive = on_drive
         # Message type -> (reads its value or raises, acts on page and value).
-        self.message_kinds = {"camera": (camera_wish_of, self.set_camera)}
+        self.message_kinds = {"camera": (picture_wish_of, self.set_picture)}
         if on_drive is not None:
             self.message_kinds["drive"] = (direction_of, on_drive)
         self.on_stop = on_stop
@@ -129,17 +127,19 @@ class WebServer:
     def broadcast(self, messages: list) -> None:
         """Queue JSON messages for every open page."""
         texts = [json.dumps(message) for message in messages]
-        self.loop.call_soon_threadsafe(self.enqueue, texts, False)
+        self.loop.call_soon_threadsafe(self.enqueue, texts, self.pages)
 
-    def send_camera(self, jpeg: bytes) -> None:
-        """Queue one camera frame for the pages showing the camera."""
-        self.loop.call_soon_threadsafe(self.enqueue, [jpeg], True)
+    def send_camera(self, topic: str, jpeg: bytes) -> None:
+        """Queue one camera frame for the pages that picked its topic."""
+        self.loop.call_soon_threadsafe(self.enqueue_frame, topic, jpeg)
 
-    def enqueue(self, items: list, is_camera: bool) -> None:
-        for page in self.pages:
-            if page.is_camera_on or not is_camera:
-                for item in items:
-                    page.outbox.put_nowait(item)
+    def enqueue_frame(self, topic: str, jpeg: bytes) -> None:
+        self.enqueue([jpeg], [page for page in self.pages if page.picture == topic])
+
+    def enqueue(self, items: list, pages: list) -> None:
+        for page in pages:
+            for item in items:
+                page.outbox.put_nowait(item)
 
     def run(self) -> None:
         asyncio.set_event_loop(self.loop)
@@ -189,7 +189,7 @@ class WebServer:
                     self.handle_page_message(page, frame.data)
         finally:
             writer.cancel()
-            self.set_camera(page, is_on=False)
+            self.set_picture(page, None)
             if self.on_drive is not None:
                 self.on_drive(page, None)
             self.pages.remove(page)
@@ -221,9 +221,14 @@ class WebServer:
         """Stop (True) or Release (False), from whichever page pressed it."""
         self.on_stop(is_stop)
 
-    def set_camera(self, page: Page, is_on: bool) -> None:
-        was_wanted = any(other.is_camera_on for other in self.pages)
-        page.is_camera_on = is_on
-        is_wanted = any(other.is_camera_on for other in self.pages)
-        if is_wanted != was_wanted:
-            self.on_camera_change(is_wanted)
+    def set_picture(self, page: Page, topic: str | None) -> None:
+        were_watched = self.watched_pictures()
+        page.picture = topic
+        if topic is not None:
+            self.enqueue([json.dumps({"type": "camera", "topic": topic})], [page])
+        watched = self.watched_pictures()
+        if watched != were_watched:
+            self.on_camera_change(watched)
+
+    def watched_pictures(self) -> frozenset:
+        return frozenset(page.picture for page in self.pages if page.picture)

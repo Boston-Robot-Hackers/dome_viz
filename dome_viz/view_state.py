@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # view_state — robot data in, the page's JSON messages out
 # Author: Pito Salas and Claude Code
-# Version: 11
+# Version: 12
 # Created: 2026-11-14
-# Updated: 2026-12-06
+# Updated: 2026-12-13
 # Open Source Under MIT license
 """Everything the page shows, kept as plain state and sent as JSON messages.
 
@@ -42,9 +42,9 @@ Messages, by `type`:
   a source or a light's evidence, so it never contradicts a working light.
 - `lights`: see `function_lights`. Each light is working while its evidence
   is under QUIET_S old (LIGHT_EVIDENCE). Evidence the bridge has besides
-  SOURCES — `map -> odom` found, a raw scan, the explorer's status, and a
-  publisher on the graph for Nav2 or vision — is noted with `saw`, which
-  never starts a run.
+  SOURCES — `map -> odom` found, a raw scan, the explorer's status, a
+  publisher on the graph for Nav2 or vision, and the ESP32's node on the
+  graph — is noted with `saw`, which never starts a run.
 """
 
 import math
@@ -67,6 +67,7 @@ CLOCK_BACK_S = 1.0  # further back than this is a restarted replay, not NTP
 LASER_PERIOD_S = 0.2
 SOURCES = ("map", "targets", "pose", "laser", "camera", "battery", "odom")
 LIGHT_EVIDENCE = {
+    "esp32": "esp32",
     "base": "odom",
     "lidar": "scan",
     "localized": "localized",

@@ -280,3 +280,14 @@
   `/oak/image_annotated_compressed` became `/oak/image_annotated/compressed`.
 - **F09, ESP32 light**: TF09.0 read the node (`/gendrv`), its topics and
   rates; TF09.1 prepared with a mockup, awaiting the user's choice.
+
+## 2026-12-13
+
+- **F10, choose the camera picture**: mockup settled, then TF10.1–.4 done. New
+  `pictures.py`; each page picks its own topic, and the bridge subscribes only
+  to picked topics that are published. TF10.2 corrected: an unavailable pick
+  is kept, not refused. TF10.5 (the robot) is open.
+- **F09, ESP32 light**: TF09.2–.5 done as option A, the user's choice of
+  2026-12-12. The unplug timing it rests on is still unmeasured.
+- **F08's caveat settled**: the full suite ran on the viewer VM, 311 passed
+  with F09 and F10 in.

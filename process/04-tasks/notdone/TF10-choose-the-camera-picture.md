@@ -7,10 +7,10 @@
 | Step | Title | Status |
 |---|---|---|
 | TF10.0 | Settle the dropdown on a mockup | done (2026-12-13) |
-| TF10.1 | Find the pictures and tell the pages | not done |
-| TF10.2 | One subscription per picked topic | not done |
-| TF10.3 | The dropdown on the page | not done |
-| TF10.4 | Write the tests | not done |
+| TF10.1 | Find the pictures and tell the pages | done (2026-12-13) |
+| TF10.2 | One subscription per picked topic | done (2026-12-13) |
+| TF10.3 | The dropdown on the page | done (2026-12-13) |
+| TF10.4 | Write the tests | done (2026-12-13): full suite, 303 passed on the host `vm` |
 | TF10.5 | Check with the robot | not done |
 
 ## TF10.0 — Settle the dropdown on a mockup
@@ -37,8 +37,15 @@ keeps it per page and reports the set of topics wanted; `bridge_node.py`
 matches its subscriptions to that set; a frame goes only to the pages that
 picked its topic. A message without a topic means the default.
 
+**Corrected 2026-12-13**: a picked topic that is not available now is accepted
+and kept, shown as not available, and subscribed only once it is published as a
+`CompressedImage`. Refusing it, as first written, would have contradicted F10
+(a picked topic that goes away stays picked) after a page reload. A malformed
+pick is still rejected.
+
 **Test**: two pages on two topics get only their own frames; a topic is dropped
-when its last page leaves; a topic that is not in the list is refused.
+when its last page leaves; a topic that is not in the list is kept and
+subscribed only when it appears; a malformed pick is rejected.
 
 ## TF10.3 — The dropdown on the page
 

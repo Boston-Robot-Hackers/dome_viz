@@ -5,9 +5,10 @@
 // the offline banner, and the four "this run" graphs.
 //
 // It reads `window.domeViz` (set up by app.js) for the world state and the
-// view transform, and replaces three hooks there: `onPanels` when something
+// view transform, and replaces four hooks there: `onPanels` when something
 // changed, `onDraw` after every map repaint so markers follow pan and zoom,
-// and `onCameraFrame` for the binary JPEG frames.
+// `onOpen` when the websocket connects, and `onCameraFrame` for the binary
+// JPEG frames.
 (() => {
   const viz = window.domeViz;
   const { world, state } = viz;
@@ -166,33 +167,100 @@
     `<p class="off">The camera is off. Turning it on makes the robot send its
      video, which adds load on the robot.</p>`;
 
+  // Which picture (F10). Any topic without a short name shows as itself.
+  const PICTURE_NAMES = {
+    "/oak/image_annotated/compressed": "Labelled",
+    "/oak/image/compressed": "Plain",
+    "/dome_nav/clutter_overlay/compressed": "Floor clutter",
+  };
+  const pictureName = (topic) => PICTURE_NAMES[topic] ?? topic;
+  const DEFAULT_PICTURE = "/oak/image_annotated/compressed";
+  let pictures = [];            // the topics being published now
+  let picked = DEFAULT_PICTURE;
+  // The topic whose frames are arriving, by the server's word: a frame does
+  // not say, and one of the old picture can still arrive after a new pick.
+  let arriving = null;
+  // A per-viewer preference, so browser storage; the panel works without it.
+  try { picked = localStorage.getItem("domeViz.picture") ?? picked; } catch {}
+
+  function forgetFrame() {
+    if (cameraUrl) URL.revokeObjectURL(cameraUrl);
+    cameraUrl = null;
+  }
+
+  const sendCamera = () =>
+    viz.send({ type: "camera", is_on: cameraToggle.checked, topic: picked });
+
+  function pick(topic) {
+    picked = topic;
+    try { localStorage.setItem("domeViz.picture", topic); } catch {}
+    sendCamera();
+    document.getElementById("picture").replaceChildren();   // not the old one
+    forgetFrame();
+    renderCamera();
+  }
+
+  function renderPictureList() {
+    const named = Object.keys(PICTURE_NAMES).filter((topic) => pictures.includes(topic));
+    const others = pictures.filter((topic) => !(topic in PICTURE_NAMES));
+    const gone = pictures.includes(picked) ? [] : [picked];
+    const list = document.getElementById("picturePick");
+    list.title = picked;
+    list.innerHTML = [...gone, ...named, ...others].map((topic) =>
+      `<option value="${escaped(topic)}">${escaped(pictureName(topic))}${
+        gone.includes(topic) ? " (not available)" : ""}</option>`).join("");
+    list.value = picked;
+  }
+
   function renderCamera() {
     document.getElementById("camState").textContent =
       cameraToggle.checked ? "On" : "Off";
     if (!cameraToggle.checked) {
       cameraBody.innerHTML = OFF_TEXT;
-      if (cameraUrl) { URL.revokeObjectURL(cameraUrl); cameraUrl = null; }
+      forgetFrame();
       return;
     }
-    if (!cameraBody.querySelector("img")) {
+    if (!document.getElementById("picturePick")) {
       cameraBody.innerHTML =
-        '<img id="camImage" alt="What the robot\'s camera sees">';
+        `<select class="picture-pick" id="picturePick" aria-label="Picture"></select>
+         <div id="picture"></div>`;
+      document.getElementById("picturePick")
+        .addEventListener("change", (event) => pick(event.target.value));
+    }
+    renderPictureList();
+    const picture = document.getElementById("picture");
+    if (!pictures.includes(picked)) {
+      picture.innerHTML = `<div class="no-picture"><span>${pictures.length
+        ? "Nothing is sending this picture now.<br>It returns by itself when it starts again."
+        : "No pictures are being sent.<br>Is the camera running?"}</span></div>`;
+      forgetFrame();
+    } else if (!picture.querySelector("img")) {
+      picture.innerHTML = '<img id="camImage" alt="What the robot\'s camera sees">';
     }
   }
 
   cameraToggle.addEventListener("change", () => {
-    viz.send({ type: "camera", is_on: cameraToggle.checked });
+    sendCamera();
     renderCamera();
     renderStatus();
   });
 
+  viz.handlers.pictures = (message) => { pictures = message.topics; };
+  viz.handlers.camera = (message) => { arriving = message.topic; };
+
+  // The server knows nothing of a page that reconnects, so tell it again.
+  viz.onOpen = () => {
+    arriving = null;
+    if (cameraToggle.checked) sendCamera();
+  };
+
   viz.onCameraFrame = (bytes) => {
-    if (!cameraToggle.checked) return;
+    if (!cameraToggle.checked || arriving !== picked) return;
     const image = document.getElementById("camImage");
     if (!image) return;
     const next = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
     image.src = next;
-    if (cameraUrl) URL.revokeObjectURL(cameraUrl);   // or every frame leaks
+    forgetFrame();                                   // or every frame leaks
     cameraUrl = next;
   };
 
@@ -401,6 +469,7 @@
     if (what === "status" || what === undefined) renderStatus();
     if (what === "targets" || what === undefined) renderObjects();
     if (what === "run" || what === undefined) drawGraphs();
+    if (what === "pictures") renderCamera();
   };
   viz.onDraw = placeMarkers;
 

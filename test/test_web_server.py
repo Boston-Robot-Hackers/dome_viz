@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# test_web_server — page, websocket snapshot and broadcast, camera toggle
+# test_web_server — page, websocket snapshot and broadcast, camera pictures
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-11-14
-# Updated: 2026-12-06
+# Updated: 2026-12-13
 # Open Source Under MIT license
 
 import asyncio
@@ -82,7 +82,7 @@ def drive_server(tmp_path):
     web_server = WebServer(
         ServerConfig(tmp_path, HOST, free_port()),
         on_connect=lambda: SNAPSHOT,
-        on_camera_change=lambda is_wanted: None,
+        on_camera_change=lambda topics: None,
         on_drive=lambda page, direction: drives.append((page, direction)),
     )
     web_server.drives = drives
@@ -159,23 +159,73 @@ def test_two_pages_get_snapshot_then_broadcast(server):
     asyncio.run(talk())
 
 
-def test_camera_toggle_reaches_callback_and_only_camera_pages_get_frames(server):
+async def pick_picture(page, topic: str) -> None:
+    """Turn the camera on at `topic`, and wait for the server's answer."""
+    await page.send_json({"type": "camera", "is_on": True, "topic": topic})
+    assert await receive_json(page) == {"type": "camera", "topic": topic}
+
+
+def test_each_page_gets_only_the_frames_of_the_picture_it_picked(server):
     async def talk():
         async with aiohttp.ClientSession() as session:
-            viewer = await session.ws_connect(url(server, "/ws"))
-            other = await session.ws_connect(url(server, "/ws"))
-            await receive_json(viewer)
-            await receive_json(other)
-            await viewer.send_str(json.dumps({"type": "camera", "is_on": True}))
-            await wait_for(lambda: server.camera_changes == [True])
-            server.send_camera(b"\xff\xd8jpeg")
-            assert await viewer.receive_bytes(timeout=RECEIVE_TIMEOUT_S) == (
-                b"\xff\xd8jpeg"
-            )
+            front, rear, off = [await open_page(session, server) for _ in range(3)]
+            await pick_picture(front, "/front")
+            await pick_picture(rear, "/rear")
+            server.send_camera("/front", b"front")
+            server.send_camera("/rear", b"rear")
             server.broadcast([{"type": "robot"}])
-            assert (await receive_json(other))["type"] == "robot"
-            await viewer.close()
-            await wait_for(lambda: server.camera_changes == [True, False])
+            # A frame sent to the wrong page would arrive ahead of `robot`.
+            for page, jpeg in ((front, b"front"), (rear, b"rear")):
+                assert await page.receive_bytes(timeout=RECEIVE_TIMEOUT_S) == jpeg
+            for page in (front, rear, off):
+                assert (await receive_json(page))["type"] == "robot"
+
+    asyncio.run(talk())
+
+
+def test_the_bridge_hears_only_changes_in_the_set_of_watched_pictures(server):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            first = await open_page(session, server)
+            second = await open_page(session, server)
+            await pick_picture(first, "/front")
+            await pick_picture(second, "/front")
+            await pick_picture(second, "/rear")
+            await first.close()
+            await wait_for(lambda: len(server.pages) == 1)
+            await second.send_json({"type": "camera", "is_on": False})
+            await wait_for(lambda: len(server.camera_changes) == 4)
+
+    asyncio.run(talk())
+    assert server.camera_changes == [{"/front"}, {"/front", "/rear"}, {"/rear"}, set()]
+
+
+def test_after_a_new_pick_is_answered_no_old_frame_follows(server):
+    """What lets the page drop late frames: the answer divides old from new."""
+
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, server)
+            await pick_picture(page, "/front")
+            server.send_camera("/front", b"old")
+            assert await page.receive_bytes(timeout=RECEIVE_TIMEOUT_S) == b"old"
+            await pick_picture(page, "/rear")
+            server.send_camera("/front", b"late")
+            server.send_camera("/rear", b"new")
+            assert await page.receive_bytes(timeout=RECEIVE_TIMEOUT_S) == b"new"
+
+    asyncio.run(talk())
+
+
+def test_a_malformed_pick_keeps_the_picture_as_it_was(server, logged_warnings):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, server)
+            await pick_picture(page, "/front")
+            await page.send_json({"type": "camera", "is_on": True, "topic": "no slash"})
+            await wait_for(lambda: was_warned(logged_warnings))
+
+            assert server.watched_pictures() == {"/front"}
 
     asyncio.run(talk())
 
@@ -293,7 +343,7 @@ def stop_server(tmp_path):
     web_server = WebServer(
         ServerConfig(tmp_path, HOST, free_port()),
         on_connect=lambda: SNAPSHOT,
-        on_camera_change=lambda is_wanted: None,
+        on_camera_change=lambda topics: None,
         on_stop=presses.append,
     )
     web_server.presses = presses

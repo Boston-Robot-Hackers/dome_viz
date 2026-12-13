@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 17
+# Version: 18
 # Created: 2026-11-14
-# Updated: 2026-12-10
+# Updated: 2026-12-13
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -34,7 +34,6 @@ from visualization_msgs.msg import Marker, MarkerArray
 
 from dome_viz import bridge_node
 from dome_viz.bridge_node import (
-    CAMERA_TOPIC,
     CMD_VEL_TOPIC,
     NAV_STATUS_TOPIC,
     STOP_TOPIC,
@@ -58,7 +57,7 @@ class FakeServer:
         self.on_drive = on_drive
         self.on_stop = on_stop
         self.messages: list = []
-        self.jpegs: list = []
+        self.frames: list = []
         self.is_started = False
 
     def start(self) -> None:
@@ -70,8 +69,8 @@ class FakeServer:
     def broadcast(self, messages: list) -> None:
         self.messages.extend(messages)
 
-    def send_camera(self, jpeg: bytes) -> None:
-        self.jpegs.append(jpeg)
+    def send_camera(self, topic: str, jpeg: bytes) -> None:
+        self.frames.append((topic, jpeg))
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -344,25 +343,63 @@ def test_a_scan_ahead_of_tf_is_sent_once_tf_catches_up(node):
     assert node.pending_scan is None
 
 
-def test_camera_subscription_lives_only_while_a_page_wants_it(node):
-    assert node.camera_subscription is None
-    node.on_camera_change(True)
-    assert node.camera_subscription is None, "must wait for our own thread"
+def test_a_picture_is_subscribed_only_while_a_page_wants_it(node):
+    node.take_pictures(["/front", "/rear"])
+    node.on_camera_change(frozenset({"/front"}))
+    assert not node.picture_subscriptions, "must wait for our own thread"
 
-    node.reconcile_camera()
-    assert node.camera_subscription is not None
-    assert CAMERA_TOPIC.lstrip("/") in node.camera_subscription.topic_name
+    node.reconcile_pictures()
+    assert node.picture_subscriptions["/front"].topic_name == "/front"
+    assert "/rear" not in node.picture_subscriptions
 
-    node.on_camera_change(False)
-    node.reconcile_camera()
-    assert node.camera_subscription is None
+    node.on_camera_change(frozenset({"/rear"}))
+    node.reconcile_pictures()
+    assert set(node.picture_subscriptions) == {"/rear"}
+
+    node.on_camera_change(frozenset())
+    node.reconcile_pictures()
+    assert not node.picture_subscriptions
 
 
-def test_camera_frames_pass_through_untouched(node):
+def test_a_picked_picture_nobody_publishes_waits_until_it_appears(node):
+    node.on_camera_change(frozenset({"/front"}))
+    node.reconcile_pictures()
+    assert not node.picture_subscriptions
+
+    node.take_pictures(["/front"])
+    node.reconcile_pictures()
+    assert set(node.picture_subscriptions) == {"/front"}
+
+
+def test_a_subscribed_picture_survives_its_publisher_going_away(node):
+    node.take_pictures(["/front"])
+    node.on_camera_change(frozenset({"/front"}))
+    node.reconcile_pictures()
+    subscription = node.picture_subscriptions["/front"]
+
+    node.take_pictures([])
+    node.reconcile_pictures()
+    assert node.picture_subscriptions["/front"] is subscription
+
+
+def test_the_pages_hear_of_the_pictures_only_when_they_change(node):
+    for pictures in (["/front"], ["/front"], ["/front", "/rear"]):
+        node.take_pictures(pictures)
+    sent = [message["topics"] for message in node.server.messages]
+    assert sent == [["/front"], ["/front", "/rear"]]
+
+
+def test_a_new_page_is_told_the_pictures(node):
+    node.take_pictures(["/front"])
+    told = [m for m in node.server.on_connect() if m["type"] == "pictures"]
+    assert [message["topics"] for message in told] == [["/front"]]
+
+
+def test_camera_frames_pass_through_untouched_with_their_topic(node):
     image = CompressedImage()
     image.data = [0xFF, 0xD8, 0x42]
-    node.take_camera(image)
-    assert node.server.jpegs == [b"\xff\xd8\x42"]
+    node.take_picture("/front", image)
+    assert node.server.frames == [("/front", b"\xff\xd8\x42")]
 
 
 def test_a_new_page_gets_a_snapshot(node):
@@ -657,6 +694,16 @@ def test_a_scan_is_lidar_evidence_before_tf_can_place_it(node):
 def test_any_explorer_status_is_explore_evidence(node):
     node.take_explore(String(data="not json"))
     assert "explore" in node.view.saw_s
+
+
+def test_tick_takes_the_esp32s_node_as_evidence(node, monkeypatch):
+    nodes = [("ekf_filter_node", "/")]
+    monkeypatch.setattr(node, "get_node_names_and_namespaces", lambda: nodes)
+    node.push_tick()
+    assert "esp32" not in node.view.saw_s
+    nodes.append(("gendrv", "/"))
+    node.push_tick()
+    assert "esp32" in node.view.saw_s
 
 
 def test_tick_takes_graph_publishers_as_evidence(node, monkeypatch):

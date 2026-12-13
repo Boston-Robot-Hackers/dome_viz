@@ -8,9 +8,9 @@
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: The map page shows whether the **ESP32 motor controller**
 (the `gendrv` firmware, reached through the micro-ROS agent) is up, as one
@@ -34,7 +34,11 @@ green with the ESP32 gone.
 One light, **ESP32**, with F05's three states: green (up), red (was up this
 run, now gone), grey (not seen this run).
 
-## How it is judged: open, the user's call
+## How it is judged: option A
+
+**Decided by the user, 2026-12-12: A**, label `ESP32`, just before *Base*. It
+holds only if the node leaves the graph within about 10 s of an unplug, which
+is not measured yet (TF09.0).
 
 F05's rule, in the spec, is that **the lights add no subscription**: they
 use what the bridge already receives, or the ROS graph. Two candidates fit

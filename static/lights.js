@@ -12,7 +12,7 @@
 (() => {
   const viz = window.domeViz;
   const NAMES = {
-    base: "Base", lidar: "Lidar", localized: "Localized",
+    esp32: "ESP32", base: "Base", lidar: "Lidar", localized: "Localized",
     nav2: "Nav2", explore: "Explore", vision: "Vision", objects: "Objects",
     battery: "Battery",
   };

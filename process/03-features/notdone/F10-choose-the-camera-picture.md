@@ -8,9 +8,9 @@
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: The camera panel gets a dropdown of the pictures available
 now, and shows the one picked. Asked for by the user on 2026-12-13, while

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # function_lights — which robot functions work, as the page's `lights` message
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-03
-# Updated: 2026-12-03
+# Updated: 2026-12-13
 # Open Source Under MIT license
 """One light per key robot function, in three states (F05).
 
@@ -19,9 +19,16 @@ This class only keeps the three-state rule, which needs the run's history:
 A new run starts with a new instance, so every light starts `not_seen`.
 Like `NavState`, `update` returns the messages to broadcast: the whole
 `lights` message when any light changed, else nothing.
+
+**The ESP32's light (F09)** is judged by its node being listed on the ROS
+graph, `is_esp32_listed`. *Base* cannot stand for it: `/odom` is the EKF's,
+which can go on publishing with the ESP32 gone. A publisher's node name or a
+publisher count would not do either: both have been seen wrong.
 """
 
+ESP32_NODE = ("gendrv", "/")  # the firmware's node name, and its namespace
 LIGHTS = (
+    "esp32",
     "base",
     "lidar",
     "localized",
@@ -34,6 +41,11 @@ LIGHTS = (
 WORKING = "working"
 STOPPED = "stopped"
 NOT_SEEN = "not_seen"
+
+
+def is_esp32_listed(names_and_namespaces: list) -> bool:
+    """Whether the graph's node list, as (name, namespace) pairs, has it."""
+    return ESP32_NODE in names_and_namespaces
 
 
 class FunctionLights:

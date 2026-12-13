@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_function_lights — the three-state rule for the page's function lights
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-03
-# Updated: 2026-12-03
+# Updated: 2026-12-13
 # Open Source Under MIT license
 
 import pytest
@@ -14,6 +14,7 @@ from dome_viz.function_lights import (
     STOPPED,
     WORKING,
     FunctionLights,
+    is_esp32_listed,
 )
 
 
@@ -83,3 +84,18 @@ def test_the_message_names_every_light_in_order():
 def test_evidence_must_cover_exactly_the_lights(bad_evidence):
     with pytest.raises(ValueError):
         FunctionLights().update(bad_evidence)
+
+
+@pytest.mark.parametrize(
+    ("nodes", "is_listed"),
+    [
+        ([("ekf_filter_node", "/"), ("gendrv", "/")], True),
+        ([], False),
+        ([("ekf_filter_node", "/")], False),
+        ([("gendrv", "/other_robot")], False),
+        ([("gendrv_watch", "/")], False),
+        ([("_CREATED_BY_BARE_DDS_APP_", "_CREATED_BY_BARE_DDS_APP_")], False),
+    ],
+)
+def test_only_the_esp32s_exact_node_counts_as_listed(nodes, is_listed):
+    assert is_esp32_listed(nodes) is is_listed

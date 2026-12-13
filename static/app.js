@@ -25,13 +25,15 @@
 
   // The seam to the other scripts, which replace these hooks:
   // `drawMap` (map_draw.js) repaints the canvas; `onPanels` (something
-  // changed, re-render) and `onCameraFrame` are panels.js's, as is `onDraw`,
-  // run after every repaint so markers follow pan and zoom; `onDrawRoute`
+  // changed, re-render), `onOpen` (the websocket has (re)connected) and
+  // `onCameraFrame` are panels.js's, as is `onDraw`, run after every repaint
+  // so markers follow pan and zoom; `onDrawRoute`
   // (nav.js) draws on the canvas between the trail and the robot.
   const api = {
     world, state, ctx, canvas, stage,
     drawMap: () => {},
     onPanels: () => {},
+    onOpen: () => {},
     onDraw: () => {},
     onDrawRoute: () => {},
     onCameraFrame: () => {},
@@ -160,6 +162,7 @@
     socket.binaryType = "arraybuffer";
     socket.addEventListener("open", () => {
       state.isSocketOpen = true;
+      api.onOpen();
       api.onPanels();
     });
     socket.addEventListener("message", (event) => {
