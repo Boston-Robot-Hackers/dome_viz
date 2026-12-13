@@ -2,20 +2,21 @@
 
 ## Open
 
-### Pick up here (2026-12-06)
+### Pick up here (2026-12-12)
 
-- **F08, frontier dots, in progress** (`TF08-frontier-dots.md`). TF08.0–.5
-  done: style D (solid 5 cm yellow squares, like RViz) chosen from
-  `mockup/frontiers.html`; bridge, `frontiers.py`, view state and page code
-  written. **Not yet seen on a page** (the Pi has no browser or `aiohttp`).
-- **Next:** pull and build on the VM, explore, check the dots (TF08.7); then
-  TF08.6, the tests, and the full suite on the VM.
-- **No replay bag for F08:** `ros2 bag record` missed the `/explore` topics
-  (below, and `results/TF08-results.md`).
+- **F08, frontier dots, closed** 2026-12-12: the user validated TF08.7 live on
+  the real robot. **Caveat:** TF08.6's suite run on the viewer VM was never
+  done; the suite passes on the robot's Pi (282 passed).
+- **F09, a light for the ESP32** (`TF09-esp32-light.md`): TF09.0 partly done,
+  TF09.1 prepared. The node is `/gendrv`; recommendation is option A, if
+  unplugging shows it leaves the graph within about 10 s. Findings:
+  `results/TF09-results.md`; mockup: `mockup/esp32_light.html`.
+- **Decided 2026-12-12: option A, label `ESP32`, just before *Base*.**
+  **Waiting on the user:** the unplug and agent-stop timings listed in `results/TF09-results.md`. TF09.2 onward is not written.
 - **Check the dotted trail** after a hard reload (chore, 35–90 % opacity).
 - **Literate docs stale:** `17-map_draw.md`, `12-nav.md`, and those for
   `view_state`, `bridge_node`, `nav_inputs`, `app.js`; new module
-  `frontiers.py` has none. Run `/literate` when F08 closes.
+  `frontiers.py` has none. Run `/literate` when asked.
 
 ### Later
 

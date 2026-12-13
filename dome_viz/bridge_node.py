@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 20
+# Version: 21
 # Created: 2026-11-14
-# Updated: 2026-12-10
+# Updated: 2026-12-13
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -121,7 +121,7 @@ from dome_viz.web_server import ServerConfig, WebServer
 MAP_FRAME = "map"
 ODOM_FRAME = "odom"
 ROBOT_FRAME = "base_footprint"
-CAMERA_TOPIC = "/oak/image_annotated_compressed"
+CAMERA_TOPIC = "/oak/image_annotated/compressed"
 CMD_VEL_TOPIC = "/cmd_vel_page"
 STOP_TOPIC = "/stop"
 STOP_ZEROS_TOPIC = "/cmd_vel_stop"

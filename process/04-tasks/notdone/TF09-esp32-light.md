@@ -15,8 +15,8 @@ evidence and one graph check.
 
 | Step | Title | Status |
 |---|---|---|
-| TF09.0 | Read the node's name and what the graph shows | not done |
-| TF09.1 | Settle how the light is judged, and its label | not done |
+| TF09.0 | Read the node's name and what the graph shows | partly done (2026-12-12): name `/gendrv`, topics and rates read; unplug and agent-stop timings need the user |
+| TF09.1 | Settle how the light is judged, and its label | settled 2026-12-12 by the user: **option A** (node `/gendrv` on the graph), label `ESP32`, just before *Base*; A still depends on TF09.0's unplug timing |
 | TF09.2 | The light and its evidence | not done |
 | TF09.3 | The bridge checks the graph | not done |
 | TF09.4 | The page shows the light | not done |
@@ -32,6 +32,9 @@ micro-ROS agent is stopped. Also record which lights the page shows in each
 case, *Driving base* above all.
 
 **Test**: none; a measurement. Findings go in `results/TF09-results.md`.
+
+**Progress 2026-12-12**: the no-hands part is recorded there; the unplug and
+agent-stop timings are not done.
 
 ## TF09.1 — Settle how the light is judged, and its label
 

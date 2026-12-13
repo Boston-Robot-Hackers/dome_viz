@@ -4,13 +4,13 @@
 
 **Date Created:** 2026-12-06
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: While the explorer is exploring, show **the frontiers it is
 choosing between** as small dots on the map: the edges between known floor

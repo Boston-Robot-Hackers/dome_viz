@@ -269,3 +269,14 @@
   opaque (35–90 %).
 - **F08, frontier dots, started**: spec extended with `/explore/markers`;
   TF08.0–.5 done (mockup option D chosen, code written, not yet seen live).
+
+## 2026-12-12
+
+- **F08, frontier dots, closed.** TF08.6 (tests, 2026-12-08) and TF08.7: the
+  user validated the dots live on the real robot (their report, no details
+  recorded). Caveat: the full suite was never run on the viewer VM; it
+  passes on the robot's Pi, 282 tests.
+- **Camera topic renamed** in `bridge_node.py`, the spec and the mockup:
+  `/oak/image_annotated_compressed` became `/oak/image_annotated/compressed`.
+- **F09, ESP32 light**: TF09.0 read the node (`/gendrv`), its topics and
+  rates; TF09.1 prepared with a mockup, awaiting the user's choice.

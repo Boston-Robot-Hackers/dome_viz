@@ -52,3 +52,11 @@
   before). `test_snapshot_has_what_a_new_page_needs` updated for the new
   message.
 
+## TF08.7 — Live check with the robot (2026-12-12)
+
+- **Validated on the real robot by the user**, reported 2026-12-12. This
+  is the user's report; no measurements or details were given with it and
+  none are recorded here.
+- **Caveat**: TF08.6's full-suite run on the viewer VM was never done. On
+  2026-12-12 the suite ran on the robot's Pi instead: 282 passed.
+

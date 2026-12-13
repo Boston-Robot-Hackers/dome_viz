@@ -52,7 +52,7 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 | `/telemetry/battery` | `dome_telemetry_msgs/BatteryStats` | `dome_telemetry` (2 Hz, when launched with `b`) |
 | `/odom` | `nav_msgs/Odometry` | `dome2` (EKF) |
 | `/scan` | `sensor_msgs/LaserScan` | lidar driver (`dome2`); already published, no extra Pi load |
-| `/oak/image_annotated_compressed` | `sensor_msgs/CompressedImage` | `dome_vision` (only while the camera panel is open) |
+| `/oak/image_annotated/compressed` | `sensor_msgs/CompressedImage` | `dome_vision` (only while the camera panel is open) |
 | `/plan` | `nav_msgs/Path` | Nav2 planner (`dome_nav`), only while navigating |
 | `/navigate_to_pose/_action/status` | `action_msgs/GoalStatusArray` | Nav2 `bt_navigator` |
 | `/explore/status` | `std_msgs/String` (JSON) | `dome_nav`'s explorer |

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup: an ESP32 light (F09, TF09.1)</title>
+<link rel="stylesheet" href="../static/app.css">
+<style>
+  /* mockup-only: copies of the top bar and a strip of the map */
+  body { overflow: auto; height: auto; }
+  .case { margin: 0 0 28px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .case > h3 { margin: 0; padding: 8px 16px; font: 600 13px var(--font-ui); background: var(--unknown); color: var(--muted); }
+  .strip { height: 60px; background: var(--floor); }
+  .note { max-width: 70ch; margin: 16px; font: 14px/1.5 var(--font-ui); color: var(--fg); }
+  .note li { margin: 4px 0; }
+</style>
+</head>
+<body>
+
+<div class="note">
+  <h2 style="margin:0 0 8px">ESP32 light: proposal for the map page</h2>
+  <ul>
+    <li><strong>One new light, labelled ESP32</strong> (the dashed outline marks it here only), placed <strong>just before Base</strong>: it is the base's hardware.</li>
+    <li>Same three states as the others: green working, red worked earlier this run and stopped, grey not seen this run.</li>
+    <li><strong>Case 2 is the point:</strong> Base is judged by <code>/odom</code> from the EKF, so it can stay green while the ESP32 is gone.</li>
+    <li>Below 760 px only the dots show, as now. Nine lights instead of eight: check the top bar's width on the real page.</li>
+    <li>Alternative labels: <em>Motors</em>, <em>Drive MCU</em>. The tooltip reads "ESP32 · stopped".</li>
+  </ul>
+</div>
+
+<div class="case">
+  <h3>1 · Everything up</h3>
+  <header class="topbar">
+    <div class="brand"><h1>DOME Map</h1><span class="ticker"><span class="k">Run</span>12:04</span></div>
+    <div class="lights" aria-label="Robot functions">
+        <span class="light" data-state="working" title="ESP32 · working" style="outline:2px dashed var(--accent,#2a6fdb); outline-offset:3px; border-radius:6px"><span class="dot"></span><span class="name">ESP32</span></span>
+        <span class="light" data-state="working" title="Base · working"><span class="dot"></span><span class="name">Base</span></span>
+        <span class="light" data-state="working" title="Lidar · working"><span class="dot"></span><span class="name">Lidar</span></span>
+        <span class="light" data-state="working" title="Localized · working"><span class="dot"></span><span class="name">Localized</span></span>
+        <span class="light" data-state="working" title="Nav2 · working"><span class="dot"></span><span class="name">Nav2</span></span>
+        <span class="light" data-state="working" title="Explore · working"><span class="dot"></span><span class="name">Explore</span></span>
+        <span class="light" data-state="working" title="Vision · working"><span class="dot"></span><span class="name">Vision</span></span>
+        <span class="light" data-state="working" title="Objects · working"><span class="dot"></span><span class="name">Objects</span></span>
+        <span class="light" data-state="working" title="Battery · working"><span class="dot"></span><span class="name">Battery</span></span>
+    </div>
+    <div class="state" data-state="live"><button class="status-line"><span class="dot"></span>Live <span class='sub'>· map 2 s old</span></button></div>
+  </header>
+  <div class="strip"></div>
+</div>
+
+<div class="case">
+  <h3>2 · ESP32 gone, EKF still publishing: Base stays green</h3>
+  <header class="topbar">
+    <div class="brand"><h1>DOME Map</h1><span class="ticker"><span class="k">Run</span>12:04</span></div>
+    <div class="lights" aria-label="Robot functions">
+        <span class="light" data-state="stopped" title="ESP32 · stopped" style="outline:2px dashed var(--accent,#2a6fdb); outline-offset:3px; border-radius:6px"><span class="dot"></span><span class="name">ESP32</span></span>
+        <span class="light" data-state="working" title="Base · working"><span class="dot"></span><span class="name">Base</span></span>
+        <span class="light" data-state="working" title="Lidar · working"><span class="dot"></span><span class="name">Lidar</span></span>
+        <span class="light" data-state="working" title="Localized · working"><span class="dot"></span><span class="name">Localized</span></span>
+        <span class="light" data-state="working" title="Nav2 · working"><span class="dot"></span><span class="name">Nav2</span></span>
+        <span class="light" data-state="working" title="Explore · working"><span class="dot"></span><span class="name">Explore</span></span>
+        <span class="light" data-state="working" title="Vision · working"><span class="dot"></span><span class="name">Vision</span></span>
+        <span class="light" data-state="working" title="Objects · working"><span class="dot"></span><span class="name">Objects</span></span>
+        <span class="light" data-state="working" title="Battery · working"><span class="dot"></span><span class="name">Battery</span></span>
+    </div>
+    <div class="state" data-state="live"><button class="status-line"><span class="dot"></span>Live <span class='sub'>· map 2 s old</span></button></div>
+  </header>
+  <div class="strip"></div>
+</div>
+
+<div class="case">
+  <h3>3 · A page opened with no base running: all grey</h3>
+  <header class="topbar">
+    <div class="brand"><h1>DOME Map</h1><span class="ticker"><span class="k">Run</span>12:04</span></div>
+    <div class="lights" aria-label="Robot functions">
+        <span class="light" data-state="not_seen" title="ESP32 · not seen this run" style="outline:2px dashed var(--accent,#2a6fdb); outline-offset:3px; border-radius:6px"><span class="dot"></span><span class="name">ESP32</span></span>
+        <span class="light" data-state="not_seen" title="Base · not seen this run"><span class="dot"></span><span class="name">Base</span></span>
+        <span class="light" data-state="not_seen" title="Lidar · not seen this run"><span class="dot"></span><span class="name">Lidar</span></span>
+        <span class="light" data-state="not_seen" title="Localized · not seen this run"><span class="dot"></span><span class="name">Localized</span></span>
+        <span class="light" data-state="not_seen" title="Nav2 · not seen this run"><span class="dot"></span><span class="name">Nav2</span></span>
+        <span class="light" data-state="not_seen" title="Explore · not seen this run"><span class="dot"></span><span class="name">Explore</span></span>
+        <span class="light" data-state="not_seen" title="Vision · not seen this run"><span class="dot"></span><span class="name">Vision</span></span>
+        <span class="light" data-state="not_seen" title="Objects · not seen this run"><span class="dot"></span><span class="name">Objects</span></span>
+        <span class="light" data-state="not_seen" title="Battery · not seen this run"><span class="dot"></span><span class="name">Battery</span></span>
+    </div>
+    <div class="state" data-state="offline"><button class="status-line"><span class="dot"></span>Robot not connected</button></div>
+  </header>
+  <div class="strip"></div>
+</div>
+
+
+</body>
+</html>
