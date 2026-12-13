@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: choose the camera picture (F10, TF10.0)</title>
+<!-- Generated with a copy of static/app.css inside, so this one file opens anywhere. -->
+<style>
+/* app.css — the page's look: palette, both themes, and the map stage.
+   Objects, camera, status panel and the run graphs arrive in TF01.8.
+   Fonts are system stacks on purpose: the page must work on a LAN with no
+   internet, so there is no webfont CDN (notes.md, "Web stack"). */
+:root {
+  --unknown: #e6e8e4;      /* unexplored: the page itself */
+  --floor: #fbfbf7;        /* free space */
+  --wall: #7f97b2;         /* fitted wall lines: light steel blue, not ink */
+  --surface: #ffffff;      /* panels */
+  --line: #d3d7d0;
+  --fg: #1d232b;
+  --muted: #646d77;
+  --robot: #0b7a83;
+  --trail: #c0267a;        /* where the robot has driven: apart from the robot's teal */
+  --frontier: #e8c400;     /* the explorer's frontiers: RViz's yellow, mockup option D */
+  --grid: rgb(40 48 59 / .10);
+  --axis: #3d4652;
+  --clutter: #8b939c;
+  --can: #c2410c;          /* object classes, from the approved mockup */
+  --cup: #6b3fc4;
+  --ok: #2f8f46;
+  --warn: #b7791f;
+  --bad: #c93c3c;
+  --shadow: 0 1px 2px rgb(20 30 40 / .08), 0 6px 20px rgb(20 30 40 / .10);
+  --font-ui: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-data: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --unknown: #12161b; --floor: #232a33; --wall: #7d93ab; --surface: #1a2027;
+    --line: #313a45; --fg: #e8ecf0; --muted: #98a2ad; --robot: #3fc6cf; --trail: #f06aa8;
+    --grid: rgb(217 223 230 / .10); --axis: #c3cbd4; --clutter: #6c7784;
+    --can: #f0804a; --cup: #a98bf0; --ok: #4fbf6a; --warn: #e0a83c; --bad: #ee6a6a;
+    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --unknown: #12161b; --floor: #232a33; --wall: #7d93ab; --surface: #1a2027;
+  --line: #313a45; --fg: #e8ecf0; --muted: #98a2ad; --robot: #3fc6cf; --trail: #f06aa8;
+  --grid: rgb(217 223 230 / .10); --axis: #c3cbd4; --clutter: #6c7784;
+  --can: #f0804a; --cup: #a98bf0; --ok: #4fbf6a; --warn: #e0a83c; --bad: #ee6a6a;
+  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .35);
+  color-scheme: dark;
+}
+
+/* The `hidden` attribute only works through the UA stylesheet's
+   `[hidden] { display: none }`, and any author rule that sets `display` beats
+   it on origin precedence, specificity notwithstanding. `.empty` sets
+   `display: grid`, so without this the overlay can never be hidden. */
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--unknown); color: var(--fg);
+  font-family: var(--font-ui); font-size: 14px; overflow: hidden;
+}
+.app { height: 100%; display: grid; grid-template-rows: auto 1fr; }
+
+/* top bar */
+.topbar {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--surface); border-bottom: 1px solid var(--line); z-index: 5;
+}
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.brand h1 { font-size: 17px; font-weight: 700; letter-spacing: .01em; margin: 0; }
+.ticker {
+  font-family: var(--font-data); font-size: 12px; font-variant-numeric: tabular-nums;
+  padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px;
+}
+.ticker .k { color: var(--muted); margin-right: 6px; }
+
+/* main area: map plus the sidebar, which gives way below 760px */
+.main { position: relative; min-height: 0; display: grid; grid-template-columns: 1fr 360px; }
+.stage {
+  position: relative; min-width: 0; min-height: 0; overflow: hidden;
+  touch-action: none; cursor: grab;
+}
+.stage.dragging { cursor: grabbing; }
+canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* waiting-for-the-map state */
+.empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; z-index: 2; padding: 24px; }
+.empty h2 { font-size: 18px; margin: 0 0 6px; font-weight: 600; }
+.empty p { margin: 0; color: var(--muted); max-width: 40ch; line-height: 1.5; }
+.empty code { font-family: var(--font-data); font-size: 12px; }
+.spinner {
+  width: 26px; height: 26px; margin: 0 auto 14px;
+  border: 3px solid var(--line); border-top-color: var(--robot);
+  border-radius: 50%; animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* map controls, bottom left */
+.controls {
+  position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 12px;
+  display: flex; flex-direction: column; gap: 10px; align-items: flex-start; z-index: 3;
+}
+.btnrow { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+  color: var(--fg); font: inherit; font-size: 13px; cursor: pointer; box-shadow: var(--shadow);
+}
+.btn.square { width: 32px; padding: 0; justify-content: center; font-size: 17px; }
+.btn[aria-pressed="true"] { background: var(--robot); color: var(--surface); border-color: var(--robot); }
+.btn:focus-visible { outline: 2px solid var(--robot); outline-offset: 2px; }
+.scalebar { font-family: var(--font-data); font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+.scalebar .bar { height: 6px; border: 1.5px solid var(--fg); border-top: 0; opacity: .7; }
+
+/* object markers on the map: DOM, so the text stays crisp and clickable */
+.markers { position: absolute; inset: 0; pointer-events: none; }
+.marker {
+  position: absolute; transform: translate(-7px, -7px); display: flex;
+  align-items: center; gap: 5px; pointer-events: auto; cursor: pointer;
+  background: none; border: 0; padding: 0; color: var(--fg); font: inherit;
+}
+.marker .pin {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--cls);
+  border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--cls); flex: none;
+}
+.marker .chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px 2px 5px;
+  background: var(--surface); border: 1px solid var(--cls); border-radius: 6px;
+  font-family: var(--font-data); font-size: 11px; font-weight: 500;
+  white-space: nowrap; box-shadow: var(--shadow);
+}
+.marker .chip svg { width: 13px; height: 13px; color: var(--cls); }
+.marker .chip .full { font-family: var(--font-ui); font-weight: 500; }
+.marker[data-lost="true"] .pin {
+  background: var(--surface); box-shadow: 0 0 0 1px var(--cls);
+  border-color: var(--cls); opacity: .7;
+}
+.marker[data-lost="true"] .chip { border-style: dashed; opacity: .62; box-shadow: none; }
+.marker[data-crowded="true"] .chip { display: none; }
+.marker[data-selected="true"] .pin {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cls) 30%, transparent), 0 0 0 1px var(--cls);
+}
+.marker[data-selected="true"] .chip { opacity: 1; border-style: solid; }
+.marker:focus-visible { outline: 2px solid var(--robot); outline-offset: 3px; border-radius: 6px; }
+
+/* sidebar */
+.sidebar {
+  border-left: 1px solid var(--line); background: var(--surface);
+  min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
+}
+.panel { border-bottom: 1px solid var(--line); }
+.panel h2 {
+  margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted);
+}
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 10px 12px 8px;
+}
+
+/* drive: kept at the foot of the sidebar however long the objects list is.
+   The shadow is its top rule, so it does not double the panel above's. */
+.drive {
+  margin-top: auto; position: sticky; bottom: 0; border-bottom: 0;
+  background: var(--surface); box-shadow: 0 -1px 0 var(--line);
+}
+.drive-hint { font-size: 12px; color: var(--muted); }
+.nav-body { padding: 0 12px 12px; font-size: 14px; }
+.nav-body p { margin: 0 0 2px; }
+.nav-body .sub { color: var(--muted); font-family: var(--font-data); font-size: 12.5px; }
+.drive-pad {
+  display: grid; grid-template: repeat(3, 56px) / repeat(3, 56px);
+  gap: 6px; justify-content: center; padding: 2px 12px 14px;
+}
+.drive-pad .btn {
+  padding: 0; justify-content: center; min-width: 0; min-height: 0;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.drive-pad svg { pointer-events: none; }
+.drive-pad .forward { grid-area: 1 / 2; }
+.drive-pad .left { grid-area: 2 / 1; }
+.drive-pad .stop { grid-area: 2 / 2; width: 56px; height: 56px; }
+.drive-pad .right { grid-area: 2 / 3; }
+.drive-pad .back { grid-area: 3 / 2; }
+.drive-pad .stop span { width: 14px; height: 14px; border-radius: 2px; background: var(--bad); }
+.drive-pad .btn[data-held="true"] {
+  background: var(--robot); color: var(--surface); border-color: var(--robot);
+}
+
+/* each arrow cell is a pair: the single arrow next to the stop, and the
+   smaller double (fast) arrow outside it, centred on the same axis */
+.pair { display: flex; gap: 3px; align-items: center; }
+.pair.col { flex-direction: column; }
+.pair .btn { flex: 1; }
+.pair.col .btn { width: 100%; }
+.pair:not(.col) .btn { height: 100%; }
+.pair .btn.fast { flex: 0 0 22px; }
+.pair.col .btn.fast { width: 70%; }
+.pair:not(.col) .btn.fast { height: 70%; }
+.pair .btn > svg { width: 16px; height: 16px; }
+.left .btn > svg, .left .dbl { transform: rotate(-90deg); }
+.right .btn > svg, .right .dbl { transform: rotate(90deg); }
+.back .btn > svg, .back .dbl { transform: rotate(180deg); }
+
+/* the double arrow: two triangles, nose to tail */
+.dbl { display: inline-flex; flex-direction: column; align-items: center; line-height: 0; }
+.dbl svg { width: 11px; height: 8px; }
+.dbl svg + svg { margin-top: -3px; }
+
+/* the arrows' speeds, under the word Drive and over the pad's empty
+   top-left, so the panel is no bigger for it */
+.speed-key {
+  position: absolute; left: 12px; top: 36px; pointer-events: none;
+  display: grid; grid-template-columns: 14px auto; gap: 4px 6px; align-items: center;
+  font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.speed-key .ico { display: inline-flex; justify-content: center; color: var(--fg); }
+.speed-key .ico > svg { width: 12px; height: 12px; }
+
+/* key: swatches use the map's own colour tokens, so they follow the theme */
+.key summary { cursor: pointer; list-style: none; }
+.key summary::-webkit-details-marker { display: none; }
+.key summary h2::before { content: "▸ "; }
+.key[open] summary h2::before { content: "▾ "; }
+.key-list { list-style: none; margin: 0; padding: 0 12px 10px; font-size: 12px; }
+.key-list li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.key-list > li > svg { width: 28px; height: 20px; flex: none; }
+.key-list .key-marker { position: static; transform: none; pointer-events: none; flex: none; }
+.key-list .key-marker .chip { box-shadow: none; }
+.k-plate { fill: var(--surface); stroke: var(--robot); stroke-width: 2; }
+.k-robot { fill: none; stroke: var(--robot); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.k-trail { fill: var(--trail); stroke: none; }
+.k-frontier { fill: var(--frontier); stroke: none; }
+.k-route { fill: none; stroke: var(--robot); stroke-width: 1.8; stroke-dasharray: 3 2.5; }
+.k-flag { fill: var(--robot); stroke: var(--robot); stroke-width: 1.4; stroke-linejoin: round; }
+.k-wall { stroke: var(--wall); stroke-width: 1.6; stroke-linecap: round; }
+.k-cell { fill: var(--clutter); }
+.k-ray { stroke: var(--robot); stroke-width: 1; opacity: .35; }
+.k-hit { fill: var(--robot); opacity: .6; }
+.k-axis { fill: none; stroke: var(--axis); stroke-width: 2; }
+.k-origin { fill: var(--surface); stroke: var(--fg); stroke-width: 1.5; }
+.k-floor { fill: var(--floor); stroke: var(--line); }
+.k-unknown { fill: var(--unknown); stroke: var(--line); }
+
+/* objects list */
+.objects-body { padding: 0 6px 8px; }
+.group-label { font-size: 11px; color: var(--muted); padding: 8px 6px 4px; }
+.obj {
+  display: grid; grid-template-columns: 20px 52px 1fr auto; align-items: center;
+  gap: 8px; width: 100%; padding: 6px; border: 0; border-radius: 7px;
+  background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer;
+}
+.obj:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.obj:focus-visible { outline: 2px solid var(--robot); outline-offset: -2px; }
+.obj[aria-pressed="true"] { background: color-mix(in srgb, var(--cls) 14%, transparent); }
+.obj svg { width: 18px; height: 18px; color: var(--cls); }
+.obj .id { font-family: var(--font-data); font-size: 12px; font-weight: 500; }
+.obj .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.obj .when { font-family: var(--font-data); font-size: 11px; color: var(--muted); }
+.obj[data-lost="true"] .id, .obj[data-lost="true"] .name { opacity: .6; }
+
+.detail {
+  margin: 4px 6px 8px; padding: 10px 12px; border-radius: 8px;
+  background: color-mix(in srgb, var(--cls) 10%, transparent);
+}
+.detail .title { font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: baseline; }
+.detail .title .id { font-family: var(--font-data); font-size: 12px; color: var(--muted); }
+.detail dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 8px 0 0; font-size: 12px; }
+.detail dt { color: var(--muted); }
+.detail dd { margin: 0; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+
+/* camera */
+.camera-body { padding: 0 12px 12px; }
+.camera-body img {
+  width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block;
+  border-radius: 6px; background: #000; max-width: 100%;
+}
+.camera-body .off { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0; }
+.switch { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
+.switch input {
+  appearance: none; width: 32px; height: 18px; border-radius: 9px;
+  background: var(--line); position: relative; cursor: pointer; margin: 0;
+  transition: background .15s;
+}
+.switch input::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--surface); transition: transform .15s;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .3);
+}
+.switch input:checked { background: var(--robot); }
+.switch input:checked::after { transform: translateX(14px); }
+.switch input:focus-visible { outline: 2px solid var(--robot); outline-offset: 2px; }
+
+/* this run: four small graphs */
+.graphs { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 0 12px 12px; }
+.spark { position: relative; min-width: 0; }
+.spark .head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.spark .name { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.spark .now {
+  font-family: var(--font-data); font-size: 13px; font-weight: 500;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.spark canvas { display: block; width: 100%; height: 84px; margin-top: 4px; cursor: crosshair; }
+.spark .tip {
+  position: absolute; top: -4px; transform: translate(-50%, -100%); pointer-events: none;
+  padding: 3px 7px; border-radius: 6px; background: var(--fg); color: var(--surface);
+  font-family: var(--font-data); font-size: 11px; white-space: nowrap;
+}
+
+/* function lights (F05), just left of the status line */
+.lights {
+  margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 12px;
+  font-size: 12px; color: var(--muted);
+}
+.lights:not([hidden]) + .state { margin-left: 0; }
+.light { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.light .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.light[data-state="working"] .dot { background: var(--ok); }
+.light[data-state="stopped"] .dot { background: var(--bad); }
+.light[data-state="stopped"] .name { color: var(--bad); }
+.light[data-state="not_seen"] .dot { background: var(--line); }
+
+/* status line, its details panel, and the offline banner */
+.state { margin-left: auto; position: relative; }
+.status-line {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--fg); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
+}
+.status-line:focus-visible { outline: 2px solid var(--robot); outline-offset: 2px; }
+.status-line .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.status-line .sub { color: var(--muted); }
+.state[data-state="live"] .dot { background: var(--ok); }
+.state[data-state="waiting_for_map"] .dot { background: var(--warn); }
+.state[data-state="not_connected"] .dot { background: var(--bad); }
+.state[data-state="not_connected"] .status-line {
+  border-color: color-mix(in srgb, var(--bad) 50%, var(--line));
+}
+.status-details {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 8; min-width: 230px;
+  padding: 8px 12px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: var(--shadow);
+}
+.status-details dl {
+  display: grid; grid-template-columns: auto 1fr; gap: 5px 14px;
+  margin: 0; font-size: 12px;
+}
+.status-details dt { color: var(--muted); }
+.status-details dd { margin: 0; font-family: var(--font-data); }
+
+.banners {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: max-content; max-width: calc(100% - 32px); pointer-events: none;
+}
+.banner {
+  display: flex; gap: 10px; align-items: center; padding: 9px 14px;
+  pointer-events: auto; background: var(--surface);
+  border: 1px solid var(--bad); border-radius: 9px; box-shadow: var(--shadow);
+}
+.banner .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); flex: none; }
+.banner strong { font-weight: 600; }
+.banner span { color: var(--muted); }
+.banner[hidden] { display: none; }
+
+/* master stop (F06), between the lights and the status line */
+.mstop-box { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.mstop-box[hidden] { display: none; }
+.lights:not([hidden]) ~ .mstop-box { margin-left: 0; }
+.mstop-box:not([hidden]) + .state { margin-left: 0; }
+.mstop {
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 16px;
+  border-radius: 8px; font: 700 14px var(--font-ui); letter-spacing: .04em; cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.mstop .sq { width: 12px; height: 12px; border-radius: 2px; background: currentColor; }
+.mstop[data-stop="off"], .mstop[data-stop="unknown"] {
+  background: var(--bad); color: #fff; border: 1px solid var(--bad);
+}
+.mstop[data-stop="on"] {
+  background: var(--surface); color: var(--fg); border: 1px solid var(--line);
+  font-weight: 600; letter-spacing: 0;
+}
+.mstop:focus-visible { outline: 2px solid var(--robot); outline-offset: 2px; }
+.mstop-state { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.mstop-state.on { color: var(--bad); font-weight: 700; }
+.topbar.stopped { border-bottom: 3px solid var(--bad); }
+.stage.stopped { outline: 3px solid var(--bad); outline-offset: -3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .switch input, .switch input::after { transition: none; }
+}
+
+@media (max-width: 760px) {
+  .main { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .status-line .sub { display: none; }
+  .light .name { display: none; }
+}
+
+/* ---- new for F10 ---- */
+.picture-pick { width: 100%; margin: 0 0 8px; padding: 6px 8px; font: 13px var(--font-ui);
+  color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.picture-pick:focus-visible { outline: 2px solid var(--robot); outline-offset: 1px; }
+.no-picture { aspect-ratio: 4 / 3; border-radius: 6px; background: var(--unknown); color: var(--muted);
+  display: grid; place-items: center; text-align: center; padding: 16px; font-size: 12px; line-height: 1.45; }
+/* ---- mockup only ---- */
+html, body { height: auto; } body { overflow: auto; padding: 16px; }
+.intro { max-width: 70ch; font-size: 14px; line-height: 1.5; margin-bottom: 20px; }
+.intro h1 { font-size: 20px; margin: 0 0 8px; } .intro li { margin: 4px 0; }
+.cases { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.case { width: 320px; max-width: 100%; } .case > h3 { font-size: 13px; margin: 0 0 8px; }
+.case .panel { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.case .why { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.sim { font-size: 12px; margin-top: 8px; display: block; }
+.compact .picture-pick { width: auto; margin: 0; flex: 1; min-width: 0; }
+.compact .panel-head { gap: 10px; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Choose the camera picture</h1>
+  <p>Try the first panel: switch it on and pick. The pictures are drawings, not the camera.</p>
+  <ul>
+    <li>The list holds the compressed pictures being published now. Known ones get a short name; any other shows its topic. Hover over the list for the full topic.</li>
+    <li><strong>Labelled</strong> is the default, as today. The page remembers your pick after a reload.</li>
+    <li>The list only shows while the camera is on.</li>
+  </ul>
+</div>
+<div class="cases" id="cases"></div>
+<script>
+"use strict";
+const NAMES = {
+  "/oak/image_annotated/compressed": "Labelled",
+  "/oak/image/compressed": "Plain",
+  "/dome_nav/clutter_overlay/compressed": "Floor clutter",
+};
+const ALL = [...Object.keys(NAMES), "/rear_camera/image/compressed"];
+const [LABELLED, PLAIN, CLUTTER] = ALL;
+const nameOf = (topic) => NAMES[topic] ?? topic;
+
+function drawing(topic) {
+  const cv = document.createElement("canvas"); cv.width = 640; cv.height = 480;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#c9c3b8"; c.fillRect(0, 0, 640, 250);
+  c.fillStyle = "#8c7f6c"; c.fillRect(0, 250, 640, 230);
+  c.fillStyle = "#a8341a"; c.fillRect(400, 220, 50, 96);
+  c.fillStyle = topic === CLUTTER ? "#ff2020" : "#4a5a70";
+  c.beginPath(); c.ellipse(210, 385, 74, 24, -.2, 0, 7); c.fill();
+  if (topic === LABELLED) {
+    c.strokeStyle = "#39d353"; c.lineWidth = 4; c.strokeRect(390, 210, 70, 116);
+    c.fillStyle = "#39d353"; c.fillRect(390, 180, 140, 30);
+    c.fillStyle = "#06210d"; c.font = "20px monospace"; c.fillText("can 0.91 CN1", 395, 202);
+  }
+  return cv.toDataURL("image/jpeg");
+}
+
+function addCase({ title, why, topics, picked, isOn, isCompact = false, hasSwitch = false }) {
+  const box = document.createElement("div");
+  box.className = `case${isCompact ? " compact" : ""}`;
+  document.getElementById("cases").append(box);
+  function render() {
+    const isGone = !topics.includes(picked);
+    const options = [...(isGone ? [picked] : []), ...topics].map((t) =>
+      `<option value="${t}" ${t === picked ? "selected" : ""}>${nameOf(t)}${topics.includes(t) ? "" : " (not available)"}</option>`).join("");
+    const pick = isOn ? `<select class="picture-pick" aria-label="Picture" title="${picked}">${options}</select>` : "";
+    const picture = isGone
+      ? `<div class="no-picture">${topics.length ? `Nothing is sending this picture now.<br>It returns by itself when it starts again.` : "No pictures are being sent.<br>Is the camera running?"}</div>`
+      : `<img alt="Drawing of the ${nameOf(picked)} picture" src="${drawing(picked)}">`;
+    box.innerHTML = `<h3>${title}</h3><section class="panel"><div class="panel-head"><h2>Camera</h2>${isCompact ? pick : ""}
+      <label class="switch"><input type="checkbox" ${isOn ? "checked" : ""}><span>${isOn ? "On" : "Off"}</span></label></div>
+      <div class="camera-body">${isOn ? (isCompact ? "" : pick) + picture : '<p class="off">The camera is off. Turning it on makes the robot send its video, which adds load on the robot.</p>'}</div></section>
+      ${hasSwitch ? `<label class="sim"><input type="checkbox" class="clutter" ${topics.includes(CLUTTER) ? "checked" : ""}> pretend the clutter unit is running</label>` : ""}
+      <p class="why">${why}</p>`;
+    box.querySelector(".switch input").onchange = (e) => { isOn = e.target.checked; render(); };
+    const select = box.querySelector("select");
+    if (select) select.onchange = () => { picked = select.value; render(); };
+    const clutter = box.querySelector(".clutter");
+    if (clutter) clutter.onchange = () => { topics = ALL.slice(0, clutter.checked ? 3 : 2); render(); };
+  }
+  render();
+}
+addCase({ title: "1 · Try it (proposed)", why: "Pick <b>Floor clutter</b>, then untick the box below the panel to see a picture go away.", topics: ALL.slice(0, 3), picked: LABELLED, isOn: true, hasSwitch: true });
+addCase({ title: "2 · The same, list beside the title", why: "Saves a line, but a long topic name gets cut off.", topics: ALL.slice(0, 3), picked: LABELLED, isOn: true, isCompact: true });
+addCase({ title: "3 · The picked picture has stopped", why: "It stays picked, so it returns without another click.", topics: [LABELLED, PLAIN], picked: CLUTTER, isOn: true });
+addCase({ title: "4 · A picture the page has no name for", why: "Shown by its topic.", topics: ALL, picked: ALL[3], isOn: true });
+addCase({ title: "5 · Camera program not running", why: "The list has only the default.", topics: [], picked: LABELLED, isOn: true });
+addCase({ title: "6 · Off", why: "As today.", topics: ALL.slice(0, 3), picked: LABELLED, isOn: false });
+</script>
+</body>
+</html>
