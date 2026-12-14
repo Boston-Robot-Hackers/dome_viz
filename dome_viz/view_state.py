@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # view_state — robot data in, the page's JSON messages out
 # Author: Pito Salas and Claude Code
-# Version: 12
+# Version: 13
 # Created: 2026-11-14
-# Updated: 2026-12-13
+# Updated: 2026-12-14
 # Open Source Under MIT license
 """Everything the page shows, kept as plain state and sent as JSON messages.
 
@@ -12,6 +12,19 @@ time, and broadcasts what it returns. It calls `tick` about once a second
 (status, and targets whose "lost" flag and age change with time alone), and
 `snapshot` for a page that has just connected. Not thread-safe: the bridge
 holds a lock around every call.
+
+**A base restart clears the trail.** Odometry starts again at zero, so a pose in
+`odom` that jumps more than ODOM_JUMP_M between two poses *and* lands within
+ODOM_ORIGIN_M of the odom origin means the base restarted, and the trail starts
+afresh. The second condition is needed because a stalled EKF or a dropped
+Wi-Fi link also makes the next pose far from the last, with no restart; ODOM_ORIGIN_M
+is 0.5 m because the robot stands still while the base is down, so the first pose
+heard is at the origin to within a moment's drift. It is judged in `odom`, never
+in `map`: SLAM's `map -> odom` correction can jump on its own.
+**Known limits:** a stall that ends within ODOM_ORIGIN_M of the origin clears the
+trail wrongly, and a restart that is not noticed (robot within ODOM_JUMP_M of the
+origin) leaves the trail alone. Odometry heading also restarts at zero, so after
+such a restart new points can head in a wrong direction until SLAM corrects it.
 
 **Run start is a quiet gap.** The first robot message ever, or the first one
 after every source has been silent for over RUN_GAP_S, starts a new run: a
@@ -65,6 +78,8 @@ QUIET_S = 5.0  # no sign of life for longer than this: robot not connected
 RUN_GAP_S = 30.0
 CLOCK_BACK_S = 1.0  # further back than this is a restarted replay, not NTP
 LASER_PERIOD_S = 0.2
+ODOM_JUMP_M = 0.5  # odom pose moving further between poses, and
+ODOM_ORIGIN_M = 0.5  # landing this close to the odom origin: base restarted
 SOURCES = ("map", "targets", "pose", "laser", "camera", "battery", "odom")
 LIGHT_EVIDENCE = {
     "esp32": "esp32",
@@ -101,6 +116,7 @@ class ViewState:
         self.robot: dict | None = None
         self.laser_sent_s: float | None = None
         self.has_run_map = False  # until it is, the bridge uses odom as map
+        self.last_odom: Pose2D | None = None
 
     def heard(self, source: str, now_s: float) -> list:
         """Note a message from `source`; start a new run after a quiet gap, or
@@ -115,6 +131,7 @@ class ViewState:
         self.frontiers = Frontiers()
         self.lights = FunctionLights()
         self.has_run_map = False
+        self.last_odom = None
         return [
             self.trail.snapshot(),
             self.run.snapshot(),
@@ -154,6 +171,9 @@ class ViewState:
         self, robot_in_odom: Pose2D, map_from_odom: Pose2D, now_s: float
     ) -> list:
         messages = self.heard("pose", now_s)
+        if self.has_base_restarted(robot_in_odom):
+            self.trail = Trail()
+            messages.append(self.trail.snapshot())
         robot = compose(map_from_odom, robot_in_odom)
         self.robot = {
             "type": "robot",
@@ -164,6 +184,17 @@ class ViewState:
         messages.append(self.robot)
         trail = self.trail.add(robot)
         return messages + ([trail] if trail else [])
+
+    def has_base_restarted(self, robot_in_odom: Pose2D) -> bool:
+        """True if odometry jumped since the last pose; remembers this one."""
+        last, self.last_odom = self.last_odom, robot_in_odom
+        if last is None:
+            return False
+        new_xy = (robot_in_odom.x_m, robot_in_odom.y_m)
+        return (
+            math.dist((last.x_m, last.y_m), new_xy) > ODOM_JUMP_M
+            and math.hypot(*new_xy) <= ODOM_ORIGIN_M
+        )
 
     def on_scan(self, lidar_in_map: Pose2D, scan: ScanData, now_s: float) -> list:
         messages = self.heard("laser", now_s)

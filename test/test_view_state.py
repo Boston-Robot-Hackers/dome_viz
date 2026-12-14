@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 11
+# Version: 12
 # Created: 2026-11-14
-# Updated: 2026-12-13
+# Updated: 2026-12-14
 # Open Source Under MIT license
 
 import base64
@@ -29,6 +29,7 @@ from dome_viz.run_history import Pose2D
 from dome_viz.view_state import (
     CLOCK_BACK_S,
     LASER_PERIOD_S,
+    ODOM_JUMP_M,
     QUIET_S,
     RUN_GAP_S,
     ViewState,
@@ -160,6 +161,56 @@ def test_run_start_empties_trail():
     (trail,) = by_type(messages, "trail")
     assert trail["is_full"]
     assert trail["points"] == []
+
+
+def drive_trail(state: ViewState, poses_in_odom: list, map_from_odom=ORIGIN) -> list:
+    """Feed poses 0.1 s apart; return the trail messages they produced."""
+    trails = []
+    for i, pose in enumerate(poses_in_odom):
+        trails += by_type(state.on_pose(pose, map_from_odom, 1.0 + 0.1 * i), "trail")
+    return trails
+
+
+def test_a_base_restart_clears_the_trail():
+    state = ViewState(PROFILES)
+    drive_trail(state, [Pose2D(3.0, 0.0, 0.0), Pose2D(3.05, 0.0, 0.0)])
+    trails = drive_trail(state, [Pose2D(0.0, 0.0, 0.0), Pose2D(0.05, 0.0, 0.0)])
+    assert trails[0]["is_full"]
+    assert trails[0]["points"] == []
+    assert list(state.trail.history.points) == [(0.0, 0.0), (0.05, 0.0)]
+
+
+def test_a_stall_that_ends_far_from_the_origin_keeps_the_trail():
+    state = ViewState(PROFILES)
+    drive_trail(state, [Pose2D(3.0, 0.0, 0.0), Pose2D(3.1, 0.0, 0.0)])
+    trails = by_type(state.on_pose(Pose2D(5.0, 0.0, 0.0), ORIGIN, 9.0), "trail")
+    assert not any(trail["is_full"] for trail in trails)
+    assert len(state.trail.history.points) == 3
+
+
+@pytest.mark.parametrize("step_m", [0.1, ODOM_JUMP_M * 0.6])
+def test_driving_and_small_steps_keep_the_trail(step_m):
+    state = ViewState(PROFILES)
+    state.on_pose(Pose2D(0.0, 0.0, 0.0), ORIGIN, 0.0)  # starts the run
+    trails = drive_trail(state, [Pose2D(i * step_m, 0.0, 0.0) for i in range(1, 5)])
+    assert not any(trail["is_full"] for trail in trails)
+    assert len(state.trail.history.points) == 5
+
+
+def test_a_slam_correction_jump_keeps_the_trail():
+    state = ViewState(PROFILES)
+    state.on_pose(Pose2D(1.0, 0.0, 0.0), ORIGIN, 1.0)
+    jumped = Pose2D(5.0, 3.0, 0.4)  # map -> odom moved by metres; odom pose did not
+    trails = by_type(state.on_pose(Pose2D(1.05, 0.0, 0.0), jumped, 1.1), "trail")
+    assert not any(trail["is_full"] for trail in trails)
+    assert len(state.trail.history.points) == 2
+
+
+def test_a_restart_beside_the_odom_origin_is_not_noticed():
+    state = ViewState(PROFILES)
+    drive_trail(state, [Pose2D(0.3, 0.0, 0.0), Pose2D(0.35, 0.0, 0.0)])
+    trails = drive_trail(state, [Pose2D(0.0, 0.0, 0.0)])
+    assert not any(trail["is_full"] for trail in trails)
 
 
 def test_pose_gives_robot_in_map():
