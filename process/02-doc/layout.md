@@ -56,6 +56,11 @@ browser. The mockup itself is the picture; open it to see the layout.
   over the laser and under the trail, route and robot. Mockup option D
   (`mockup/frontiers.html`), chosen 2026-12-06. Not thinned: about 700
   points is ~10 KB/s.
+- **Costmap** (F12): the cells Nav2's local costmap treats as blocked (cost
+  100), each a 5 cm square in `--bad` red at 60 % opacity, turned with the
+  costmap's frame; no margins (settled by the user, 2026-12-14). Off until the
+  toolbar's Costmap button is pressed. Drawn over the frontiers and under the
+  trail. About 5.7 KB a message at 1.7 Hz, 10 KB/s to each open page.
 - **Route** (F04): while Nav2 drives the robot, its planned path as a
   dashed line in the robot colour, drawn over the trail and under the robot,
   and a small upright flag at the goal. Gone when the goal ends, and hidden

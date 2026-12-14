@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 12
+# Version: 13
 # Created: 2026-11-14
 # Updated: 2026-12-14
 # Open Source Under MIT license
@@ -271,6 +271,7 @@ def test_snapshot_has_what_a_new_page_needs():
         "trail",
         "nav",
         "frontiers",
+        "local_costmap",
         "lights",
         "run",
         "status",
@@ -445,3 +446,33 @@ def test_tick_clears_frontiers_gone_stale():
     assert by_type(state.tick(STALE_S), "frontiers") == []
     (frontiers,) = by_type(state.tick(STALE_S + 1.0), "frontiers")
     assert frontiers["points"] == []
+
+
+def blocked_costmap() -> OccupancyData:
+    return OccupancyData(2, 2, 0.05, (0.0, 0.0), [100, 0, 0, 0])
+
+
+def test_the_snapshot_carries_the_local_costmap():
+    state = ViewState(PROFILES)
+    state.on_pose(Pose2D(0.0, 0.0, 0.0), ORIGIN, 0.0)
+    state.local_costmap.on_costmap(blocked_costmap(), ORIGIN, 0.0)
+    (costmap,) = by_type(state.snapshot(0.5), "local_costmap")
+    assert costmap["cells"][0] == pytest.approx([0.025, 0.025], abs=0.011)
+
+
+def test_a_new_run_clears_the_local_costmap():
+    state = ViewState(PROFILES)
+    state.on_pose(Pose2D(0.0, 0.0, 0.0), ORIGIN, 0.0)
+    state.local_costmap.on_costmap(blocked_costmap(), ORIGIN, 0.0)
+    messages = state.on_speed(0.0, RUN_GAP_S + 1.0)
+    (costmap,) = by_type(messages, "local_costmap")
+    assert costmap["cells"] == []
+
+
+def test_a_costmap_that_stops_coming_is_cleared_on_the_tick():
+    state = ViewState(PROFILES)
+    state.on_pose(Pose2D(0.0, 0.0, 0.0), ORIGIN, 0.0)
+    state.local_costmap.on_costmap(blocked_costmap(), ORIGIN, 0.0)
+    state.on_speed(0.0, 9.0)
+    (costmap,) = by_type(state.tick(9.5), "local_costmap")
+    assert costmap["cells"] == []

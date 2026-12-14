@@ -1,4 +1,4 @@
-// map_draw.js — paints the map canvas: floor, grid, walls, laser, frontiers, trail, robot.
+// map_draw.js — paints the map canvas: floor, grid, walls, laser, frontiers, costmap, trail, robot.
 //
 // The expensive part of drawing is the floor raster, so it is built once per
 // map into an offscreen canvas and only rebuilt when a new `floor_plan`
@@ -108,7 +108,7 @@
     if (world.plan || world.robot) {
       drawGrid();
       if (world.plan) drawWalls();
-      drawOrigin(); drawLaser(); drawFrontiers(); drawTrail(); viz.onDrawRoute(); drawRobot();
+      drawOrigin(); drawLaser(); drawFrontiers(); viz.onDrawCostmap(); drawTrail(); viz.onDrawRoute(); drawRobot();
     }
     drawScale();
     viz.onDraw();

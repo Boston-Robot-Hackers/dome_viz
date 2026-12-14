@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 # test_wall_fit — straight-line fitting of wall points
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-14
-# Updated: 2026-11-14
+# Updated: 2026-12-14
 # Open Source Under MIT license
 
 import math
 
 import numpy as np
+import pytest
 
 from dome_viz.wall_fit import (
     HORIZONTAL,
     VERTICAL,
     Line,
+    edge_direction,
     fit_lines,
     main_direction,
     snap_corners,
@@ -96,3 +98,30 @@ def test_to_segment_rotates_back():
     assert (x1, y1) == (0.0, 0.0)
     assert math.isclose(x2, 0.0, abs_tol=1e-3)
     assert math.isclose(y2, 1.0)
+
+
+def turned_room_points(angle_deg: float, clutter_count: int = 0) -> np.ndarray:
+    """A 6 by 4 m room turned by `angle_deg`, on a 5 cm grid, as cell centres."""
+    angle = math.radians(angle_deg)
+    corners = np.array([[0.0, 0.0], [6.0, 0.0], [6.0, 4.0], [0.0, 4.0]])
+    cos, sin = math.cos(angle), math.sin(angle)
+    corners = corners @ np.array([[cos, sin], [-sin, cos]])
+    walls = [wall_run(corners[i], corners[(i + 1) % 4]) for i in range(4)]
+    random = np.random.default_rng(3)
+    for _ in range(clutter_count):
+        start = random.uniform(-1.0, 1.0, 2) + corners.mean(axis=0)
+        walls.append(wall_run(start, start + 0.4 * np.array([1.0, 1.0]) / math.sqrt(2)))
+    cells = np.floor(np.vstack(walls) / RESOLUTION_M)
+    return (np.unique(cells, axis=0) + 0.5) * RESOLUTION_M
+
+
+@pytest.mark.parametrize("angle_deg", [0, 12, 20, 37, 45])
+def test_edge_direction_finds_a_turned_room(angle_deg):
+    points = turned_room_points(angle_deg, clutter_count=40)
+    found = math.degrees(edge_direction(points, RESOLUTION_M))
+    assert abs((found - angle_deg + 45) % 90 - 45) < 1.5
+
+
+def test_edge_direction_is_within_a_quarter_turn():
+    found = edge_direction(turned_room_points(80), RESOLUTION_M)
+    assert 0.0 <= found < math.pi / 2

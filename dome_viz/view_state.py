@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # view_state — robot data in, the page's JSON messages out
 # Author: Pito Salas and Claude Code
-# Version: 13
+# Version: 14
 # Created: 2026-11-14
 # Updated: 2026-12-14
 # Open Source Under MIT license
@@ -49,6 +49,8 @@ Messages, by `type`:
   The bridge feeds `self.nav` directly; a new run replaces it.
 - `frontiers`: see `frontiers` (F08). Fed directly by the bridge, like
   `nav`, so it never starts a run; a new run empties it.
+- `local_costmap`: see `local_costmap` (F12). Fed directly by the bridge, like
+  `frontiers`, so it never starts a run; a new run empties it.
 - `status`: seconds since each source was heard (None if never) and since
   the last sign of life, the run's elapsed seconds, and one `state`: live,
   waiting_for_map or not_connected. **Any sign of life counts as connected**,
@@ -65,6 +67,7 @@ import math
 from dome_viz.floor_plan import FloorPlanner, OccupancyData
 from dome_viz.frontiers import Frontiers
 from dome_viz.function_lights import FunctionLights
+from dome_viz.local_costmap import LocalCostmap
 from dome_viz.nav_state import NavState
 from dome_viz.page_messages import (
     ScanData,
@@ -109,6 +112,7 @@ class ViewState:
         self.trail = Trail()
         self.nav = NavState()
         self.frontiers = Frontiers()
+        self.local_costmap = LocalCostmap()
         self.lights = FunctionLights()
         self.run: RunSeries | None = None
         self.floor_plan: dict | None = None
@@ -129,6 +133,7 @@ class ViewState:
         self.planner, self.trail, self.run = FloorPlanner(), Trail(), RunSeries(now_s)
         self.nav = NavState()
         self.frontiers = Frontiers()
+        self.local_costmap = LocalCostmap()
         self.lights = FunctionLights()
         self.has_run_map = False
         self.last_odom = None
@@ -137,6 +142,7 @@ class ViewState:
             self.run.snapshot(),
             self.nav.message(),
             self.frontiers.message(),
+            self.local_costmap.message(),
             self.lights.message(),
         ]
 
@@ -268,6 +274,7 @@ class ViewState:
             self.targets_message(now_s),
             *self.nav.tick(now_s),
             *self.frontiers.tick(now_s),
+            *self.local_costmap.tick(now_s),
             *self.lights.update(self.lights_evidence(now_s)),
         ]
 
@@ -281,6 +288,7 @@ class ViewState:
             self.trail.snapshot(),
             self.nav.message(),
             self.frontiers.message(),
+            self.local_costmap.message(),
             self.lights.message(),
         ]
         if self.run is not None:

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 22
+# Version: 23
 # Created: 2026-11-14
-# Updated: 2026-12-13
+# Updated: 2026-12-14
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -134,6 +134,7 @@ STOP_TOPIC = "/stop"
 STOP_ZEROS_TOPIC = "/cmd_vel_stop"
 NAV_STATUS_TOPIC = "/navigate_to_pose/_action/status"
 PLAN_TOPIC = "/plan"
+LOCAL_COSTMAP_TOPIC = "/local_costmap/costmap"
 EXPLORE_TOPIC = "/explore/status"
 EXPLORE_MARKERS_TOPIC = "/explore/markers"
 VISION_TOPIC = "/oak/detections"  # only its publisher is checked, never received
@@ -170,6 +171,7 @@ class BridgeNode(Node):
         self.wanted_pictures: frozenset = frozenset()
         self.picture_subscriptions: dict = {}
         self.pending_scan: LaserScan | None = None
+        self.pending_costmap: OccupancyGrid | None = None
         self.is_replay = self.declare_parameter("replay", False).value
         self.teleop = self.teleop_if_on()
         self.master_stop = self.master_stop_if_on()
@@ -250,6 +252,9 @@ class BridgeNode(Node):
             BatteryStats, "/telemetry/battery", self.take_battery, 10
         )
         self.create_subscription(Odometry, "/odom", self.take_odom, 10)
+        self.create_subscription(
+            OccupancyGrid, LOCAL_COSTMAP_TOPIC, self.take_costmap, 10
+        )
         self.subscribe_nav()
 
     def subscribe_nav(self) -> None:
@@ -353,6 +358,25 @@ class BridgeNode(Node):
         self.pending_scan = None
         self.feed(self.view.on_scan, lidar_in_map, scan_of(scan))
 
+    def take_costmap(self, grid: OccupancyGrid) -> None:
+        self.pending_costmap = grid
+        self.resolve_costmap()
+
+    def resolve_costmap(self) -> None:
+        """Send the pending costmap once TF can place its frame at its stamp."""
+        grid = self.pending_costmap
+        if grid is None:
+            return
+        map_from_costmap = self.lookup_in_map(
+            grid.header.frame_id, Time.from_msg(grid.header.stamp)
+        )
+        if map_from_costmap is None:
+            return
+        self.pending_costmap = None
+        self.feed(
+            self.view.local_costmap.on_costmap, occupancy_of(grid), map_from_costmap
+        )
+
     def take_picture(self, topic: str, image: CompressedImage) -> None:
         self.feed(self.view.on_camera)
         self.server.send_camera(topic, bytes(image.data))
@@ -360,6 +384,7 @@ class BridgeNode(Node):
     def push_pose(self) -> None:
         self.reconcile_pictures()
         self.resolve_scan()
+        self.resolve_costmap()
         latest = Time()
         robot_in_odom = self.tf_poses.lookup(ODOM_FRAME, ROBOT_FRAME, latest)
         map_from_odom = self.tf_poses.lookup(MAP_FRAME, ODOM_FRAME, latest)

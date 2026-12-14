@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 18
+# Version: 19
 # Created: 2026-11-14
-# Updated: 2026-12-13
+# Updated: 2026-12-14
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -818,3 +818,58 @@ def test_frontiers_in_another_frame_send_nothing(node):
 def test_the_bridge_listens_for_explore_markers(node):
     topics = [subscription.topic_name for subscription in node.subscriptions]
     assert "/explore/markers" in topics
+
+
+def a_costmap(stamp, frame_id: str = "odom") -> OccupancyGrid:
+    grid = a_map(width=2, height=2)
+    grid.header.frame_id = frame_id
+    grid.header.stamp = stamp
+    grid.info.origin.position.x = 0.0
+    grid.info.origin.position.y = 0.0
+    grid.data = [100, 0, 0, 0]
+    return grid
+
+
+def test_a_costmap_is_placed_by_the_map_to_odom_of_its_own_stamp(node):
+    now = node.get_clock().now()
+    earlier = (now - Duration(seconds=0.2)).to_msg()
+    node.tf_poses.buffer.set_transform(
+        a_transform("map", "odom", 1.0, 0.0, earlier), "test"
+    )
+    node.tf_poses.buffer.set_transform(
+        a_transform("map", "odom", 6.0, 0.0, now.to_msg()), "test"
+    )
+    node.take_costmap(a_costmap(earlier))
+    (cell,) = only(node.server, "local_costmap")["cells"]
+    assert cell == pytest.approx([1.025, 0.025], abs=0.011)
+
+
+def test_a_costmap_ahead_of_tf_is_sent_once_tf_catches_up(node):
+    node.take_map(a_map())  # before a map, odom stands in for map
+    node.server.messages.clear()
+    now = node.get_clock().now()
+    earlier = (now - Duration(seconds=0.05)).to_msg()
+    node.tf_poses.buffer.set_transform(
+        a_transform("map", "odom", 1.0, 0.0, earlier), "test"
+    )
+    node.take_costmap(a_costmap(now.to_msg()))
+    assert "local_costmap" not in types_in(node.server)
+    node.tf_poses.buffer.set_transform(
+        a_transform("map", "odom", 1.0, 0.0, now.to_msg()), "test"
+    )
+    node.push_pose()
+    assert only(node.server, "local_costmap")["cells"]
+    assert node.pending_costmap is None
+
+
+def test_a_costmap_with_no_transform_sends_nothing(node):
+    node.take_map(a_map())  # before a map, odom stands in for map
+    node.server.messages.clear()
+    node.take_costmap(a_costmap(node.get_clock().now().to_msg()))
+    assert "local_costmap" not in types_in(node.server)
+
+
+def test_a_costmap_before_any_map_is_placed_with_odom_standing_in(node):
+    node.take_costmap(a_costmap(node.get_clock().now().to_msg()))
+    (cell,) = only(node.server, "local_costmap")["cells"]
+    assert cell == pytest.approx([0.025, 0.025], abs=0.011)

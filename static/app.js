@@ -21,6 +21,7 @@
   const world = {
     plan: null, robot: null, trail: [], trailMax: 2000, laser: null,
     targets: [], series: {}, runMax: 1800, status: null, nav: null, frontiers: [],
+    localCostmap: null,
   };
 
   // The seam to the other scripts, which replace these hooks:
@@ -28,7 +29,8 @@
   // changed, re-render), `onOpen` (the websocket has (re)connected) and
   // `onCameraFrame` are panels.js's, as is `onDraw`, run after every repaint
   // so markers follow pan and zoom; `onDrawRoute`
-  // (nav.js) draws on the canvas between the trail and the robot.
+  // (nav.js) draws on the canvas between the trail and the robot;
+  // `onDrawCostmap` (costmap.js) draws the blocked cells under the trail.
   const api = {
     world, state, ctx, canvas, stage,
     drawMap: () => {},
@@ -36,6 +38,7 @@
     onOpen: () => {},
     onDraw: () => {},
     onDrawRoute: () => {},
+    onDrawCostmap: () => {},
     onCameraFrame: () => {},
     send: (message) => socket?.readyState === WebSocket.OPEN
       && socket.send(JSON.stringify(message)),

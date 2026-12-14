@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_floor_plan — occupancy grid cleanup and steady wall segments
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-11-14
-# Updated: 2026-11-16
+# Updated: 2026-12-14
 # Open Source Under MIT license
 
 import math
@@ -16,6 +16,7 @@ import yaml
 from dome_viz.floor_plan import (
     FREE,
     MIN_WALL_BLOB_CELLS,
+    TURN_MAPS,
     UNKNOWN,
     WALL,
     FloorPlanner,
@@ -24,6 +25,13 @@ from dome_viz.floor_plan import (
     fill_single_holes,
     remove_wall_specks,
     wall_blob,
+)
+from dome_viz.wall_fit import (
+    fit_lines,
+    main_direction,
+    rotate,
+    snap_corners,
+    to_segment,
 )
 
 RESOLUTION_M = 0.05
@@ -244,3 +252,99 @@ def test_wall_under_a_change_is_refitted():
     walls = planner.update(occupancy(percent)).walls
     assert len(walls) == 1
     assert walls[0][2] > 3.4
+
+
+def turned_room(angle_deg: float, size: int = 140) -> np.ndarray:
+    """A 3 by 2 m room turned about its first corner, as occupancy percent."""
+    angle = math.radians(angle_deg)
+    cos, sin = math.cos(angle), math.sin(angle)
+    corners = np.array([[0.0, 0.0], [3.0, 0.0], [3.0, 2.0], [0.0, 2.0]])
+    corners = corners @ np.array([[cos, sin], [-sin, cos]]) + [2.0, 2.0]
+    percent = free_grid(size, size)
+    for index in range(4):
+        draw(percent, corners[index], corners[(index + 1) % 4])
+    return percent
+
+
+def locked_planner(angle_deg: float = 0.0) -> FloorPlanner:
+    planner = FloorPlanner()
+    planner.update(occupancy(turned_room(angle_deg)))
+    assert planner.is_direction_locked
+    return planner
+
+
+def heading_deg(wall: list) -> float:
+    x1, y1, x2, y2 = wall
+    return math.degrees(math.atan2(y2 - y1, x2 - x1)) % 90
+
+
+def test_a_map_that_turned_is_repicked_once_and_walls_follow():
+    planner = locked_planner(0.0)
+    turned = occupancy(turned_room(12.0))
+    angles = []
+    for _ in range(TURN_MAPS + 2):
+        planner.update(turned)
+        angles.append(math.degrees(planner.angle_rad))
+    assert all(angle == 0.0 for angle in angles[: TURN_MAPS - 1])
+    assert abs(angles[TURN_MAPS - 1] - 12.0) < 1.5
+    assert len(set(angles[TURN_MAPS - 1 :])) == 1
+    walls = planner.update(turned).walls
+    assert len(walls) == 4
+    assert all(abs(heading_deg(wall) - 12.0) < 2.0 for wall in walls)
+
+
+def test_a_wobble_of_fewer_maps_is_ignored():
+    planner = locked_planner(0.0)
+    turned, straight = occupancy(turned_room(12.0)), occupancy(turned_room(0.0))
+    for _ in range(TURN_MAPS - 1):
+        planner.update(turned)
+    planner.update(straight)
+    for _ in range(TURN_MAPS - 1):
+        planner.update(turned)
+    assert planner.angle_rad == 0.0
+
+
+def test_a_small_turn_is_ignored():
+    planner = locked_planner(0.0)
+    for _ in range(TURN_MAPS + 2):
+        planner.update(occupancy(turned_room(3.0)))
+    assert planner.angle_rad == 0.0
+
+
+def test_a_ragged_room_with_diagonal_clutter_stays_on_its_direction():
+    percent = turned_room(37.0)
+    for start in [(1.0, 3.5), (2.0, 4.5), (3.0, 2.0), (4.0, 3.0), (1.5, 2.5)]:
+        draw(percent, start, (start[0] + 0.3, start[1] + 0.3))
+    planner = locked_planner(37.0)
+    held = planner.angle_rad
+    for _ in range(TURN_MAPS + 3):
+        planner.update(occupancy(percent))
+    assert planner.angle_rad == held
+
+
+def zigzag(percent: np.ndarray, section_m: float, angle_deg: float) -> None:
+    """Four sections at right angles, turned by `angle_deg` about (2, 2)."""
+    angle = math.radians(angle_deg)
+    cos, sin = math.cos(angle), math.sin(angle)
+    steps = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 0.0], [0.0, 1.0]]) * section_m
+    path = np.vstack(([0.0, 0.0], np.cumsum(steps, axis=0)))
+    path = path @ np.array([[cos, sin], [-sin, cos]]) + [2.0, 2.0]
+    for start, end in zip(path, path[1:], strict=False):
+        draw(percent, start, end)
+
+
+@pytest.mark.parametrize("angle_deg", [0, 20, 45])
+@pytest.mark.parametrize("section_m", [1.0, 0.5])
+def test_a_zigzag_map_is_fitted_as_before_the_direction_change(section_m, angle_deg):
+    percent = free_grid(100, 100)
+    zigzag(percent, section_m, angle_deg)
+    walls = FloorPlanner().update(occupancy(percent)).walls
+    grid = classify(occupancy(percent))
+    remove_wall_specks(grid)
+    fill_single_holes(grid)
+    rows, cols = np.nonzero(grid == WALL)
+    points = (np.column_stack((cols, rows)) + 0.5) * RESOLUTION_M
+    angle = main_direction(points, RESOLUTION_M)
+    lines, _ = fit_lines(rotate(points, -angle), RESOLUTION_M)
+    snap_corners(lines)
+    assert walls == [to_segment(line, angle) for line in lines]
