@@ -281,6 +281,7 @@
   api.toWorld = toWorld;
   api.viewRot = viewRot;
   api.requestDraw = requestDraw;
+  api.hasDragged = () => hasDragged;
   api.handlers = handlers;
   api.select = (id) => {
     state.selected = state.selected === id ? null : id;

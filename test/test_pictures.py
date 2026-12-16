@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_pictures — the list of camera pictures, and reading a page's pick
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-13
-# Updated: 2026-12-13
+# Updated: 2026-12-16
 # Open Source Under MIT license
 
 import pytest
@@ -22,6 +22,15 @@ def test_only_published_compressed_pictures_are_listed_in_order():
         ("/front", COMPRESSED),
     ]
     assert pictures_of(names_and_types, publisher_counts.get) == ["/front", "/rear"]
+
+
+def test_depth_is_listed_only_as_the_plain_image_it_should_be():
+    names_and_types = [
+        ("/oak/depth_small", ["sensor_msgs/msg/Image"]),
+        ("/oak/depth", COMPRESSED),
+        ("/other", ["sensor_msgs/msg/Image"]),
+    ]
+    assert pictures_of(names_and_types, lambda topic: 1) == ["/oak/depth_small"]
 
 
 def test_a_wish_names_its_topic():

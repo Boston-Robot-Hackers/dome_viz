@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_end_to_end — fake messages in at the ROS side, JSON out at a websocket
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-11-15
-# Updated: 2026-12-13
+# Updated: 2026-12-16
 # Open Source Under MIT license
 """The one test that exercises the whole chain with nothing faked in between.
 
@@ -36,7 +36,8 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import CompressedImage
 
 from dome_viz import bridge_node
-from dome_viz.bridge_node import CMD_VEL_TOPIC, BridgeNode
+from dome_viz.bridge_node import BridgeNode
+from dome_viz.robot_controls import CMD_VEL_TOPIC
 from dome_viz.teleop import SILENCE_S
 
 HOST = "127.0.0.1"
@@ -238,7 +239,7 @@ def test_a_picked_picture_travels_from_its_topic_to_the_page(node):
         async with aiohttp.ClientSession() as session:
             page = await session.ws_connect(f"http://{HOST}:{node.port}/ws")
             await page.send_json({"type": "camera", "is_on": True, "topic": topic})
-            await robot.spin_until(lambda: node.wanted_pictures == {topic})
+            await robot.spin_until(lambda: node.camera.wanted == {topic})
             publisher = robot.listener.create_publisher(
                 CompressedImage, topic, qos_profile_sensor_data
             )

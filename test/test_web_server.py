@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_web_server — page, websocket snapshot and broadcast, camera pictures
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-11-14
-# Updated: 2026-12-13
+# Updated: 2026-12-16
 # Open Source Under MIT license
 
 import asyncio
@@ -15,7 +15,7 @@ import aiohttp
 import pytest
 
 from dome_viz.teleop import Direction
-from dome_viz.web_server import Page, ServerConfig, WebServer
+from dome_viz.web_server import Page, RobotCallbacks, ServerConfig, WebServer
 from dome_viz.web_server import logger as server_logger
 
 HOST = "127.0.0.1"
@@ -83,7 +83,9 @@ def drive_server(tmp_path):
         ServerConfig(tmp_path, HOST, free_port()),
         on_connect=lambda: SNAPSHOT,
         on_camera_change=lambda topics: None,
-        on_drive=lambda page, direction: drives.append((page, direction)),
+        robot=RobotCallbacks(
+            on_drive=lambda page, direction: drives.append((page, direction))
+        ),
     )
     web_server.drives = drives
     web_server.start()
@@ -344,7 +346,7 @@ def stop_server(tmp_path):
         ServerConfig(tmp_path, HOST, free_port()),
         on_connect=lambda: SNAPSHOT,
         on_camera_change=lambda topics: None,
-        on_stop=presses.append,
+        robot=RobotCallbacks(on_stop=presses.append),
     )
     web_server.presses = presses
     web_server.start()
@@ -386,3 +388,45 @@ def test_without_on_stop_a_stop_message_is_unexpected(server, logged_warnings):
 
     asyncio.run(talk())
     assert server.on_stop is None
+
+
+@pytest.fixture
+def goto_server(tmp_path):
+    """A server that was given `on_goto`, as the bridge does with teleop on."""
+    (tmp_path / "index.html").write_text("<title>dome_viz</title>")
+    goals = []
+    web_server = WebServer(
+        ServerConfig(tmp_path, HOST, free_port()),
+        on_connect=lambda: SNAPSHOT,
+        on_camera_change=lambda topics: None,
+        robot=RobotCallbacks(on_goto=lambda page, goal_xy: goals.append(goal_xy)),
+    )
+    web_server.goals = goals
+    web_server.start()
+    yield web_server
+    web_server.stop()
+
+
+def test_a_goto_reaches_the_bridge_and_a_malformed_one_does_not(
+    goto_server, logged_warnings
+):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, goto_server)
+            await page.send_str('{"type": "goto", "x": NaN, "y": 0}')
+            await page.send_json({"type": "goto", "x": 1.5, "y": -2})
+            await wait_for(lambda: goto_server.goals)
+
+    asyncio.run(talk())
+    assert goto_server.goals == [(1.5, -2)]
+    assert was_warned(logged_warnings)
+
+
+def test_without_on_goto_a_goto_is_unexpected(server, logged_warnings):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, server)
+            await page.send_json({"type": "goto", "x": 1, "y": 1})
+            await wait_for(lambda: was_warned(logged_warnings))
+
+    asyncio.run(talk())

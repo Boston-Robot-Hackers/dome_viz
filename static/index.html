@@ -56,6 +56,10 @@
           <strong>Robot not connected.</strong>
           <span id="bannerSub">Showing the last map.</span>
         </div>
+        <div class="banner hint" id="gotoHint" hidden role="status">
+          <strong>Click where the robot should go.</strong>
+          <span>Press Go to again to change your mind.</span>
+        </div>
       </div>
 
       <div class="controls">
@@ -71,6 +75,7 @@
           <button class="btn" id="laser" aria-pressed="true" title="Show what the laser sees right now">Laser</button>
           <button class="btn" id="costmap" aria-pressed="false" title="Show the cells Nav2 treats as blocked near the robot">Costmap</button>
           <button class="btn" id="square" aria-pressed="true" title="Turn the view so the room's walls run straight across and down">Square up</button>
+          <button class="btn" id="goto" aria-pressed="false" hidden title="Then click the map: the robot drives there">Go to</button>
         </div>
       </div>
     </div>
@@ -138,7 +143,7 @@
             <button class="btn fast" data-linear="0" data-angular="1" data-fast="true" aria-label="Turn left, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
             <button class="btn" data-linear="0" data-angular="1" aria-label="Turn left"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
           </div>
-          <button class="btn stop" id="driveStop" aria-label="Stop"><span></span></button>
+          <button class="btn stop" id="driveStop" aria-label="Stop" title="Stops the robot until Release is pressed"><span></span></button>
           <div class="pair right">
             <button class="btn" data-linear="0" data-angular="-1" aria-label="Turn right"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
             <button class="btn fast" data-linear="0" data-angular="-1" data-fast="true" aria-label="Turn right, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
@@ -158,6 +163,7 @@
 <script src="/static/panels.js"></script>
 <script src="/static/teleop.js"></script>
 <script src="/static/stop.js"></script>
+<script src="/static/goto.js"></script>
 <script src="/static/nav.js"></script>
 <script src="/static/costmap.js"></script>
 <script src="/static/lights.js"></script>

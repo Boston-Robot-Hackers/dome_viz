@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup: Go to button (F17, TF17.0)</title>
+<link rel="stylesheet" href="../static/app.css">
+<style>
+  /* mockup-only: one working copy of the map stage */
+  body { display: block; overflow: auto; height: auto; }
+  .note { max-width: 75ch; margin: 16px; font: 14px/1.5 var(--font-ui); color: var(--fg); }
+  .stage { position: relative; width: min(900px, calc(100vw - 32px)); height: 620px; margin: 16px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--unknown); cursor: grab; }
+  .says { position: absolute; right: 12px; top: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font: 13px var(--font-ui); box-shadow: var(--shadow); }
+
+  /* the proposal */
+  .stage.aiming { cursor: crosshair; }
+  #hint { border-color: var(--robot); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<div class="note">
+  <h2 style="margin:0 0 8px">Go to: press it, then click the map</h2>
+  <p>Try it: press <strong>Go to</strong>, then click the floor. The map is real; the route and
+  the robot's trip are made up here. Then try <strong>STOP</strong> on the way, and a spot outside the room.</p>
+</div>
+
+<div class="stage" id="stage">
+  <canvas id="map"></canvas>
+  <div class="banners"><div class="banner" id="hint" role="status" hidden>
+    <strong>Click where the robot should go.</strong><span>Press Go to again to change your mind.</span>
+  </div></div>
+  <div class="says" id="says" hidden></div>
+  <div class="controls"><div class="btnrow">
+    <button class="btn square">+</button><button class="btn square">−</button>
+    <button class="btn">Fit map</button><button class="btn">Follow robot</button>
+    <button class="btn" aria-pressed="true">Laser</button><button class="btn">Costmap</button>
+    <button class="btn" aria-pressed="true">Square up</button>
+    <button class="btn" id="goto" aria-pressed="false" title="Then click the map: the robot drives there">Go to</button>
+  </div></div>
+</div>
+<div class="note"><button class="btn" id="stop" style="background:var(--bad);color:#fff">STOP</button>
+  <small>(stands in for the one in the top bar)</small></div>
+
+<script src="frontiers_data.js"></script>
+<script>
+const M = MOCK, cells = Uint8Array.from(atob(M.cells), ch => ch.charCodeAt(0));
+const $ = id => document.getElementById(id), stage = $("stage"), canvas = $("map"), c = canvas.getContext("2d");
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const W = stage.clientWidth, H = stage.clientHeight, dpr = window.devicePixelRatio || 1;
+canvas.width = W * dpr; canvas.height = H * dpr; c.scale(dpr, dpr);
+const S = Math.min(W / M.w, (H - 60) / M.h), X0 = (W - M.w * S) / 2;   // pixels per map cell
+const px = i => [X0 + (i % M.w + .5) * S, (M.h - Math.floor(i / M.w) - .5) * S];
+const at = (x, y) => {
+  const col = Math.floor((x - X0) / S), row = M.h - 1 - Math.floor(y / S);
+  return col < 0 || row < 0 || col >= M.w || row >= M.h ? -1 : row * M.w + col;
+};
+const isFree = i => cells[i] < 50;
+// Open floor: no wall or unknown within 3 cells, so the made-up route keeps off the walls.
+const isOpen = i => {
+  const x = i % M.w, y = Math.floor(i / M.w);
+  if (x < 3 || y < 3 || x >= M.w - 3 || y >= M.h - 3) return false;
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (!isFree(i + dy * M.w + dx)) return false;
+  return true;
+};
+const open = Array.from(cells, (_, i) => isOpen(i));
+const origin = Math.round(-M.oy / M.res) * M.w + Math.round(-M.ox / M.res);
+const gap = i => Math.hypot(i % M.w - origin % M.w, Math.floor(i / M.w) - Math.floor(origin / M.w));
+let robot = open.reduce((best, ok, i) => ok && (best < 0 || gap(i) < gap(best)) ? i : best, -1);
+let yaw = 0, path = [], isAiming = false, isStopped = false;
+
+function route(goal) {
+  if (!open[goal]) return [];
+  const from = new Map([[robot, -1]]), queue = [robot];
+  for (let q = 0; q < queue.length && !from.has(goal); q++)
+    for (const d of [1, -1, M.w, -M.w, M.w + 1, M.w - 1, -M.w + 1, -M.w - 1]) {
+      const n = queue[q] + d;
+      if (open[n] && !from.has(n)) { from.set(n, queue[q]); queue.push(n); }
+    }
+  const way = [];
+  if (from.has(goal)) for (let i = goal; i !== -1; i = from.get(i)) way.unshift(i);
+  return way;
+}
+
+const picture = document.createElement("canvas"); picture.width = M.w; picture.height = M.h;
+{
+  const p = picture.getContext("2d");
+  cells.forEach((v, i) => {
+    p.fillStyle = css(v === 255 ? "--unknown" : v >= 50 ? "--axis" : "--floor");
+    p.fillRect(i % M.w, M.h - 1 - Math.floor(i / M.w), 1, 1);
+  });
+}
+function draw() {
+  c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = false;
+  c.drawImage(picture, X0, 0, M.w * S, M.h * S);
+  c.strokeStyle = c.fillStyle = css("--robot"); c.lineWidth = 2; c.lineJoin = "round";
+  if (path.length) {
+    c.setLineDash([7, 6]); c.beginPath(); path.forEach(i => c.lineTo(...px(i))); c.stroke(); c.setLineDash([]);
+    const [x, y] = px(path.at(-1));
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 22); c.lineTo(x + 12, y - 17.5); c.lineTo(x, y - 13); c.stroke(); c.fill();
+  }
+  const [x, y] = px(robot);
+  c.save(); c.translate(x, y); c.rotate(yaw);
+  c.beginPath(); c.moveTo(11, 0); c.lineTo(-8, -8); c.lineTo(-4, 0); c.lineTo(-8, 8); c.closePath(); c.fill(); c.restore();
+}
+function say(text) { $("says").hidden = !text; $("says").textContent = text; }
+function aim(isOn) {
+  isAiming = isOn; stage.classList.toggle("aiming", isOn); $("hint").hidden = !isOn;
+  $("goto").setAttribute("aria-pressed", isOn);
+}
+$("goto").onclick = () => aim(!isAiming);
+stage.onclick = event => {
+  if (!isAiming || event.target.closest(".controls")) return;
+  const box = canvas.getBoundingClientRect();
+  aim(false);
+  path = route(at(event.clientX - box.left, event.clientY - box.top));
+  if (!path.length) say("Gave up");
+  draw();
+};
+$("stop").onclick = () => {
+  isStopped = !isStopped; path = []; aim(false); say(isStopped ? "Stopped: the goal is cancelled" : "");
+  $("goto").disabled = isStopped; $("stop").textContent = isStopped ? "Release" : "STOP"; draw();
+};
+setInterval(() => {
+  if (path.length < 2) return;
+  const [a, b] = [px(path[0]), px(path[Math.min(4, path.length - 1)])];
+  yaw = Math.atan2(b[1] - a[1], b[0] - a[0]); path.shift(); robot = path[0];
+  if (path.length === 1) { path = []; say("Arrived"); }
+  else say(`Heading to the goal · ${(path.length * M.res).toFixed(1)} m left`);
+  draw();
+}, 60);
+draw();
+if (location.hash === "#aim") aim(true);
+</script>
+</body>
+</html>

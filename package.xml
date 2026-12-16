@@ -25,6 +25,7 @@
   <exec_depend>dome_semantic</exec_depend>
   <exec_depend>python3-aiohttp</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
   <test_depend>python3-yaml</test_depend>

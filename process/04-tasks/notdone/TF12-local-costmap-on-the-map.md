@@ -1,6 +1,6 @@
 # TF12 Show the local costmap on the map, for Feature F12
 
-**Status: approved by the user 2026-12-14; TF12.0 to TF12.4 built, TF12.5 (robot) not done.**
+**Status: approved by the user 2026-12-14; all steps done 2026-12-14; the feature is not closed yet.**
 
 **Date Created:** 2026-12-14
 
@@ -11,9 +11,9 @@
 | TF12.0 | Settle the picture with the user | done (2026-12-14, blocked cells only) |
 | TF12.1 | The costmap into `map`, as a message | done (2026-12-14) |
 | TF12.2 | Subscribe (always, not only while wanted) | done (2026-12-14) |
-| TF12.3 | Draw it, toggle and Key | done (2026-12-14), not seen in a browser |
+| TF12.3 | Draw it, toggle and Key | done (2026-12-14), seen on the live page |
 | TF12.4 | Write the tests | done (2026-12-14) |
-| TF12.5 | Check with the robot | not done |
+| TF12.5 | Check with the robot | done (2026-12-14): the user reports it working; 1.67 Hz, 6.2 KB/s from the robot |
 
 ## TF12.0 — Settle the picture with the user
 
@@ -56,3 +56,8 @@ lines, put the layer in its own file.
 
 **Description**: on the robot, with the layer on, check the cells follow the real
 can and block, and read the network rate.
+
+**Result** (2026-12-14, live robot, `dm slam`): the user reports the display working.
+Measured on the VM over 35 s: 58 messages, 1.67 Hz, 3,704 bytes each, 6.2 KB/s
+over Wi-Fi from the robot, longest gap 0.71 s. What each open page receives was
+not measured.

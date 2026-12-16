@@ -3,8 +3,9 @@
 ## What it is
 
 A **friendly view of the DOME robot's map as it is built**, for people
-watching the robot work, not for debugging. It is **read-only apart from one
-optional teleop control** (see Outputs). It shows:
+watching the robot work, not for debugging. It is **read-only apart from three
+controls** (see Outputs): the optional teleop arrows, the master stop, and the
+Go to button (F17), which comes with teleop. It shows:
 
 - the **floor plan** SLAM is building,
 - the **objects** the robot has found (`dome_semantic`'s confirmed targets),
@@ -37,8 +38,9 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 - **A web page the VM serves on the local network**, opened in the VM's
   browser or any browser on that network (e.g. on the Mac). No login; for a
   trusted network. Its HTML, CSS and JS live in their own files.
-- **Read-only except teleop**: the only thing it ever publishes to the robot
-  is the teleop control's velocity commands (see Outputs).
+- **Read-only except its three controls**: it sends the robot only the arrows'
+  velocity commands, the master stop, and the Go to button's goals and their
+  cancel (see Outputs).
 - **Topic-driven**, so it works the same against the live robot and against
   `ros2 bag play` of a recorded run.
 
@@ -53,6 +55,7 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 | `/odom` | `nav_msgs/Odometry` | `dome2` (EKF) |
 | `/scan` | `sensor_msgs/LaserScan` | lidar driver (`dome2`); already published, no extra Pi load |
 | any compressed picture being published; `/oak/image_annotated/compressed` by default | `sensor_msgs/CompressedImage` | `dome_vision`, `dome_nav` and others; each only while a page with its camera panel on has picked it (F10) |
+| `/oak/depth_small`, `/oak/depth` | `sensor_msgs/Image` | `dome_vision`; each only while a page has picked it; coloured here, on the VM (F16) |
 | `/plan` | `nav_msgs/Path` | Nav2 planner (`dome_nav`), only while navigating |
 | `/navigate_to_pose/_action/status` | `action_msgs/GoalStatusArray` | Nav2 `bt_navigator` |
 | `/explore/status` | `std_msgs/String` (JSON) | `dome_nav`'s explorer |
@@ -60,21 +63,25 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 | `/stop` | `std_msgs/Bool` | the master stop's state: this bridge, or anyone (F06) |
 
 **The Nav2 and explorer inputs are optional.** With Nav2 not running the page looks as it
-does without them. The viewer only listens; it never sends goals.
+does without them. With teleop on, the viewer can also send Nav2 one goal at a
+time, from the Go to button, and cancel it (F17; approved by the user,
+2026-12-14). With teleop off, or on a replay, it never sends goals.
 
 Display names and abbrevs for objects come from `dome_semantic`'s
 `config/class_profiles.yaml`.
 
 ## Outputs
 
-None reach the base directly. Every one goes to dome2's `twist_mux`, the
-only publisher of `/cmd_vel` (dome2's F14):
+None reach the base directly. Velocities and the stop go to dome2's
+`twist_mux`, the only publisher of `/cmd_vel` (dome2's F14); goals go to Nav2:
 
 | Topic | Type | When |
 |---|---|---|
 | `/cmd_vel_page` | `geometry_msgs/Twist` | teleop on, while an arrow is held (F03) |
 | `/stop` | `std_msgs/Bool` | on Stop and Release; once a second while stopped (F06) |
 | `/cmd_vel_stop` | `geometry_msgs/Twist` | 5 zeros at 10 Hz on each Stop (F06) |
+| `/goal_pose` | `geometry_msgs/PoseStamped` | teleop on, once per Go to click (F17) |
+| `/navigate_to_pose/_action/cancel_goal` (service call) | `action_msgs/CancelGoal` | about once a second while stopped, if this viewer has sent a goal, until Nav2 has cancelled it (F17) |
 
 ### Teleop
 
@@ -92,6 +99,15 @@ only publisher of `/cmd_vel` (dome2's F14):
 - **Never on replay**: with `sim_time` on there is no robot to drive, so the
   control is not shown and nothing is published.
 
+### Go to (F17)
+
+- **Only with teleop on**, for teleop's reason: the page has no login.
+- **Unlike the arrows, nobody holds it**: the robot keeps driving to the goal
+  after the page closes.
+- **A stop cancels it**, so Release does not send the robot off again. No goal is
+  accepted while stopped.
+- **Never on replay**, like teleop.
+
 ### The master stop (F06)
 
 - **On whatever `teleop` says**: stopping is never harder than driving. So a
@@ -103,6 +119,8 @@ only publisher of `/cmd_vel` (dome2's F14):
 - **The stop holds until released**, even when the page or the bridge goes
   away. While stopped, the bridge republishes it once a second, so a
   restarted twist_mux locks again.
+- **Every Stop on the page is this one** (F15): the top bar's, the Drive
+  panel's and `Esc`. Only the top bar's button releases.
 - **Never on replay**, like teleop.
 
 ## Dependencies

@@ -172,10 +172,13 @@
     "/oak/image_annotated/compressed": "Labelled",
     "/oak/image/compressed": "Plain",
     "/dome_nav/clutter_overlay/compressed": "Floor clutter",
+    "/oak/depth_small": "Depth",
+    "/oak/depth": "Depth, full size",
   };
   const pictureName = (topic) => PICTURE_NAMES[topic] ?? topic;
   const DEFAULT_PICTURE = "/oak/image_annotated/compressed";
   let pictures = [];            // the topics being published now
+  let depth = { topics: [], key: null };   // which are depth, and their scale (F16)
   let picked = DEFAULT_PICTURE;
   // The topic whose frames are arriving, by the server's word: a frame does
   // not say, and one of the old picture can still arrive after a new pick.
@@ -212,6 +215,14 @@
     list.value = picked;
   }
 
+  function depthKey({ near_m: near, far_m: far, colours }) {
+    return `<div class="depth-key">
+      <div class="bar" style="background:linear-gradient(90deg,${colours.join()})"></div>
+      <div class="ends"><span>${near} m</span><span>${((near + far) / 2).toFixed(1)} m</span>
+        <span>${far} m +</span></div>
+      <p><i></i>Black: no reading</p></div>`;
+  }
+
   function renderCamera() {
     document.getElementById("camState").textContent =
       cameraToggle.checked ? "On" : "Off";
@@ -235,7 +246,10 @@
         : "No pictures are being sent.<br>Is the camera running?"}</span></div>`;
       forgetFrame();
     } else if (!picture.querySelector("img")) {
-      picture.innerHTML = '<img id="camImage" alt="What the robot\'s camera sees">';
+      const isDepth = depth.topics.includes(picked);
+      picture.innerHTML = isDepth
+        ? `<img id="camImage" class="depth" alt="Distances the robot's camera sees">${depthKey(depth.key)}`
+        : '<img id="camImage" alt="What the robot\'s camera sees">';
     }
   }
 
@@ -245,7 +259,10 @@
     renderStatus();
   });
 
-  viz.handlers.pictures = (message) => { pictures = message.topics; };
+  viz.handlers.pictures = (message) => {
+    pictures = message.topics;
+    depth = { topics: message.depth_topics, key: message.depth_key };
+  };
   viz.handlers.camera = (message) => { arriving = message.topic; };
 
   // The server knows nothing of a page that reconnects, so tell it again.

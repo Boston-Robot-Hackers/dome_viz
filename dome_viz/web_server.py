@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # web_server — serves the page and one websocket on the local network
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-11-14
-# Updated: 2026-12-13
+# Updated: 2026-12-16
 # Open Source Under MIT license
 """aiohttp server for the page, in its own thread with its own asyncio loop.
 
@@ -29,6 +29,9 @@
 - **Only when given `on_stop`** (F06) does it accept `{"type": "stop"}` and
   `{"type": "release"}`, calling `on_stop(True)` or `on_stop(False)`. Unlike
   drive, a page closing says nothing: a stop holds until released.
+- **Only when given `on_goto`** (F17) does it accept
+  `{"type": "goto", "x": n, "y": n}`, calling `on_goto(page, (x, y))`. A page
+  closing says nothing here either: the robot drives on.
 
 **Each page has its own outgoing queue**, filled synchronously on the loop
 and drained by that page's writer task. So the snapshot always arrives before
@@ -48,6 +51,7 @@ from pathlib import Path
 
 from aiohttp import WSMsgType, web
 
+from dome_viz.goal_point import goal_point_of
 from dome_viz.pictures import picture_wish_of
 from dome_viz.teleop import Direction, direction_of
 
@@ -78,6 +82,18 @@ class Page:
     picture: str | None = None  # a topic, or None with the camera off
 
 
+@dataclass(frozen=True)
+class RobotCallbacks:
+    """What the pages may do to the robot; a None one is not accepted."""
+
+    on_drive: Callable[[Page, Direction | None], None] | None = None
+    on_stop: Callable[[bool], None] | None = None
+    on_goto: Callable[[Page, tuple], None] | None = None
+
+
+NO_CONTROLS = RobotCallbacks()
+
+
 class WebServer:
     """Start with `start()`, stop with `stop()`; see the module docstring."""
 
@@ -86,21 +102,22 @@ class WebServer:
         config: ServerConfig,
         on_connect: Callable[[], list],
         on_camera_change: Callable[[frozenset], None],
-        on_drive: Callable[[Page, Direction | None], None] | None = None,
-        on_stop: Callable[[bool], None] | None = None,
+        robot: RobotCallbacks = NO_CONTROLS,
     ):
         self.config = config
         self.on_connect = on_connect
         self.on_camera_change = on_camera_change
-        self.on_drive = on_drive
+        self.on_drive = robot.on_drive
+        self.on_stop = robot.on_stop
         # Message type -> (reads its value or raises, acts on page and value).
         self.message_kinds = {"camera": (picture_wish_of, self.set_picture)}
-        if on_drive is not None:
-            self.message_kinds["drive"] = (direction_of, on_drive)
-        self.on_stop = on_stop
-        if on_stop is not None:
+        if robot.on_drive is not None:
+            self.message_kinds["drive"] = (direction_of, robot.on_drive)
+        if robot.on_stop is not None:
             self.message_kinds["stop"] = (lambda message: True, self.press_stop)
             self.message_kinds["release"] = (lambda message: False, self.press_stop)
+        if robot.on_goto is not None:
+            self.message_kinds["goto"] = (goal_point_of, robot.on_goto)
         self.pages: list = []
         self.loop = asyncio.new_event_loop()
         self.runner: web.AppRunner | None = None

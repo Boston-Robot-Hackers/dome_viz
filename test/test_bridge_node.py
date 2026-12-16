@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 19
+# Version: 20
 # Created: 2026-11-14
-# Updated: 2026-12-14
+# Updated: 2026-12-16
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -28,19 +28,14 @@ from rclpy.clock import ClockType
 from rclpy.duration import Duration
 from rclpy.parameter import Parameter
 from rclpy.time import Time
-from sensor_msgs.msg import CompressedImage, LaserScan
+from sensor_msgs.msg import CompressedImage, Image, LaserScan
 from std_msgs.msg import Bool, String
 from visualization_msgs.msg import Marker, MarkerArray
 
 from dome_viz import bridge_node
-from dome_viz.bridge_node import (
-    CMD_VEL_TOPIC,
-    NAV_STATUS_TOPIC,
-    STOP_TOPIC,
-    STOP_ZEROS_TOPIC,
-    BridgeNode,
-)
+from dome_viz.bridge_node import NAV_STATUS_TOPIC, BridgeNode
 from dome_viz.class_labels import default_profile_path
+from dome_viz.robot_controls import CMD_VEL_TOPIC, STOP_TOPIC, STOP_ZEROS_TOPIC
 from dome_viz.teleop import Direction
 from dome_viz.tf_poses import TF_STALE_S, WRONG_CLOCK_S
 
@@ -48,14 +43,13 @@ from dome_viz.tf_poses import TF_STALE_S, WRONG_CLOCK_S
 class FakeServer:
     """Stands in for `WebServer`: records instead of serving."""
 
-    def __init__(
-        self, config, on_connect, on_camera_change, on_drive=None, on_stop=None
-    ):
+    def __init__(self, config, on_connect, on_camera_change, robot):
         self.config = config
         self.on_connect = on_connect
         self.on_camera_change = on_camera_change
-        self.on_drive = on_drive
-        self.on_stop = on_stop
+        self.on_drive = robot.on_drive
+        self.on_stop = robot.on_stop
+        self.on_goto = robot.on_goto
         self.messages: list = []
         self.frames: list = []
         self.is_started = False
@@ -127,7 +121,7 @@ def test_config_yaml_matches_the_declared_parameters(monkeypatch):
 def driving_node(monkeypatch):
     """The bridge with teleop on, its publisher swapped for a recorder."""
     bridge = bridge_with(monkeypatch, teleop=True, teleop_linear_mps=0.2)
-    bridge.cmd_vel = FakePublisher()
+    bridge.controls.cmd_vel = FakePublisher()
     yield bridge
     bridge.destroy_node()
 
@@ -344,61 +338,80 @@ def test_a_scan_ahead_of_tf_is_sent_once_tf_catches_up(node):
 
 
 def test_a_picture_is_subscribed_only_while_a_page_wants_it(node):
-    node.take_pictures(["/front", "/rear"])
-    node.on_camera_change(frozenset({"/front"}))
-    assert not node.picture_subscriptions, "must wait for our own thread"
+    node.camera.take_pictures(["/front", "/rear"])
+    node.server.on_camera_change(frozenset({"/front"}))
+    assert not node.camera.subscriptions, "must wait for our own thread"
 
-    node.reconcile_pictures()
-    assert node.picture_subscriptions["/front"].topic_name == "/front"
-    assert "/rear" not in node.picture_subscriptions
+    node.camera.reconcile()
+    assert node.camera.subscriptions["/front"].topic_name == "/front"
+    assert "/rear" not in node.camera.subscriptions
 
-    node.on_camera_change(frozenset({"/rear"}))
-    node.reconcile_pictures()
-    assert set(node.picture_subscriptions) == {"/rear"}
+    node.server.on_camera_change(frozenset({"/rear"}))
+    node.camera.reconcile()
+    assert set(node.camera.subscriptions) == {"/rear"}
 
-    node.on_camera_change(frozenset())
-    node.reconcile_pictures()
-    assert not node.picture_subscriptions
+    node.server.on_camera_change(frozenset())
+    node.camera.reconcile()
+    assert not node.camera.subscriptions
 
 
 def test_a_picked_picture_nobody_publishes_waits_until_it_appears(node):
-    node.on_camera_change(frozenset({"/front"}))
-    node.reconcile_pictures()
-    assert not node.picture_subscriptions
+    node.server.on_camera_change(frozenset({"/front"}))
+    node.camera.reconcile()
+    assert not node.camera.subscriptions
 
-    node.take_pictures(["/front"])
-    node.reconcile_pictures()
-    assert set(node.picture_subscriptions) == {"/front"}
+    node.camera.take_pictures(["/front"])
+    node.camera.reconcile()
+    assert set(node.camera.subscriptions) == {"/front"}
 
 
 def test_a_subscribed_picture_survives_its_publisher_going_away(node):
-    node.take_pictures(["/front"])
-    node.on_camera_change(frozenset({"/front"}))
-    node.reconcile_pictures()
-    subscription = node.picture_subscriptions["/front"]
+    node.camera.take_pictures(["/front"])
+    node.server.on_camera_change(frozenset({"/front"}))
+    node.camera.reconcile()
+    subscription = node.camera.subscriptions["/front"]
 
-    node.take_pictures([])
-    node.reconcile_pictures()
-    assert node.picture_subscriptions["/front"] is subscription
+    node.camera.take_pictures([])
+    node.camera.reconcile()
+    assert node.camera.subscriptions["/front"] is subscription
 
 
 def test_the_pages_hear_of_the_pictures_only_when_they_change(node):
     for pictures in (["/front"], ["/front"], ["/front", "/rear"]):
-        node.take_pictures(pictures)
+        node.camera.take_pictures(pictures)
     sent = [message["topics"] for message in node.server.messages]
     assert sent == [["/front"], ["/front", "/rear"]]
 
 
 def test_a_new_page_is_told_the_pictures(node):
-    node.take_pictures(["/front"])
+    node.camera.take_pictures(["/front"])
     told = [m for m in node.server.on_connect() if m["type"] == "pictures"]
     assert [message["topics"] for message in told] == [["/front"]]
+
+
+def test_a_picked_depth_picture_is_subscribed_as_an_image_and_sent_as_a_jpeg(node):
+    topic = "/oak/depth_small"
+    node.camera.take_pictures([topic])
+    node.server.on_camera_change(frozenset({topic}))
+    node.camera.reconcile()
+    assert node.camera.subscriptions[topic].msg_type is Image
+    image = Image(height=1, width=2, encoding="16UC1", step=4, data=bytes(4))
+    node.camera.take_depth(topic, image)
+    ((sent_topic, jpeg),) = node.server.frames
+    assert sent_topic == topic
+    assert jpeg.startswith(b"\xff\xd8")
+
+
+def test_depth_in_another_encoding_sends_nothing(node):
+    image = Image(height=1, width=1, encoding="32FC1", step=4, data=bytes(4))
+    node.camera.take_depth("/oak/depth_small", image)
+    assert node.server.frames == []
 
 
 def test_camera_frames_pass_through_untouched_with_their_topic(node):
     image = CompressedImage()
     image.data = [0xFF, 0xD8, 0x42]
-    node.take_picture("/front", image)
+    node.camera.take_picture("/front", image)
     assert node.server.frames == [("/front", b"\xff\xd8\x42")]
 
 
@@ -573,74 +586,74 @@ def test_sim_time_alone_still_drives(monkeypatch):
 
 def test_a_held_arrow_is_published_at_the_configured_speed(driving_node):
     driving_node.server.on_drive(PAGE, FORWARD)
-    driving_node.push_drive()
-    assert driving_node.cmd_vel.twists == [(0.2, 0.0)]
+    driving_node.controls.push_drive()
+    assert driving_node.controls.cmd_vel.twists == [(0.2, 0.0)]
 
 
 def test_turning_uses_the_default_angular_speed(driving_node):
     driving_node.server.on_drive(PAGE, Direction(0.0, -1.0))
-    driving_node.push_drive()
-    assert driving_node.cmd_vel.twists == [(0.0, -0.35)]
+    driving_node.controls.push_drive()
+    assert driving_node.controls.cmd_vel.twists == [(0.0, -0.35)]
 
 
 def test_a_double_arrow_uses_the_default_fast_speeds(driving_node):
     driving_node.server.on_drive(PAGE, Direction(1.0, 0.0, is_fast=True))
-    driving_node.push_drive()
+    driving_node.controls.push_drive()
     driving_node.server.on_drive(PAGE, Direction(0.0, -1.0, is_fast=True))
-    driving_node.push_drive()
-    assert driving_node.cmd_vel.twists == [(0.25, 0.0), (0.0, -0.45)]
+    driving_node.controls.push_drive()
+    assert driving_node.controls.cmd_vel.twists == [(0.25, 0.0), (0.0, -0.45)]
 
 
 def test_nothing_is_published_while_no_arrow_is_held(driving_node):
-    driving_node.push_drive()
-    assert driving_node.cmd_vel.twists == []
+    driving_node.controls.push_drive()
+    assert driving_node.controls.cmd_vel.twists == []
 
 
 def test_a_closed_page_stops_the_robot_once(driving_node):
     driving_node.server.on_drive(PAGE, FORWARD)
-    driving_node.push_drive()
+    driving_node.controls.push_drive()
     driving_node.server.on_drive(PAGE, None)
-    driving_node.push_drive()
-    driving_node.push_drive()
-    assert driving_node.cmd_vel.twists == [(0.2, 0.0), (0.0, 0.0)]
+    driving_node.controls.push_drive()
+    driving_node.controls.push_drive()
+    assert driving_node.controls.cmd_vel.twists == [(0.2, 0.0), (0.0, 0.0)]
 
 
 def test_shutting_down_mid_hold_stops_the_robot(monkeypatch):
     bridge = bridge_with(monkeypatch, teleop=True)
-    bridge.cmd_vel = FakePublisher()
+    bridge.controls.cmd_vel = FakePublisher()
     bridge.server.on_drive(PAGE, FORWARD)
     bridge.destroy_node()
-    assert bridge.cmd_vel.twists == [(0.0, 0.0)]
+    assert bridge.controls.cmd_vel.twists == [(0.0, 0.0)]
 
 
 def test_shutting_down_just_after_a_release_stops_the_robot(monkeypatch):
     """The release's zero waits for the next `push_drive`, which a shutdown
     within that period never reaches."""
     bridge = bridge_with(monkeypatch, teleop=True)
-    bridge.cmd_vel = FakePublisher()
+    bridge.controls.cmd_vel = FakePublisher()
     bridge.server.on_drive(PAGE, FORWARD)
     bridge.server.on_drive(PAGE, Direction(0.0, 0.0))
     bridge.destroy_node()
-    assert bridge.cmd_vel.twists == [(0.0, 0.0)]
+    assert bridge.controls.cmd_vel.twists == [(0.0, 0.0)]
 
 
 def test_a_page_closed_by_the_shutdown_itself_stops_the_robot(monkeypatch):
     """Stopping the real server closes every page, which lets go for it."""
     bridge = bridge_with(monkeypatch, teleop=True)
-    bridge.cmd_vel = FakePublisher()
+    bridge.controls.cmd_vel = FakePublisher()
     bridge.server.on_drive(PAGE, FORWARD)
     monkeypatch.setattr(
         bridge.server, "stop", lambda: bridge.server.on_drive(PAGE, None)
     )
     bridge.destroy_node()
-    assert bridge.cmd_vel.twists == [(0.0, 0.0)]
+    assert bridge.controls.cmd_vel.twists == [(0.0, 0.0)]
 
 
 def test_shutting_down_at_rest_publishes_nothing(monkeypatch):
     bridge = bridge_with(monkeypatch, teleop=True)
-    bridge.cmd_vel = FakePublisher()
+    bridge.controls.cmd_vel = FakePublisher()
     bridge.destroy_node()
-    assert bridge.cmd_vel.twists == []
+    assert bridge.controls.cmd_vel.twists == []
 
 
 def test_nav_topics_feed_the_nav_message(node):
@@ -728,8 +741,8 @@ class FakeBoolPublisher:
 @pytest.fixture
 def stopping_node(node):
     """The default bridge, its stop publishers swapped for recorders."""
-    node.stop_publisher = FakeBoolPublisher()
-    node.stop_zeros = FakePublisher()
+    node.controls.stop_publisher = FakeBoolPublisher()
+    node.controls.stop_zeros = FakePublisher()
     return node
 
 
@@ -759,6 +772,7 @@ def test_no_stop_on_a_replay(monkeypatch):
     bridge = bridge_with(monkeypatch, use_sim_time=True, replay=True)
     try:
         assert bridge.server.on_stop is None
+        assert bridge.server.on_goto is None
         assert STOP_TOPIC not in published_topics(bridge)
         assert STOP_ZEROS_TOPIC not in published_topics(bridge)
         assert bridge.server.on_connect()[1]["is_on"] is False
@@ -768,21 +782,38 @@ def test_no_stop_on_a_replay(monkeypatch):
 
 def test_pressing_stop_publishes_the_lock_and_a_zero(stopping_node):
     stopping_node.server.on_stop(True)
-    stopping_node.push_stop()
-    assert stopping_node.stop_publisher.values == [True]
-    assert stopping_node.stop_zeros.twists == [(0.0, 0.0)]
+    stopping_node.controls.push_stop()
+    assert stopping_node.controls.stop_publisher.values == [True]
+    assert stopping_node.controls.stop_zeros.twists == [(0.0, 0.0)]
+
+
+def test_the_drive_panels_stop_ends_the_drive_and_locks(driving_node):
+    """What the panel sends with an arrow held: let go, then the stop (F15)."""
+    controls = driving_node.controls
+    controls.stop_publisher = FakeBoolPublisher()
+    controls.stop_zeros = FakePublisher()
+    driving_node.server.on_drive(PAGE, FORWARD)
+    controls.push_drive()
+    driving_node.server.on_drive(PAGE, Direction(0.0, 0.0))
+    driving_node.server.on_stop(True)
+    controls.push_drive()
+    controls.push_drive()
+    controls.push_stop()
+    assert controls.cmd_vel.twists == [(0.2, 0.0), (0.0, 0.0)]
+    assert controls.stop_publisher.values == [True]
+    assert controls.stop_zeros.twists == [(0.0, 0.0)]
 
 
 def test_pressing_release_publishes_false_and_no_zero(stopping_node):
     stopping_node.server.on_stop(False)
-    stopping_node.push_stop()
-    assert stopping_node.stop_publisher.values == [False]
-    assert stopping_node.stop_zeros.twists == []
+    stopping_node.controls.push_stop()
+    assert stopping_node.controls.stop_publisher.values == [False]
+    assert stopping_node.controls.stop_zeros.twists == []
 
 
 def test_a_heard_change_is_told_to_every_page(stopping_node):
-    stopping_node.take_stop(Bool(data=True))
-    stopping_node.take_stop(Bool(data=True))
+    stopping_node.controls.take_stop(Bool(data=True))
+    stopping_node.controls.take_stop(Bool(data=True))
     told = [m for m in stopping_node.server.messages if m["type"] == "master_stop"]
     assert told == [{"type": "master_stop", "is_on": True, "state": "on"}]
     assert stopping_node.server.on_connect()[1]["state"] == "on"

@@ -57,9 +57,11 @@
     button.addEventListener("contextmenu", (event) => event.preventDefault());
   }
 
+  // The master stop, the same as the top bar's STOP (F15). It never releases,
+  // so a second press in a hurry cannot free the robot.
   document.getElementById("driveStop").addEventListener("pointerdown", () => {
     release();
-    send(0, 0);
+    viz.send({ type: "stop" });
   });
 
   // A page that can no longer see the pointer must not keep the robot moving.

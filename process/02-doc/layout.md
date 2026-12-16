@@ -65,6 +65,12 @@ browser. The mockup itself is the picture; open it to see the layout.
   dashed line in the robot colour, drawn over the trail and under the robot,
   and a small upright flag at the goal. Gone when the goal ends, and hidden
   when the robot isn't connected.
+- **Go to** (F17): a toolbar button, only with teleop on. Pressed, it turns teal,
+  the pointer becomes a crosshair and a teal-edged banner says to click; the next
+  click on the map is Nav2's goal and the button switches off. Pressing it again
+  switches it off without a goal; a drag still pans. Greyed while stopped and
+  before there is a map. A click on an object's pin is a goal too while it is on.
+  Mockup `mockup/go_to_button.html`, approved 2026-12-14.
 - **Laser**: the latest scan as faint rays from the lidar to each hit, plus
   a dot at each hit. Hidden when the robot isn't connected.
 
@@ -108,6 +114,9 @@ browser. The mockup itself is the picture; open it to see the layout.
   hovering shows the full topic.
 - ***Labelled* is the default.** The page remembers the pick after a reload,
   and each open page has its own.
+- **Two depth pictures** (added 2026-12-13, F16; `mockup/depth_picture.html`,
+  case A): *Depth* and *Depth, full size*. Red is near (0.3 m), blue is far
+  (3 m and beyond), black is no reading, with the scale under the picture.
 - **A picked picture that goes away stays picked**, marked "(not available)",
   with a short note in place of the picture. It returns by itself.
 
@@ -165,8 +174,9 @@ Added 2026-12-05 (F06), from `mockup/master_stop.html`.
   bridge reports the new state.
 - **`Esc` stops**, from anywhere on the page. Nothing on the keyboard
   releases.
-- The Drive panel's own stop button is unchanged: it ends only the arrows'
-  drive.
+- **The Drive panel's stop button is the same stop** (F15, 2026-12-13): it
+  lets go of any held arrow and stops the robot until Release. It never
+  releases; that is the top bar's button alone.
 
 ## Status
 

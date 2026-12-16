@@ -4,8 +4,9 @@ A friendly view of the DOME robot's map as it is built, running on a
 viewer machine on the robot's network (served to any browser there): floor plan, found objects, robot position and
 trail, and the camera.
 
-It only watches the robot, with one exception you have to ask for: launched
-with `--teleop True`, the page gains a Drive panel that moves the robot.
+It only watches the robot, apart from a Stop button that is always there and one
+exception you have to ask for: launched with `--teleop True`, the page gains a
+Drive panel and a Go to button that move the robot.
 
 ## Installation
 
