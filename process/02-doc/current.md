@@ -7,11 +7,11 @@
 - **F20 is built as two panels and the user approved the look** (TF20.11): a
   live panel left of the map (Commands, camera, Drive; 300 px), Run and
   Objects tabs right of it (360 px), graph time labels at the two ends only.
-  All TF20 steps done; 462 tests pass. **Ready to close** (`/close-feature 20`).
+  All TF20 steps done; 462 tests pass. **Closed 2026-12-16.**
 - **F12 closed;** its block is deleted from dome2's rank file.
 - **Mockups moved out of the repo** to `~/mockups/` (`notes.md`).
 - **dome2's rank-file edits are uncommitted** in dome2 (F12 deleted; F15–F18
-  ranked). F19 and F20 are unranked.
+  ranked). F19 is unranked.
 - **F19 is built;** TF19.8 on the robot is left (**the robot moves**).
 
 ### Next
@@ -21,7 +21,6 @@ the robot or at a replay. Order is the rank file's (dome2's `stack/backlog-rank.
 
 **Ready, not approved**
 
-- **F20**: close it (`/close-feature 20`); all steps done.
 - **F11**: TF11.4's live replay, then close; C (TF11.5) is optional.
 - **F13, F14**: proposed; each needs its look settled, and a choice on where
   the depth-marks work runs.

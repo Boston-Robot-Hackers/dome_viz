@@ -12,7 +12,7 @@
 | TF20.3 | The graphs two by two, and the larger camera | done (2026-12-16): graphs 110 px; Key open |
 | TF20.4 | Layout doc and README | done (2026-12-16): `layout.md`, README |
 | TF20.5 | Write the tests | done (2026-12-16): 8 tests in `test_page_look.py`; 456 passed |
-| TF20.6 | Check on the simulator's page | simulator done (2026-12-16); the user's look led to the revision (TF20.7 on) |
+| TF20.6 | Check on the simulator's page | done (2026-12-16): simulator checked; the user's look led to the revision, and is done in TF20.11 |
 | TF20.7 | Settle the two panels on a mockup on the real page | done (2026-12-16): live left 300 px, tabs right 360 px, graphs two by two with two time labels |
 | TF20.8 | Build the two panels | done (2026-12-16): `index.html`, `app.css`, `tabs.js`; graph time labels at the ends only (`panels.js`) |
 | TF20.9 | Layout doc and README for the two panels | done (2026-12-16) |

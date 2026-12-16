@@ -1,12 +1,12 @@
 # F20 — A sidebar of tabs that fits without scrolling
 
-**Status: built 2026-12-16 as one tabbed sidebar; revised the same day after real use (two panels, below). The revision's mockup (TF20.7) is next.**
+**Status: built 2026-12-16 as one tabbed sidebar; revised the same day after real use (two panels, below), built and approved by the user; closed 2026-12-16.**
 
 **Priority**: not set (the user's call)
 
 **Date Created:** 2026-12-16
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 

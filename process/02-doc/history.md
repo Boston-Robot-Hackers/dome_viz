@@ -338,3 +338,5 @@
   (Commands, camera, Drive; 300 px) and Run and Objects tabs right of it
   (360 px); graph time labels at the ends only. 462 tests pass. The user
   approved the look.
+- **F20 closed** (`/close-feature 20`): 41 page tests pass; task and feature files
+  moved to `done/`.
