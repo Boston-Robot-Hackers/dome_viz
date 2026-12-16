@@ -291,3 +291,24 @@
   2026-12-12. The unplug timing it rests on is still unmeasured.
 - **F08's caveat settled**: the full suite ran on the viewer VM, 311 passed
   with F09 and F10 in.
+
+## 2026-12-13 to 2026-12-14 (recorded 2026-12-16 from the task files)
+
+- **F15, one stop**: TF15.0–.2 done; the Drive panel's Stop is the master stop.
+- **F16, depth pictures**: TF16.0–.2 and .4 done; the bridge colours depth on
+  the VM.
+- **F17, Go to button**: TF17.0–.6 done and checked in the simulator; 388
+  passed on the VM.
+- **F11, walls at their own angle**: version B built (TF11.1–.3); checked on the
+  low6 and low7 map sequences.
+- **F12, local costmap**: built, and TF12.5 checked on the robot by the user
+  (1.67 Hz, 6.2 KB/s).
+
+## 2026-12-16
+
+- **F18, walls drawn like a highlighter**, from the chore of 2026-12-15. Mockup
+  `mockup/walls_highlighter.html` from viz01, two rounds: the user chose C, the
+  narrow marker (7 cm yellow over ink wall points), and **blue frontiers**
+  (`#2563eb` / `#60a5fa`), replacing F08's yellow, which would read as a wall.
+- TF18.1–.4 done: `drawWalls`, `app.css`, the Key; new `test_page_look.py`
+  (15 tests). Full suite 403 passed on the VM.

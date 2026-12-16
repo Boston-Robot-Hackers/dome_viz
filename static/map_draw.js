@@ -187,23 +187,34 @@
     ctx.fillText("0, 0", ox - 8, oy + 7);
   }
 
+  function drawCells(points, color, side) {
+    ctx.fillStyle = color;
+    for (const [x, y] of points) {
+      const [sx, sy] = toScreen(x, y);
+      ctx.fillRect(sx - side / 2, sy - side / 2, side, side);
+    }
+  }
+
+  // Clutter in grey, wall points in ink, then the fitted lines over the points
+  // as a 7 cm yellow marker (F18). In the light theme the marker multiplies, so
+  // the points show through it.
   function drawWalls() {
     const plan = world.plan;
+    const cell = plan.resolution_m * state.scale;
     ctx.globalAlpha = isOffline() ? .55 : 1;
-    ctx.fillStyle = css("--clutter");
-    const dot = Math.max(1.5, plan.resolution_m * state.scale * .5);
-    for (const [x, y] of [...plan.wall_cells, ...plan.clutter]) {
-      const [sx, sy] = toScreen(x, y);
-      ctx.fillRect(sx - dot / 2, sy - dot / 2, dot, dot);
-    }
+    drawCells(plan.clutter, css("--clutter"), Math.max(1.5, cell * .5));
+    drawCells(plan.wall_cells, css("--wall-point"), Math.max(2, cell * .9));
+    ctx.save();
+    ctx.globalCompositeOperation = css("--wall-blend") === "multiply" ? "multiply" : "source-over";
     ctx.strokeStyle = css("--wall"); ctx.lineCap = "round";
-    ctx.lineWidth = Math.max(1, .02 * state.scale);
+    ctx.lineWidth = Math.max(3, .07 * state.scale);
     ctx.beginPath();
     for (const [x1, y1, x2, y2] of plan.walls) {
       const [a, b] = toScreen(x1, y1), [c, d] = toScreen(x2, y2);
       ctx.moveTo(a, b); ctx.lineTo(c, d);
     }
     ctx.stroke();
+    ctx.restore();
     ctx.globalAlpha = 1;
   }
 

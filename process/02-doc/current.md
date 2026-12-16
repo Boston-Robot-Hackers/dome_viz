@@ -2,34 +2,44 @@
 
 ## Open
 
-### Status when we left off (2026-12-13)
+### Status when we left off (2026-12-16)
 
-- **F09 (ESP32 light) and F10 (camera picture dropdown) are built and
-  merged;** 311 tests pass on the viewer VM. Neither has been tried with the
-  real robot, so both stay in `notdone/`.
-- **F09 rests on an unmeasured timing.** It is built as option A (`/gendrv` in
-  the node list). If the node stays listed much past 10 s after an unplug,
-  switch to option B (`TF09-esp32-light.md`, *Outstanding*).
-- **F08's caveat is settled:** the full suite has now run on the viewer VM.
+- **F18 (walls drawn like a highlighter) is built:** ink wall points, a 7 cm
+  yellow marker over the fitted lines, and **frontiers now blue**. 403 tests
+  pass on the VM. Only TF18.5 is left: the user watches a `viz01` replay in
+  both themes.
+- **F12 can be closed:** TF12.5 was checked on the robot on 2026-12-14.
+- **`low6` and `low7` are not on this VM**; only `viz01`, `wed03` and `f36run6`
+  are in `~/.dome/bags/`.
 
 ### Next
 
-**Approved to start: nothing more to code.** What is left needs the user at
-the robot.
+**Approved to start: nothing more to code.** What is left needs the user, at
+the robot or at a replay. Order is the rank file's (dome2's `stack/backlog-rank.md`).
+
+**Ready, not approved**
+
+- **F12**: close it (`/close-feature 12`); fix its test flags on the way.
+- **F11**: TF11.4's live replay, then close; C (TF11.5) is optional.
+- **F13, F14**: proposed; each needs its look settled, and a choice on where
+  the depth-marks work runs.
 
 **Waiting on something**
 
-- **TF09.0** (the user, at the ESP32): the unplug, agent-stop and replug
-  timings, listed in `results/TF09-results.md`.
-- **TF09.6** (TF09.0, and the robot): the live light, and whether the top bar
-  still fits with nine lights.
+- **TF18.5** (the user, a `viz01` replay): the new walls and Key, both themes.
+- **TF09.0** (the user, at the ESP32): unplug, agent-stop and replug timings
+  (`results/TF09-results.md`); then **TF09.6**, the live light.
 - **TF10.5** (the robot, with `dome_vision` and `floor_clutter`): F10's demo.
+- **TF15.3, TF16.3, TF17.7** (the robot): the one-stop check; depth's Wi-Fi
+  cost; Go to on the robot.
 
 ### Chores
 
 - **Check the dotted trail** after a hard reload (35–90 % opacity).
-- **Literate docs stale:** 04, 05, 06, 07, 08, 11, 12, 13, 14, 17 and X02.
-  `frontiers.py` and `pictures.py` have none. Run `/literate` when asked.
+- **Literate docs stale (2026-12-16):** 01, 02, 04, 05, 06, 07, 08, 11, 12, 13,
+  14, 17 and X02. No doc yet: `camera_feed`, `depth_picture`, `frontiers`,
+  `goal_point`, `go_to`, `local_costmap`, `page_urls`, `pictures`,
+  `robot_controls`, `costmap.js`, `goto.js`, `stop.js`. Run `/literate` when asked.
 
 ### Later
 
@@ -52,6 +62,9 @@ the robot.
   untracked sourced file.
 
 ### Watch for
+
+- **Blue frontiers are untried on a live run** (F18): no bag here has
+  `/explore/markers`.
 
 - **The *Camera* age counts frames of any watched picture** (F10). With two
   pages on different pictures it can look fresh on a page whose own stopped.
