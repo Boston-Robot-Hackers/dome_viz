@@ -70,4 +70,4 @@ Release. In step 3 the button is greyed. In step 4 there is no button.
 
 ## Process Gate
 
-Mockup (`mockup/go_to_button.html`) and plan approved by the user, 2026-12-14.
+Mockup (`~/mockups/go_to_button.html`) and plan approved by the user, 2026-12-14.

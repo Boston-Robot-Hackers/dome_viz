@@ -1,18 +1,18 @@
 # F12 — Show the local costmap on the map
 
-**Status: approved by the user 2026-12-14; built 2026-12-14.**
+**Status: approved by the user 2026-12-14; built 2026-12-14; closed 2026-12-16.**
 
 **Priority**: not set (the user's call)
 
 **Date Created:** 2026-12-14
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: Draw Nav2's short-range (local) costmap on the map, so a
 person sees the obstacles the robot is steering around, including the low

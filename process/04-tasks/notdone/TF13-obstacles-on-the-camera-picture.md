@@ -20,7 +20,7 @@
 
 **Description**: the 2026-12-14 prototype uses real camera pictures, **which must
 not go into the repository** (they show the inside of the user's home and the
-repo is public). The page mockup in `mockup/` must use a made-up picture. Settle
+repo is public). The page mockup in `~/mockups/` must use a made-up picture. Settle
 dot colour, size and opacity.
 
 **Test**: none; it is looked at.

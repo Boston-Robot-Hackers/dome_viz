@@ -18,7 +18,7 @@ Feature: `process/03-features/done/F07-fast-arrows.md`.
 
 ## TF07.0 — Mockup of the pairs and the legend
 
-**Description**: A standalone `mockup/fast_arrows.html`, like `master_stop.html`, since `mockup/index.html` has no Drive panel. It shows the four pairs and the legend. Revise it with the user until it is settled. No code until then.
+**Description**: A standalone `~/mockups/fast_arrows.html`, like `master_stop.html`, since `~/mockups/index.html` has no Drive panel. It shows the four pairs and the legend. Revise it with the user until it is settled. No code until then.
 
 **Test**: none; the user approves it by eye.
 

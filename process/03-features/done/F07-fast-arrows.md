@@ -24,7 +24,7 @@
 
 ## Layout
 
-**Agreed on 2026-12-06: option B** of `mockup/fast_arrows.html` (TF07.0).
+**Agreed on 2026-12-06: option B** of `~/mockups/fast_arrows.html` (TF07.0).
 
 - **Today's 3×3 pad is kept.** Each arrow cell holds a pair: the single arrow next to the stop square, the double arrow on the outside.
 - **The double arrow is smaller**, a thinner strip centred on the same axis as its single arrow.

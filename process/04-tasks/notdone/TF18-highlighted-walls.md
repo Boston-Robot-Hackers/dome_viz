@@ -16,15 +16,15 @@
 
 ## TF18.0 — Settle the look on a mockup from a real bag
 
-**Description**: Make `mockup/walls_highlighter.html` from the real floor plan
+**Description**: Make `~/mockups/walls_highlighter.html` from the real floor plan
 of `low7` (and `low6`, which has tilted walls), with two or three versions of
 the points and the highlighter, in both themes, zoomed in and out. Change it
 with the user until they say it is settled. Record the settled colours, widths
 and opacity in F18.
 
 **Done so far (2026-12-16):** `low6` and `low7` are not on this machine, so the
-mockup uses `viz01` (`~/.dome/bags/viz01`). `mockup/make_walls_data.py` plays its
-`/map` through the real `FloorPlanner` and writes `mockup/walls_data.js`: 33 lines,
+mockup uses `viz01` (`~/.dome/bags/viz01`). `~/mockups/make_walls_data.py` plays its
+`/map` through the real `FloorPlanner` and writes `~/mockups/walls_data.js`: 33 lines,
 781 wall points, 134 clutter. Four cases: A today, B broad highlighter, C narrow
 marker, D highlighter under the points. A third row compares each with a
 frontier edge, which is also yellow (`--frontier`, 5 cm squares).

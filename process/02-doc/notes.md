@@ -386,3 +386,22 @@ Measured from the VM on 2026-12-03 (TF05.0), robot standing still:
   from the same origin, so the wrapper can reach into the page's iframe
   (`contentDocument`) to add CSS, click tabs, and read panel heights. It is
   not kept in the repo; about 30 lines to write again.
+- **Simpler, from TF20.7 on:** the proxy injects the mockup's CSS and JS into
+  `/` itself and drops everything the page sends on `/ws`, so a mockup cannot
+  command the robot; geckodriver (`/snap/bin/geckodriver`, WebDriver over
+  HTTP, no Python package needed) sets the viewport, waits, and screenshots;
+  the mockup script POSTs its measurements back to the proxy. Both scripts are
+  in `~/mockups/tf20_two_panels/`.
+
+## Mockups and prototypes live in `~/mockups/`
+
+Every mockup and prototype, current and future, goes in `~/mockups/`
+(`/home/pitosalas/mockups`), **outside the repo and not in git** (decided by
+the user 2026-12-16; it was the repo's `mockup/`). One file
+per standalone page, or one subfolder (`~/mockups/tf20_two_panels/`) when a
+mockup has several files.
+
+**Once a mockup's look is settled and built, it is deleted.** The mockups
+named in older docs (F01 to F20's) were deleted on 2026-12-16 and are in git at
+commit `84109c0`, under `mockup/`: e.g. `git show 84109c0:mockup/fast_arrows.html
+> /tmp/x.html`, or `git archive 84109c0 mockup | tar -x -C DIR` for all of them.

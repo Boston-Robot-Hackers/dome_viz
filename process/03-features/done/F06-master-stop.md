@@ -28,7 +28,7 @@ Six nodes publish velocity commands, and the base obeys whichever spoke last. A 
 
 ### The control (settled in dome2's TF14.0)
 
-The control is as in `mockup/master_stop.html`:
+The control is as in `~/mockups/master_stop.html`:
 
 - **A red STOP in the top bar**, left of the status line, whether or not the Drive panel is shown. **It is always pressable**, even when the state is unknown.
 - **While stopped**, it becomes **Release**, with:

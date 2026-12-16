@@ -77,8 +77,12 @@ body {
 }
 .ticker .k { color: var(--muted); margin-right: 6px; }
 
-/* main area: map plus the sidebar, which gives way below 760px */
-.main { position: relative; min-height: 0; display: grid; grid-template-columns: 1fr 460px; }
+/* main area (F20): the live panel, the map, the tab sidebar; the panels give
+   way below 760px */
+.main {
+  position: relative; min-height: 0; display: grid;
+  grid-template-columns: 300px 1fr 360px;
+}
 .stage {
   position: relative; min-width: 0; min-height: 0; overflow: hidden;
   touch-action: none; cursor: grab;
@@ -150,11 +154,13 @@ canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: b
 .marker[data-selected="true"] .chip { opacity: 1; border-style: solid; }
 .marker:focus-visible { outline: 2px solid var(--robot); outline-offset: 3px; border-radius: 6px; }
 
-/* sidebar */
-.sidebar {
-  border-left: 1px solid var(--line); background: var(--surface);
+/* the two panels: live (left of the map) and the tab sidebar (right of it) */
+.live, .sidebar {
+  background: var(--surface);
   min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
 }
+.live { border-right: 1px solid var(--line); }
+.sidebar { border-left: 1px solid var(--line); }
 .panel { border-bottom: 1px solid var(--line); }
 .panel h2 {
   margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .08em;
@@ -165,12 +171,9 @@ canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: b
   gap: 8px; padding: 10px 12px 8px;
 }
 
-/* drive: kept at the foot of the sidebar however long the objects list is.
-   The shadow is its top rule, so it does not double the panel above's. */
-.drive {
-  margin-top: auto; position: sticky; bottom: 0; border-bottom: 0;
-  background: var(--surface); box-shadow: 0 -1px 0 var(--line);
-}
+/* drive: kept at the foot of the live panel. The shadow is its top rule, so
+   it does not double the panel above's. */
+.drive { margin-top: auto; border-bottom: 0; box-shadow: 0 -1px 0 var(--line); }
 .drive-hint { font-size: 12px; color: var(--muted); }
 .nav-body { padding: 0 12px 12px; font-size: 14px; }
 .nav-body p { margin: 0 0 2px; }
@@ -214,11 +217,11 @@ canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: b
 .dbl svg { width: 11px; height: 8px; }
 .dbl svg + svg { margin-top: -3px; }
 
-/* the arrows' speeds, under the word Drive and over the pad's empty
-   top-left, so the panel is no bigger for it */
+/* the arrows' speeds, one row above the pad: at 300px wide they no longer
+   fit in the pad's empty top-left */
 .speed-key {
-  position: absolute; left: 12px; top: 36px; pointer-events: none;
-  display: grid; grid-template-columns: 14px auto; gap: 4px 6px; align-items: center;
+  display: grid; grid-template-columns: 14px auto 14px auto; gap: 4px 6px;
+  justify-content: center; align-items: center; padding: 0 12px 6px;
   font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .speed-key .ico { display: inline-flex; justify-content: center; color: var(--fg); }
@@ -420,16 +423,16 @@ canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: b
 
 @media (max-width: 760px) {
   .main { grid-template-columns: 1fr; }
-  .sidebar { display: none; }
+  .live, .sidebar { display: none; }
   .status-line .sub { display: none; }
   .light .name { display: none; }
 }
 
 /* ---- the command bank (F19): buttons that ask the robot to do something ---- */
-.cmd-body { padding: 0 16px 14px; display: grid; gap: 10px; }
+.cmd-body { padding: 0 12px 12px; display: grid; gap: 10px; }
 .cmd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .cmd { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 26px;
-       padding: 0 9px; border-radius: 6px; border: 1.25px solid var(--fg); background: var(--surface);
+       padding: 0 6px; border-radius: 6px; border: 1.25px solid var(--fg); background: var(--surface);
        color: var(--fg); font: 600 12px var(--font-ui); cursor: pointer; white-space: nowrap; }
 .cmd svg { width: 11px; height: 11px; fill: currentColor; }
 .cmd.go { background: var(--fg); color: var(--surface); }
@@ -445,7 +448,7 @@ canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: b
 .run-line.ok b { color: var(--ok); }
 .run-line.bad b { color: var(--bad); }
 
-/* sidebar tabs (F20): Commands stays above them, on every tab */
+/* sidebar tabs (F20): Run and Objects; the live panel is not tabbed */
 .tabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); }
 .tabs button {
   flex: 1; font: 600 12.5px var(--font-ui); color: var(--muted); background: none;

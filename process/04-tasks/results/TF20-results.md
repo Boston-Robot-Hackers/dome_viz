@@ -20,7 +20,7 @@ The sidebar has **713 px** of height.
 Panels (px): Commands 100, Navigation 79, Camera 84 (off), *This run* 506
 (228 two by two), Objects 90, Key 33 (closed), Drive 228.
 
-### Tabs (mockup `mockup/tf20_tabs/`), sidebar 400 px
+### Tabs (mockup `~/mockups/tf20_tabs/`), sidebar 400 px
 
 | Tab | Panels | Used | Spare |
 |---|---|---|---|
@@ -71,3 +71,26 @@ clicked, then measured (sidebar 459 px wide, 713 px high):
 - **`tabs.js` compiles** (`new Function` in headless Firefox).
 - One screenshot, taken mid-load, had no lights or STOP yet; two repeats
   showed both (stop state and lights read from the page).
+
+## TF20.7 — Two panels, round 1 (2026-12-16)
+
+**Setup:** the bridge already running on :8080 (teleop on), behind a mockup
+proxy that injects `~/mockups/tf20_two_panels/` and drops everything the page
+sends; headless Firefox at **1236 × 768**. The camera is a placeholder square.
+
+**Live panel, 300 px** (Commands, Camera, Drive; the speed key moved above the
+arrows, since at this width it ran into the pad):
+
+| Commands | Camera (on, picture 276 px square) | Drive | Used | Spare |
+|---|---|---|---|---|
+| 115 | 324 | 247 | 686 | 27 |
+
+**Tab panel, 360 px:** Run 357 (tabs 41, *This run* 316); Objects 502 (tabs
+41, Objects 90, Key 371). The graphs' time labels crowd at this width.
+
+**Map:** 576 px wide, with the live panel either left of the map or right of it.
+
+**The user's choice (2026-12-16): the live panel on the left of the map, the
+tabs on the right.** Widths: as on the mockup, live 300 px and tabs 360 px
+(the user, 2026-12-16). Graphs: still two by two, with only two time labels,
+the start and "now" (the user, 2026-12-16). TF20.7 settled.

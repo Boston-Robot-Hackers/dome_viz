@@ -425,17 +425,17 @@
         graph.isStep ? `${Math.round(value)}` : `${Number(value.toFixed(2))}`, left - 5, y
       );
     }
+    // Ticks at round times, but words only at the two ends: at 360px wide
+    // a label on every tick crowds.
     const timeStep = TIME_STEPS.find((span) => runSeconds / span <= 5) ?? 3600;
-    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.strokeStyle = lineColour;
     for (let seconds = 0; seconds <= runSeconds + 1e-9; seconds += timeStep) {
       const x = Math.round(atX(seconds)) + .5;
-      ctx.strokeStyle = lineColour;
       ctx.beginPath(); ctx.moveTo(x, top + plotHeight); ctx.lineTo(x, top + plotHeight + 3); ctx.stroke();
-      ctx.fillText(
-        clock(seconds),
-        Math.min(Math.max(x, left + 10), width - right - 12), top + plotHeight + 4
-      );
     }
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left"; ctx.fillText(clock(0), left, top + plotHeight + 4);
+    ctx.textAlign = "right"; ctx.fillText(clock(runSeconds), width - right, top + plotHeight + 4);
     ctx.strokeStyle = lineColour;
     ctx.beginPath(); ctx.moveTo(left + .5, top); ctx.lineTo(left + .5, top + plotHeight); ctx.stroke();
 

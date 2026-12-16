@@ -1,6 +1,6 @@
 # Page layout
 
-**Agreed 2026-11-13 (TF01.1).** The reference is the mockup in `mockup/`
+**Agreed 2026-11-13 (TF01.1).** The reference is the mockup in `~/mockups/`
 (`index.html` + `data.js`, built by `make_mockup_data.py` from the `viz01`
 drive). It is also published as a private artifact:
 https://claude.ai/artifact/H16mhXiNCF5SCbWkBYuQQH. TF01.7 and TF01.8 start
@@ -16,20 +16,22 @@ browser. The mockup itself is the picture; open it to see the layout.
   F05; see Status).
 - **The master stop** in the top bar, between the function lights and the
   status line (added 2026-12-05, F06; see Master stop).
-- **The map fills the rest**, with a **sidebar on the right** (460 px; 360
-  px before F20). Below 760 px wide, the sidebar gives way to floating panels.
-- **The sidebar fits without scrolling** at the user's 1236 × 768 window, and
-  an iPad in landscape (F20, 2026-12-16): **Commands** at the top, only with
-  teleop on (F19; see Commands), then a **row of tabs**, one showing at a time:
+- **Two panels with the map between them** (F20, settled 2026-12-16). Neither
+  scrolls at the user's 1236 × 768 window, or an iPad in landscape. Below
+  760 px wide, both give way to floating panels.
+- **The live panel, left of the map** (300 px): what must stay in view.
+  **Commands** at the top, then the **camera** (its picture the panel's
+  width), then **Drive** at the foot. Commands and Drive are there only with
+  teleop on (F19, F03); without it only the camera is left.
+- **The map in the middle** (the rest: 576 px at 1236 wide).
+- **The tab sidebar, right of the map** (360 px; 460 px with four tabs, 360 px
+  before F20): a **row of tabs**, one showing at a time:
   - **Run**: **Navigation**, only while Nav2 has something to say (F04), and
     **This run** (four small graphs, two by two).
-  - **Drive**: the Drive pad, only with teleop on (F03); without teleop the
-    tab is gone.
-  - **Camera**: the camera, its picture the sidebar's width.
   - **Objects**: the objects list and the key, open.
-- **Run opens first; the page remembers the last tab** across reloads. A tab
-  that has gone (Drive, when teleop goes off) shows Run instead. Switching
-  tabs leaves the camera as its switch says: it keeps sending.
+- **Run opens first; the page remembers the last tab** across reloads. A
+  saved tab that has gone (Camera or Drive, tabs before the live panel) shows
+  Run instead.
 - **Run ticker** in the top bar after the map name: "Run 7:23", time since
   this run's map started. It stops counting when the robot isn't connected.
 - **Map controls, bottom left**: the scale bar, then zoom + and −, Fit
@@ -62,7 +64,7 @@ browser. The mockup itself is the picture; open it to see the layout.
 - **Frontiers** (F08): while the explorer is exploring, each frontier cell
   as a solid 5 cm yellow square (`--frontier`, `#e8c400`, like RViz), drawn
   over the laser and under the trail, route and robot. Mockup option D
-  (`mockup/frontiers.html`), chosen 2026-12-06. Not thinned: about 700
+  (`~/mockups/frontiers.html`), chosen 2026-12-06. Not thinned: about 700
   points is ~10 KB/s.
 - **Costmap** (F12): the cells Nav2's local costmap treats as blocked (cost
   100), each a 5 cm square in `--bad` red at 60 % opacity, turned with the
@@ -80,7 +82,7 @@ browser. The mockup itself is the picture; open it to see the layout.
   switches it off without a goal; a drag still pans. Greyed while stopped and
   before there is a map, and while a survey runs (F19). A click on an object's
   pin is a goal too while it is on.
-  Mockup `mockup/go_to_button.html`, approved 2026-12-14.
+  Mockup `~/mockups/go_to_button.html`, approved 2026-12-14.
 - **Laser**: the latest scan as faint rays from the lidar to each hit, plus
   a dot at each hit. Hidden when the robot isn't connected.
 
@@ -106,7 +108,9 @@ browser. The mockup itself is the picture; open it to see the layout.
   (count, a step line). Each spans the run so far. The unit is in the title.
 - **Axes on every graph**: a y scale on the left with rounded tick values
   (about three, from 0) and faint grid lines at them; a time axis along the
-  bottom in minutes:seconds since the run started, about five ticks.
+  bottom with about five ticks, **labelled only at its two ends**: the start
+  (0:00) and now, in minutes:seconds since the run started (F20; a label on
+  every tick crowded at 360 px).
 - **Each shows its current value** beside its title, a thin line with a
   faint fill, and an emphasised end point.
 - **Hover** shows a crosshair and the time and value at that point.
@@ -118,13 +122,13 @@ browser. The mockup itself is the picture; open it to see the layout.
 - **Off by default.** The panel says turning it on adds load on the robot.
   A switch turns it on (the bridge subscribes) and off (it unsubscribes).
 - **A list above the picture chooses which one** (added 2026-12-13, F10;
-  `mockup/camera_picture.html`, case 1). It spans the panel and shows only
+  `~/mockups/camera_picture.html`, case 1). It spans the panel and shows only
   while the camera is on. It holds the compressed pictures being published
   now, by short name (*Labelled*, *Plain*, *Floor clutter*) or else by topic;
   hovering shows the full topic.
 - ***Labelled* is the default.** The page remembers the pick after a reload,
   and each open page has its own.
-- **Two depth pictures** (added 2026-12-13, F16; `mockup/depth_picture.html`,
+- **Two depth pictures** (added 2026-12-13, F16; `~/mockups/depth_picture.html`,
   case A): *Depth* and *Depth, full size*. Red is near (0.3 m), blue is far
   (3 m and beyond), black is no reading, with the scale under the picture.
 - **A picked picture that goes away stays picked**, marked "(not available)",
@@ -152,27 +156,27 @@ Added 2026-11-30 (F03). Not in the mockup.
 
 - **Only there when the bridge was launched with teleop on.** Otherwise the
   panel is absent, not greyed out.
-- **The Drive tab** (F20; it was at the foot of the sidebar), below
-  Commands.
+- **At the foot of the live panel** (F20), left of the map, so it is always
+  in view. It was a tab for a day, and at the foot of the sidebar before.
 - **Four arrow pairs around a stop button** (F07, option B of
-  `mockup/fast_arrows.html`), in a 3×3 grid of 56 px cells: forward, back,
+  `~/mockups/fast_arrows.html`), in a 3×3 grid of 56 px cells: forward, back,
   turn left, turn right. Each cell holds the single (normal speed) arrow next
   to the stop, and a smaller double (fast) arrow outside it, on the same axis.
-- **A speed legend under the word Drive**, laid over the pad's empty
-  top-left so the panel is no taller: one row per arrow kind, its icon, then
-  m/s · rad/s, from the speeds the bridge reports.
+- **A speed legend between the word Drive and the pad**, on one row: each
+  arrow kind's icon, then m/s · rad/s, from the speeds the bridge reports. At
+  300 px it no longer fits in the pad's empty top-left (F20).
 - **Hold to drive.** An arrow is filled in the robot colour while held; the
   robot stops when it is released, or when the pointer leaves it.
-- **Hidden below 760 px**, with the rest of the sidebar. Not offered as a
+- **Hidden below 760 px**, with the rest of the live panel. Not offered as a
   floating panel.
 
 ## Commands
 
-Added 2026-12-16 (F19); mockup `mockup/command_bank.html`, settled with the user
+Added 2026-12-16 (F19); mockup `~/mockups/command_bank.html`, settled with the user
 the same day.
 
-- **A sidebar panel, first**, only with teleop on: buttons that ask the robot to
-  do something. The map's view buttons stay at its bottom left.
+- **First in the live panel**, left of the map (F20), only with teleop on:
+  buttons that ask the robot to do something. The map's view buttons stay at its bottom left.
 - **Small buttons, three to a row** (26 px high), so more commands fit as they
   are added. *The robot moves* in amber in the panel's head.
 - **Start survey** (dark, filled), **Stop survey** (red outline), **Go to**
@@ -185,7 +189,7 @@ the same day.
 
 ## Master stop
 
-Added 2026-12-05 (F06), from `mockup/master_stop.html`.
+Added 2026-12-05 (F06), from `~/mockups/master_stop.html`.
 
 - **A red STOP in the top bar**, on every page, teleop on or off. Gone only
   on a replay.

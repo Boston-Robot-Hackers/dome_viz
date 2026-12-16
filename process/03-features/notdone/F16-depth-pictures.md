@@ -26,7 +26,7 @@ dome_vision's docs give 640x360 and 160x90, at about 10 Hz.
 - **Two more entries**: *Depth* (`/oak/depth_small`) and *Depth, full size*
   (`/oak/depth`), listed while they are published.
 - **Near and far are colours**, with a small scale in metres. No reading is
-  black. **Settled 2026-12-13** on `mockup/depth_picture.html`, case A: red at
+  black. **Settled 2026-12-13** on `~/mockups/depth_picture.html`, case A: red at
   0.3 m to blue at 3 m and beyond.
 - **The bridge does the colouring, on the viewer VM**, so the Pi does no extra
   image work and no other repo changes.

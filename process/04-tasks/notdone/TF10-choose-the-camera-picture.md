@@ -15,11 +15,11 @@
 
 ## TF10.0 — Settle the dropdown on a mockup
 
-**Description**: a small hand-made page in `mockup/` showing the panel: three
+**Description**: a small hand-made page in `~/mockups/` showing the panel: three
 pictures offered, only one, none, and a picked one that is gone. Change it with
 the user until it is settled. No test: it is looked at.
 
-**Settled:** case 1 of `mockup/camera_picture.html` (list above the picture).
+**Settled:** case 1 of `~/mockups/camera_picture.html` (list above the picture).
 
 ## TF10.1 — Find the pictures and tell the pages
 

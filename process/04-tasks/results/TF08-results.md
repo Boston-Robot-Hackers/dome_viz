@@ -34,7 +34,7 @@
 
 ## TF08.1 — Mockup of the dots
 
-- `mockup/frontiers.html` (data `mockup/frontiers_data.js`: the last `/map`
+- `~/mockups/frontiers.html` (data `~/mockups/frontiers_data.js`: the last `/map`
   of the run plus one 683-point frame), published privately at
   https://claude.ai/artifact/KcGtCeaBbctdzhVvb4H4uA.
 - Four styles: amber dots, soft amber cells, amber rings, RViz yellow.

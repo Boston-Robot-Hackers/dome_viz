@@ -7,7 +7,7 @@
 - **F01, live map view, approved.** Task file TF01 (TF01.0–TF01.12).
 - **TF01.0 done**: aiohttp + plain canvas (`notes.md`, "Web stack").
 - **TF01.1 done**: layout agreed (`process/02-doc/layout.md`), mockup in
-  `mockup/`, published at https://claude.ai/artifact/H16mhXiNCF5SCbWkBYuQQH,
+  `~/mockups/`, published at https://claude.ai/artifact/H16mhXiNCF5SCbWkBYuQQH,
   then extended with a run ticker and four graphs.
 - **Replay bag `viz01` recorded** on the robot: 446 s, with `/map` and
   `/oak/image_annotated_compressed`.
@@ -307,7 +307,7 @@
 ## 2026-12-16
 
 - **F18, walls drawn like a highlighter**, from the chore of 2026-12-15. Mockup
-  `mockup/walls_highlighter.html` from viz01, two rounds: the user chose C, the
+  `~/mockups/walls_highlighter.html` from viz01, two rounds: the user chose C, the
   narrow marker (7 cm yellow over ink wall points), and **blue frontiers**
   (`#2563eb` / `#60a5fa`), replacing F08's yellow, which would read as a wall.
 - TF18.1–.4 done: `drawWalls`, `app.css`, the Key; new `test_page_look.py`
@@ -315,7 +315,7 @@
 - **F19, the command bank**, asked for by the user: the spec change approved
   (commands with teleop on, never on replay). TF19.1 checked the explorer's
   action in the simulator (`results/TF19-results.md`). Mockup
-  `mockup/command_bank.html`, two rounds: **B, a Commands panel first in the
+  `~/mockups/command_bank.html`, two rounds: **B, a Commands panel first in the
   sidebar, small buttons**; Go to moves in; a STOP cancels a survey started
   here; the page follows and can stop any survey; Go to greyed during one.
 - TF19.2–.7 done: `dome_nav_msgs` dependency; `survey.py` and `survey_state.py`;
@@ -331,3 +331,10 @@
   first, the last tab remembered; the camera keeps sending off its tab.
   `static/tabs.js`; 8 page tests; 456 passed. Checked on the simulator's page
   (`results/TF20-results.md`); the user's look is left.
+
+- **F12 closed** (`/close-feature 12`): 456 tests pass, 15 of them on the
+  costmap; task and feature files moved to `done/`.
+- **F20 rebuilt as two panels** (TF20.7–TF20.11): a live panel left of the map
+  (Commands, camera, Drive; 300 px) and Run and Objects tabs right of it
+  (360 px); graph time labels at the ends only. 462 tests pass. The user
+  approved the look.

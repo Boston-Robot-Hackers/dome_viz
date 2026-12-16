@@ -33,6 +33,61 @@
   </header>
 
   <div class="main">
+    <aside class="live" id="live" aria-label="Commands, camera and driving">
+      <section class="panel cmd-panel" id="commands" hidden aria-label="Commands">
+        <div class="panel-head"><h2>Commands</h2><span class="moves">The robot moves</span></div>
+        <div class="cmd-body">
+          <div class="cmd-grid">
+            <button class="cmd go" id="startSurvey"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Start survey</button>
+            <button class="cmd end" id="stopSurvey"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>Stop survey</button>
+            <button class="cmd aim" id="goto" aria-pressed="false" title="Then click the map: the robot drives there"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="8" r="1.6"/></svg>Go to</button>
+          </div>
+          <div class="run-line" id="surveyLine" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Camera">
+        <div class="panel-head">
+          <h2>Camera</h2>
+          <label class="switch" for="camToggle">
+            <input type="checkbox" id="camToggle">
+            <span id="camState">Off</span>
+          </label>
+        </div>
+        <div class="camera-body" id="cameraBody"></div>
+      </section>
+
+      <section class="panel drive" id="drive" hidden aria-label="Drive the robot">
+        <div class="panel-head">
+          <h2>Drive</h2>
+          <span class="drive-hint">Hold an arrow to move</span>
+        </div>
+        <div class="speed-key" aria-label="Arrow speeds">
+          <span class="ico"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></span><span id="speedNormal"></span>
+          <span class="ico"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></span><span id="speedFast"></span>
+        </div>
+        <div class="drive-pad">
+          <div class="pair col forward">
+            <button class="btn fast" data-linear="1" data-angular="0" data-fast="true" aria-label="Forward, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+            <button class="btn" data-linear="1" data-angular="0" aria-label="Forward"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+          </div>
+          <div class="pair left">
+            <button class="btn fast" data-linear="0" data-angular="1" data-fast="true" aria-label="Turn left, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+            <button class="btn" data-linear="0" data-angular="1" aria-label="Turn left"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+          </div>
+          <button class="btn stop" id="driveStop" aria-label="Stop" title="Stops the robot until Release is pressed"><span></span></button>
+          <div class="pair right">
+            <button class="btn" data-linear="0" data-angular="-1" aria-label="Turn right"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+            <button class="btn fast" data-linear="0" data-angular="-1" data-fast="true" aria-label="Turn right, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+          </div>
+          <div class="pair col back">
+            <button class="btn" data-linear="-1" data-angular="0" aria-label="Back"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
+            <button class="btn fast" data-linear="-1" data-angular="0" data-fast="true" aria-label="Back, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
     <div class="stage" id="stage">
       <canvas id="map" aria-label="Floor plan of the area the robot has mapped"></canvas>
       <div class="markers" id="markers"></div>
@@ -80,37 +135,13 @@
     </div>
 
     <aside class="sidebar" id="sidebar">
-      <section class="panel cmd-panel" id="commands" hidden aria-label="Commands">
-        <div class="panel-head"><h2>Commands</h2><span class="moves">The robot moves</span></div>
-        <div class="cmd-body">
-          <div class="cmd-grid">
-            <button class="cmd go" id="startSurvey"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Start survey</button>
-            <button class="cmd end" id="stopSurvey"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>Stop survey</button>
-            <button class="cmd aim" id="goto" aria-pressed="false" title="Then click the map: the robot drives there"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="8" r="1.6"/></svg>Go to</button>
-          </div>
-          <div class="run-line" id="surveyLine" aria-live="polite"></div>
-        </div>
-      </section>
       <nav class="tabs" id="tabs" role="tablist" aria-label="Sidebar">
         <button role="tab" data-tab="run">Run</button>
-        <button role="tab" data-tab="drive">Drive</button>
-        <button role="tab" data-tab="camera">Camera</button>
         <button role="tab" data-tab="objects">Objects</button>
       </nav>
       <section class="panel" id="navPanel" hidden data-tab="run" aria-label="Navigation">
         <div class="panel-head"><h2>Navigation</h2></div>
         <div class="nav-body" id="navBody" aria-live="polite"></div>
-      </section>
-
-      <section class="panel" data-tab="camera" aria-label="Camera">
-        <div class="panel-head">
-          <h2>Camera</h2>
-          <label class="switch" for="camToggle">
-            <input type="checkbox" id="camToggle">
-            <span id="camState">Off</span>
-          </label>
-        </div>
-        <div class="camera-body" id="cameraBody"></div>
       </section>
 
       <section class="panel" data-tab="run" aria-label="This run">
@@ -140,36 +171,6 @@
           <li><svg viewBox="0 0 28 20" aria-hidden="true"><rect x="3" y="4" width="10" height="12" class="k-floor"/><rect x="15" y="4" width="10" height="12" class="k-unknown"/></svg>Explored floor, then unexplored</li>
         </ul>
       </details>
-
-      <section class="panel drive" id="drive" hidden data-tab="drive" aria-label="Drive the robot">
-        <div class="panel-head">
-          <h2>Drive</h2>
-          <span class="drive-hint">Hold an arrow to move</span>
-        </div>
-        <div class="speed-key" aria-label="Arrow speeds">
-          <span class="ico"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></span><span id="speedNormal"></span>
-          <span class="ico"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></span><span id="speedFast"></span>
-        </div>
-        <div class="drive-pad">
-          <div class="pair col forward">
-            <button class="btn fast" data-linear="1" data-angular="0" data-fast="true" aria-label="Forward, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
-            <button class="btn" data-linear="1" data-angular="0" aria-label="Forward"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
-          </div>
-          <div class="pair left">
-            <button class="btn fast" data-linear="0" data-angular="1" data-fast="true" aria-label="Turn left, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
-            <button class="btn" data-linear="0" data-angular="1" aria-label="Turn left"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
-          </div>
-          <button class="btn stop" id="driveStop" aria-label="Stop" title="Stops the robot until Release is pressed"><span></span></button>
-          <div class="pair right">
-            <button class="btn" data-linear="0" data-angular="-1" aria-label="Turn right"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
-            <button class="btn fast" data-linear="0" data-angular="-1" data-fast="true" aria-label="Turn right, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
-          </div>
-          <div class="pair col back">
-            <button class="btn" data-linear="-1" data-angular="0" aria-label="Back"><svg aria-hidden="true"><use href="#ic-arrow"/></svg></button>
-            <button class="btn fast" data-linear="-1" data-angular="0" data-fast="true" aria-label="Back, fast"><span class="dbl" aria-hidden="true"><svg><use href="#ic-arrow"/></svg><svg><use href="#ic-arrow"/></svg></span></button>
-          </div>
-        </div>
-      </section>
     </aside>
   </div>
 </div>

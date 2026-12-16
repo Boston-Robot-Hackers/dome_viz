@@ -1,6 +1,6 @@
 # F20 — A sidebar of tabs that fits without scrolling
 
-**Status: approved and built 2026-12-16; checked on the simulator's page. The user's own look (TF20.6) is left.**
+**Status: built 2026-12-16 as one tabbed sidebar; revised the same day after real use (two panels, below). The revision's mockup (TF20.7) is next.**
 
 **Priority**: not set (the user's call)
 
@@ -53,6 +53,31 @@ alone cannot fit, and narrows the map.** The user chose tabs.
 - **Switching tabs changes only what is shown.** The camera keeps its own
   on/off switch, so the robot sends video only when asked, as today.
 - **An iPad in landscape** (about 1180 × 820) fits the same layout.
+
+## Revision after real use (2026-12-16): two panels
+
+The user, after using the tabbed page: **the camera and the arrows must be in
+view at all times.** So the sidebar becomes **two panels**:
+
+- **A live panel, always shown**: Commands, the camera, the Drive arrows.
+  Without teleop, Commands and Drive hide themselves, so only the camera is left.
+- **A tab panel**: the other information, in tabs (Run, Objects). The Camera
+  and Drive tabs go away.
+- **The camera keeps its own on/off switch**, so the robot sends video only
+  when asked.
+
+**Why the live panel is narrow** (from the measurements above, 713 px of
+height): Commands 100 + Drive 228 + the camera's head about 35 leaves room for
+a picture about 300 px square. At today's 460 px, the picture alone is 460 tall
+and the panel is about 110 px too tall.
+
+**Settled on the mockup:** the live panel is **left of the map**, the tabs on the right (the user, 2026-12-16).
+
+**Widths settled (the user, 2026-12-16): as on the mockup**: the live panel
+300 px, the tabs 360 px, the map the rest (576 px at 1236 wide).
+
+**Graphs settled (the user, 2026-12-16): still two by two at 360 px, with
+fewer time labels** (the start and "now") so they no longer crowd.
 
 ## Not included
 

@@ -1,6 +1,6 @@
 # TF12 Show the local costmap on the map, for Feature F12
 
-**Status: approved by the user 2026-12-14; all steps done 2026-12-14; the feature is not closed yet.**
+**Status: approved by the user 2026-12-14; all steps done 2026-12-14; the feature closed 2026-12-16.**
 
 **Date Created:** 2026-12-14
 
@@ -18,7 +18,7 @@
 ## TF12.0 — Settle the picture with the user
 
 **Description**: the 2026-12-14 prototype shows the whole inflated costmap. **The look is settled by the user (2026-12-14): blocked cells only, no
-margins.** Settle only the colour and opacity. Make it as a page in `mockup/` once settled.
+margins.** Settle only the colour and opacity. Make it as a page in `~/mockups/` once settled.
 
 **Test**: none; it is looked at.
 

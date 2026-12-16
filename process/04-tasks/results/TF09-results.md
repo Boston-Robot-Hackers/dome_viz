@@ -80,7 +80,7 @@ Not measured, because they unplug or stop things:
 
 ## TF09.1 — Recommendation for the user's decision (2026-12-12)
 
-Mockup: `mockup/esp32_light.html` (open in a browser; it uses
+Mockup: `~/mockups/esp32_light.html` (open in a browser; it uses
 `static/app.css`). Three cases: all up; ESP32 red with Base still green;
 a page with no base, all grey.
 

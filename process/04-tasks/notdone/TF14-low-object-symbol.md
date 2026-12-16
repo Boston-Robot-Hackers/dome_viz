@@ -19,7 +19,7 @@
 ## TF14.0 — Settle the symbol and the rule with the user
 
 **Description**: show the 2026-12-14 prototype; settle the symbol, colour, and
-the four limits. Make it a page in `mockup/`.
+the four limits. Make it a page in `~/mockups/`.
 
 **Test**: none; it is looked at.
 

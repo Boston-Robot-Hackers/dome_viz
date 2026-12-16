@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_page_look — the map page's look, read from its files (F18, F19, F20)
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-16
 # Updated: 2026-12-16
 # Open Source Under MIT license
@@ -94,12 +94,8 @@ def test_go_to_left_the_map_view_buttons():
     assert 'id="goto"' not in controls
 
 
-def test_the_commands_panel_comes_first_in_the_sidebar():
-    html = static_text("index.html")
-    sidebar = html[html.index('id="sidebar"') :]
-    first = sidebar[
-        sidebar.index("<section") : sidebar.index(">", sidebar.index("<section"))
-    ]
+def test_the_commands_panel_comes_first_in_the_live_panel():
+    first = re.search(r"<section[^>]*>", live_html()).group(0)
     assert 'id="commands"' in first
 
 
@@ -123,42 +119,64 @@ def test_the_command_bank_styles_are_defined(css_class):
     assert f".{css_class} {{" in static_text("app.css")
 
 
-def sidebar_html() -> str:
+def aside_html(element_id: str) -> str:
     html = static_text("index.html")
-    return html[html.index('id="sidebar"') : html.index("</aside>")]
+    start = html.index(f'id="{element_id}"')
+    return html[start : html.index("</aside>", start)]
 
 
-def sidebar_panels() -> list[str]:
-    """The opening tag of each panel directly in the sidebar."""
-    return re.findall(r'<(?:section|details) class="panel[^>]*>', sidebar_html())
+def live_html() -> str:
+    return aside_html("live")
+
+
+def sidebar_html() -> str:
+    return aside_html("sidebar")
+
+
+def panel_tags(html: str) -> list[str]:
+    """The opening tag of each panel in `html`."""
+    return re.findall(r'<(?:section|details) class="panel[^>]*>', html)
 
 
 def tab_names() -> list[str]:
     return re.findall(r'role="tab" data-tab="([a-z]+)"', sidebar_html())
 
 
-def test_every_panel_but_commands_names_a_tab_with_a_button():
-    for tag in sidebar_panels():
+@pytest.mark.parametrize(
+    "label", ['id="commands"', 'aria-label="Camera"', 'id="drive"']
+)
+def test_commands_camera_and_drive_sit_untabbed_in_the_live_panel(label):
+    tags = [tag for tag in panel_tags(live_html()) if label in tag]
+    assert len(tags) == 1 and "data-tab" not in tags[0]
+
+
+def test_the_live_panel_is_left_of_the_map_and_the_tabs_right_of_it():
+    html = static_text("index.html")
+    order = [html.index(f'id="{name}"') for name in ["live", "stage", "sidebar"]]
+    assert order == sorted(order)
+
+
+def test_every_sidebar_panel_names_a_tab_with_a_button():
+    for tag in panel_tags(sidebar_html()):
         named = re.search(r'data-tab="([a-z]+)"', tag)
-        if 'id="commands"' in tag:
-            assert named is None, "Commands must show on every tab"
-        else:
-            assert named and named.group(1) in tab_names(), tag
+        assert named and named.group(1) in tab_names(), tag
 
 
 def test_every_tab_has_a_panel():
     named = {
         re.search(r'data-tab="([a-z]+)"', tag).group(1)
-        for tag in sidebar_panels()
-        if 'id="commands"' not in tag
+        for tag in panel_tags(sidebar_html())
     }
     assert set(tab_names()) == named
 
 
-def test_the_tab_row_comes_right_after_commands():
+def test_the_camera_and_drive_tabs_are_gone():
+    assert not {"camera", "drive"} & set(tab_names())
+
+
+def test_the_tab_row_comes_first_in_the_sidebar():
     sidebar = sidebar_html()
-    after_commands = sidebar[sidebar.index("</section>") :]
-    assert after_commands.index('id="tabs"') < after_commands.index("<section")
+    assert sidebar.index('id="tabs"') < sidebar.index("<section")
 
 
 def test_the_first_tab_is_run_and_has_a_button():
@@ -178,10 +196,17 @@ def test_a_panel_off_its_tab_is_not_shown():
     )
 
 
-def test_the_sidebar_is_460_px_wide():
+def test_the_live_panel_is_300_px_and_the_sidebar_360_px():
     assert re.search(
-        r"\.main \{[^}]*grid-template-columns: 1fr 460px;", static_text("app.css")
+        r"\.main \{[^}]*grid-template-columns: 300px 1fr 360px;",
+        static_text("app.css"),
     )
+
+
+def test_both_panels_give_way_on_a_narrow_screen():
+    css = static_text("app.css")
+    narrow = css[css.index("@media (max-width: 760px)") :]
+    assert ".live, .sidebar { display: none; }" in narrow[: narrow.index("\n}")]
 
 
 def test_the_graphs_sit_two_by_two():

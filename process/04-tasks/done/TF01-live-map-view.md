@@ -93,11 +93,11 @@ TF01.4's messages if the layout needs fields they don't carry.
 
 ### What was done
 
-- **Agreed layout** in `process/02-doc/layout.md`; mockup in `mockup/`.
+- **Agreed layout** in `process/02-doc/layout.md`; mockup in `~/mockups/`.
 - **Data from the `viz01` drive** instead: its last `/map`, real trail and
   scan, and targets from the `viz01replay` bag replay.
 - **Changes from the plan**:
-  - walls are **fitted straight segments** (`mockup/wall_lines.py`), not
+  - walls are **fitted straight segments** (`~/mockups/wall_lines.py`), not
     cleaned cells;
   - a **coordinate grid** with a marked `0, 0`;
   - a **laser overlay** (`/scan`, rays and hits);
@@ -107,7 +107,7 @@ TF01.4's messages if the layout needs fields they don't carry.
 - Theme left at follow-the-system.
 - **The extension**: a run ticker and four small graphs (battery %, power
   draw, speed, objects found) with axes, at full sidebar width
-  (`mockup/series.py`).
+  (`~/mockups/series.py`).
 
 *Test*: the user's approval of the mockup. Not automatable.
 
@@ -146,7 +146,7 @@ and unknown. numpy only.
 
 - **Clean up**: threshold occupancy, then **remove isolated wall specks**
   (small connected blobs) and fill single-cell holes.
-- **Fit straight wall segments**, starting from `mockup/wall_lines.py`:
+- **Fit straight wall segments**, starting from `~/mockups/wall_lines.py`:
   - the room's main direction;
   - greedy lines along it, with corners closed;
   - doorways (gaps over 0.3 m) kept open;
@@ -160,7 +160,7 @@ and unknown. numpy only.
 
 - **`floor_plan.py`**: classify, specks, holes, and `FloorPlanner`, which
   holds the direction and unchanged walls.
-- **`wall_fit.py`**: the line fitter, ported from `mockup/wall_lines.py` and
+- **`wall_fit.py`**: the line fitter, ported from `~/mockups/wall_lines.py` and
   split out to keep both files under ~300 lines.
 - **Tests** in `test_floor_plan.py` and `test_wall_fit.py`; fixture
   `test/fixtures/f36run6.pgm` + `.yaml`.

@@ -17,7 +17,7 @@
 
 ## TF17.0 — Settle the button on a mockup
 
-**Description**: `mockup/go_to_button.html`, on a real map: the button, the
+**Description**: `~/mockups/go_to_button.html`, on a real map: the button, the
 crosshair, the hint, and the greyed state. The route in it is made up. No test: the
 user judges it.
 

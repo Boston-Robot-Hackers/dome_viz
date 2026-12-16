@@ -44,7 +44,7 @@ compressed pictures were on the network at the time:
 
 ## Settled on the mockup (user, 2026-12-13)
 
-`mockup/camera_picture.html`, case 1.
+`~/mockups/camera_picture.html`, case 1.
 
 - **The list sits above the picture,** across the panel, and only while the
   camera is on.

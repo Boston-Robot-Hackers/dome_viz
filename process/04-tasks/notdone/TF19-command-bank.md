@@ -18,7 +18,7 @@
 
 ## TF19.0 — Settle the bank and the decisions on a mockup
 
-**Description**: A mockup from the real page (`mockup/command_bank.html`) with
+**Description**: A mockup from the real page (`~/mockups/command_bank.html`) with
 two or three places for the bank, the buttons in each state (ready, running,
 greyed with a reason) and the run's progress. Change it with the user until it is
 settled. Also settle F19's three decisions: whether a stop cancels the survey,
