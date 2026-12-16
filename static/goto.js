@@ -1,6 +1,7 @@
 // goto.js — the Go to button: press it, click the map, the robot drives there (F17).
 //
-// The button exists only with teleop on, like the Drive panel. Pressed, it
+// The button sits in the Commands panel (F19) and exists only with teleop on,
+// like the Drive panel. Pressed, it
 // turns the next click on the map into one goal and switches itself off;
 // pressed again instead, it just switches off. A drag still pans the map.
 //
@@ -11,7 +12,8 @@
 // The click is taken before the map's and the pins' own click handlers, so
 // aiming at an object's pin sends the robot there instead of selecting it.
 //
-// Loaded after stop.js, whose `state.stop` it reads; it wraps `onPanels` likewise.
+// Loaded after stop.js and commands.js, whose `state.stop` and `state.survey` it
+// reads; it wraps `onPanels` likewise.
 (() => {
   const viz = window.domeViz;
   const { state, stage, world } = viz;
@@ -37,9 +39,15 @@
     aim(false);
   }, { capture: true });
 
+  const AIM_TITLE = button.title;
+
+  // Greyed while stopped, before there is a map, and during a survey, whose
+  // goals a Go to would override (F19).
   function render() {
     button.hidden = !(state.isTeleopOn && state.isSocketOpen);
-    button.disabled = state.stop.state === "on" || !world.plan;
+    const isSurveying = Boolean(state.survey?.run);
+    button.disabled = state.stop.state === "on" || !world.plan || isSurveying;
+    button.title = isSurveying ? "A survey is running: its goals would be overridden" : AIM_TITLE;
     if (isAiming && (button.hidden || button.disabled)) aim(false);
   }
 

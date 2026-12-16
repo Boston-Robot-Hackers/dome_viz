@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 24
+# Version: 25
 # Created: 2026-11-14
 # Updated: 2026-12-16
 # Open Source Under MIT license
@@ -32,7 +32,8 @@ thread the moment a page opens.
   single-threaded executor.
 - **The camera pictures are `camera_feed`'s**, and **everything that drives
   or stops the robot is `robot_controls`'s**, except the Go to button's goals,
-  which are `go_to`'s. All work on this node, its timers and its lock.
+  which are `go_to`'s, and the command bank's survey, `survey`'s (F19). All work
+  on this node, its timers and its lock.
 - **`main` handles SIGINT and SIGTERM itself** rather than leaving them to
   `rclpy`, whose handler invalidates the context first: `destroy_node` could
   not then publish the stop it owes a robot that was being driven.
@@ -95,6 +96,7 @@ from dome_viz.nav_inputs import (
 from dome_viz.robot_controls import RobotControls
 from dome_viz.robot_inputs import occupancy_of, scan_of, targets_of
 from dome_viz.run_history import Pose2D
+from dome_viz.survey import Survey
 from dome_viz.tf_poses import TfPoses
 from dome_viz.view_state import ViewState
 from dome_viz.web_server import RobotCallbacks, ServerConfig, WebServer
@@ -107,6 +109,7 @@ PLAN_TOPIC = "/plan"
 LOCAL_COSTMAP_TOPIC = "/local_costmap/costmap"
 EXPLORE_TOPIC = "/explore/status"
 EXPLORE_MARKERS_TOPIC = "/explore/markers"
+NO_SURVEY = {"type": "survey", "is_on": False}
 VISION_TOPIC = "/oak/detections"  # only its publisher is checked, never received
 POSE_PERIOD_S = 0.1
 TICK_PERIOD_S = 1.0
@@ -142,6 +145,9 @@ class BridgeNode(Node):
         go_to = (
             GoTo(self, self.lock, self.robot_xy) if self.controls.can_drive else None
         )
+        self.survey = (
+            Survey(self, self.lock, self.broadcast) if self.controls.can_drive else None
+        )
         self.tf_poses = TfPoses(self)
 
         static_dir = Path(get_package_share_directory("dome_viz")) / "static"
@@ -153,6 +159,7 @@ class BridgeNode(Node):
                 self.controls.on_drive if self.controls.can_drive else None,
                 self.controls.on_stop if self.controls.can_stop else None,
                 go_to.on_goto if go_to else None,
+                self.survey.on_command if self.survey else None,
             ),
         )
         self.subscribe()
@@ -350,7 +357,14 @@ class BridgeNode(Node):
             snapshot = self.view.snapshot(self.now_s())
             stop_message = self.controls.stop_message()
             pictures = self.camera.message()
-        return [self.controls.teleop_message(), stop_message, pictures, *snapshot]
+            survey = self.survey.message() if self.survey else NO_SURVEY
+        return [
+            self.controls.teleop_message(),
+            stop_message,
+            pictures,
+            survey,
+            *snapshot,
+        ]
 
     def destroy_node(self) -> None:
         self.server.stop()

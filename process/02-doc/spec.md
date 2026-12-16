@@ -3,9 +3,10 @@
 ## What it is
 
 A **friendly view of the DOME robot's map as it is built**, for people
-watching the robot work, not for debugging. It is **read-only apart from three
-controls** (see Outputs): the optional teleop arrows, the master stop, and the
-Go to button (F17), which comes with teleop. It shows:
+watching the robot work, not for debugging. It is **read-only apart from its
+controls** (see Outputs): the optional teleop arrows, the master stop, the
+Go to button (F17), and the command bank (F19), which come with teleop. It
+shows:
 
 - the **floor plan** SLAM is building,
 - the **objects** the robot has found (`dome_semantic`'s confirmed targets),
@@ -38,9 +39,9 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 - **A web page the VM serves on the local network**, opened in the VM's
   browser or any browser on that network (e.g. on the Mac). No login; for a
   trusted network. Its HTML, CSS and JS live in their own files.
-- **Read-only except its three controls**: it sends the robot only the arrows'
-  velocity commands, the master stop, and the Go to button's goals and their
-  cancel (see Outputs).
+- **Read-only except its controls**: it sends the robot only the arrows'
+  velocity commands, the master stop, the Go to button's goals and their
+  cancel, and the command bank's commands (see Outputs).
 - **Topic-driven**, so it works the same against the live robot and against
   `ros2 bag play` of a recorded run.
 
@@ -61,6 +62,7 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 | `/explore/status` | `std_msgs/String` (JSON) | `dome_nav`'s explorer |
 | `/explore/markers` | `visualization_msgs/MarkerArray` | `dome_nav`'s explorer, 1 Hz; only its `frontiers` marker is used (F08) |
 | `/stop` | `std_msgs/Bool` | the master stop's state: this bridge, or anyone (F06) |
+| `/explore_area/_action/status`, `/explore_area/_action/feedback` | `action_msgs/GoalStatusArray`, `ExploreArea` feedback | `dome_nav`'s explorer; teleop on only; every survey's state and its progress at 2 Hz (F19) |
 
 **The Nav2 and explorer inputs are optional.** With Nav2 not running the page looks as it
 does without them. With teleop on, the viewer can also send Nav2 one goal at a
@@ -73,7 +75,8 @@ Display names and abbrevs for objects come from `dome_semantic`'s
 ## Outputs
 
 None reach the base directly. Velocities and the stop go to dome2's
-`twist_mux`, the only publisher of `/cmd_vel` (dome2's F14); goals go to Nav2:
+`twist_mux`, the only publisher of `/cmd_vel` (dome2's F14); goals go to Nav2,
+and the command bank's to the explorer:
 
 | Topic | Type | When |
 |---|---|---|
@@ -82,6 +85,9 @@ None reach the base directly. Velocities and the stop go to dome2's
 | `/cmd_vel_stop` | `geometry_msgs/Twist` | 5 zeros at 10 Hz on each Stop (F06) |
 | `/goal_pose` | `geometry_msgs/PoseStamped` | teleop on, once per Go to click (F17) |
 | `/navigate_to_pose/_action/cancel_goal` (service call) | `action_msgs/CancelGoal` | about once a second while stopped, if this viewer has sent a goal, until Nav2 has cancelled it (F17) |
+| `/explore_area` (action goal) | `dome_nav_msgs/ExploreArea` | teleop on, on Start survey (F19) |
+| `/explore_area/_action/cancel_goal` (service call) | `action_msgs/CancelGoal` | teleop on, on Stop survey, and on each `/stop` true while a survey started here runs (F19) |
+| `/explore_area/_action/get_result` (service call) | `ExploreArea` result | teleop on, once per finished survey (F19) |
 
 ### Teleop
 
@@ -108,6 +114,30 @@ None reach the base directly. Velocities and the stop go to dome2's
   accepted while stopped.
 - **Never on replay**, like teleop.
 
+### The command bank (F19)
+
+- **A bank of buttons that ask the robot to do something**, apart from the
+  map's own toolbar, which only changes the view (Square up, fit and the
+  layers). Commands are added one at a time; each is listed here.
+- **Only with teleop on, and never on replay**, for Go to's reasons: the page
+  has no login, and a command can make the robot move with nobody holding a
+  control.
+- **Start survey**: sends a goal to the explorer's `/explore_area` action
+  (`dome_nav_msgs/ExploreArea`, empty `map_name`), as `dm explore-start` does.
+  It needs the stack `dm explore` starts; the page says so when the explorer
+  is not answering. **The robot moves.**
+- **Stop survey**: cancels every goal on the action, so it also ends a survey
+  started elsewhere; the explorer ends with `STOPPED`.
+- **The page follows any survey**, whoever started it, from the action's status
+  and feedback topics, and asks for each finished one's result to tell done from
+  blocked. A run ends only when its own goal is shown finished, or as *lost* if
+  the explorer goes away.
+- **A stop cancels a survey started from this viewer**, repeated with each
+  `/stop` heard while it is still active, so Release doesn't send the robot off.
+  A survey started elsewhere is left to its starter.
+- **Go to is greyed while a survey runs**: its goal would override the
+  explorer's.
+
 ### The master stop (F06)
 
 - **On whatever `teleop` says**: stopping is never harder than driving. So a
@@ -126,4 +156,5 @@ None reach the base directly. Velocities and the stop go to dome2's
 ## Dependencies
 
 - `dome_semantic_msgs` and `dome_semantic` (for its class profiles) on the
-  VM. No robot package depends on `dome_viz`.
+  VM; `dome_nav_msgs`, for the explorer's action (F19). No robot package
+  depends on `dome_viz`.

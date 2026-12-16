@@ -75,12 +75,22 @@
           <button class="btn" id="laser" aria-pressed="true" title="Show what the laser sees right now">Laser</button>
           <button class="btn" id="costmap" aria-pressed="false" title="Show the cells Nav2 treats as blocked near the robot">Costmap</button>
           <button class="btn" id="square" aria-pressed="true" title="Turn the view so the room's walls run straight across and down">Square up</button>
-          <button class="btn" id="goto" aria-pressed="false" hidden title="Then click the map: the robot drives there">Go to</button>
         </div>
       </div>
     </div>
 
     <aside class="sidebar" id="sidebar">
+      <section class="panel cmd-panel" id="commands" hidden aria-label="Commands">
+        <div class="panel-head"><h2>Commands</h2><span class="moves">The robot moves</span></div>
+        <div class="cmd-body">
+          <div class="cmd-grid">
+            <button class="cmd go" id="startSurvey"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Start survey</button>
+            <button class="cmd end" id="stopSurvey"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>Stop survey</button>
+            <button class="cmd aim" id="goto" aria-pressed="false" title="Then click the map: the robot drives there"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="8" r="1.6"/></svg>Go to</button>
+          </div>
+          <div class="run-line" id="surveyLine" aria-live="polite"></div>
+        </div>
+      </section>
       <section class="panel" id="navPanel" hidden aria-label="Navigation">
         <div class="panel-head"><h2>Navigation</h2></div>
         <div class="nav-body" id="navBody" aria-live="polite"></div>
@@ -163,6 +173,7 @@
 <script src="/static/panels.js"></script>
 <script src="/static/teleop.js"></script>
 <script src="/static/stop.js"></script>
+<script src="/static/commands.js"></script>
 <script src="/static/goto.js"></script>
 <script src="/static/nav.js"></script>
 <script src="/static/costmap.js"></script>

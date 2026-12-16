@@ -36,10 +36,10 @@ Only the user changes it: propose a change and wait.
 not a `uv` project. From `~/ros2_ws`:
 
 - `rosdep install --from-paths src/dome_viz src/dome_semantic_msgs
-  src/dome_telemetry_msgs src/dome_semantic --ignore-src -y` once per machine
-  (installs `python3-aiohttp`). All four paths and `--ignore-src` are
-  required: the three sibling packages are built from source, so rosdep fails
-  to resolve them as apt keys if they are not in the given paths.
+  src/dome_telemetry_msgs src/dome_nav_msgs src/dome_semantic --ignore-src -y`
+  once per machine (installs `python3-aiohttp`). All five paths and
+  `--ignore-src` are required: the four sibling packages are built from source,
+  so rosdep fails to resolve them as apt keys if they are not in the given paths.
 - `colcon build --packages-select dome_viz` (setup)
 - `source install/setup.bash`, then `python3 -m pytest src/dome_viz/test`
   (tests)

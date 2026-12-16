@@ -6,7 +6,8 @@ trail, and the camera.
 
 It only watches the robot, apart from a Stop button that is always there and one
 exception you have to ask for: launched with `--teleop True`, the page gains a
-Drive panel and a Go to button that move the robot.
+Drive panel and a Commands panel (Start and Stop survey, Go to) that move the
+robot.
 
 ## Installation
 
@@ -50,6 +51,21 @@ them.
 - **The arrows publish `/cmd_vel_page`**, one of dome2's `twist_mux`
   inputs. The pad wins over the arrows, and the arrows over Nav2.
 - It is never available on a bag replay.
+
+### Commands
+
+With teleop on, a **Commands** panel sits first in the sidebar: buttons that
+ask the robot to do something, apart from the map's own view buttons.
+
+- **Start survey** starts the explorer, as `dm explore-start` does. It needs the
+  stack `dm explore` starts; the panel says so when the explorer isn't
+  answering. **The robot moves**, with nobody holding a control.
+- **Stop survey** ends the survey, whoever started it; the robot halts where it
+  is. The panel shows the survey's progress and how it ended.
+- **Go to**: press it, then click the map, and Nav2 drives the robot there.
+  Greyed while a survey runs, whose goals it would override.
+- **STOP also ends a survey this page started**, so Release doesn't send the
+  robot off again.
 
 ### Master stop
 

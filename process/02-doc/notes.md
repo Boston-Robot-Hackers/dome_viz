@@ -366,3 +366,18 @@ Measured from the VM on 2026-12-03 (TF05.0), robot standing still:
   when stopped.
 - `ros2 topic hz` lost its output when stopped by `timeout`; count messages
   with a short script instead.
+
+## Screenshots of the page without a person (2026-12-16)
+
+- **Firefox here is a snap:** it can't read or write under `/tmp`, so put the
+  files under `~/` and move them after. With the user's Firefox open, give the
+  headless one its own profile: `firefox --headless --no-remote --profile DIR
+  --window-size=W,H --screenshot OUT URL`.
+- **The screenshot is taken at the load event**, before the page's websocket
+  connects, so the live page shows "not connected". Hold the load open: a
+  wrapper page with the page in an `<iframe>` and a hidden `<img>` from a local
+  server that answers after ~9 s.
+- **A JS syntax check without node:** embed the file as a string and compile it
+  with `new Function(src)` in that headless Firefox.
+- **The simulator's own viewer** (`dm sim`, domain 42) runs with teleop on, on
+  port 8080: the Commands panel and Go to can be tried there.

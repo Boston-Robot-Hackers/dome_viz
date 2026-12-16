@@ -21,7 +21,8 @@ browser. The mockup itself is the picture; open it to see the layout.
 - **Sidebar, top to bottom**: **Navigation**, only while Nav2 has something
   to say (added 2026-12-02, F04), the camera, **This run** (four small
   graphs), the objects list, the key, and, only when teleop is on, **Drive**
-  (added 2026-11-30, F03).
+  (added 2026-11-30, F03). With teleop on, **Commands** comes first, above
+  Navigation (added 2026-12-16, F19; see Commands).
 - **Run ticker** in the top bar after the map name: "Run 7:23", time since
   this run's map started. It stops counting when the robot isn't connected.
 - **Map controls, bottom left**: the scale bar, then zoom + and −, Fit
@@ -65,11 +66,13 @@ browser. The mockup itself is the picture; open it to see the layout.
   dashed line in the robot colour, drawn over the trail and under the robot,
   and a small upright flag at the goal. Gone when the goal ends, and hidden
   when the robot isn't connected.
-- **Go to** (F17): a toolbar button, only with teleop on. Pressed, it turns teal,
+- **Go to** (F17): a button in the Commands panel (moved there from the map's
+  toolbar by F19), only with teleop on. Pressed, it turns teal,
   the pointer becomes a crosshair and a teal-edged banner says to click; the next
   click on the map is Nav2's goal and the button switches off. Pressing it again
   switches it off without a goal; a drag still pans. Greyed while stopped and
-  before there is a map. A click on an object's pin is a goal too while it is on.
+  before there is a map, and while a survey runs (F19). A click on an object's
+  pin is a goal too while it is on.
   Mockup `mockup/go_to_button.html`, approved 2026-12-14.
 - **Laser**: the latest scan as faint rays from the lidar to each hit, plus
   a dot at each hit. Hidden when the robot isn't connected.
@@ -155,6 +158,23 @@ Added 2026-11-30 (F03). Not in the mockup.
   robot stops when it is released, or when the pointer leaves it.
 - **Hidden below 760 px**, with the rest of the sidebar. Not offered as a
   floating panel.
+
+## Commands
+
+Added 2026-12-16 (F19); mockup `mockup/command_bank.html`, settled with the user
+the same day.
+
+- **A sidebar panel, first**, only with teleop on: buttons that ask the robot to
+  do something. The map's view buttons stay at its bottom left.
+- **Small buttons, three to a row** (26 px high), so more commands fit as they
+  are added. *The robot moves* in amber in the panel's head.
+- **Start survey** (dark, filled), **Stop survey** (red outline), **Go to**
+  (teal while aiming). A greyed button says why on hover.
+- **One line under the buttons** for the survey: "Ready", its progress
+  (frontiers left, area explored, time) while it runs, "looking for frontiers"
+  before the explorer's first count, and how the last one ended: done (green),
+  stopped, blocked, failed or lost (red). "Started outside this page" when it
+  wasn't started here.
 
 ## Master stop
 

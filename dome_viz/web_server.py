@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # web_server — serves the page and one websocket on the local network
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-11-14
 # Updated: 2026-12-16
 # Open Source Under MIT license
@@ -32,6 +32,9 @@
 - **Only when given `on_goto`** (F17) does it accept
   `{"type": "goto", "x": n, "y": n}`, calling `on_goto(page, (x, y))`. A page
   closing says nothing here either: the robot drives on.
+- **Only when given `on_command`** (F19) does it accept
+  `{"type": "command", "name": name}`, for a name in `survey_state.COMMANDS`,
+  calling `on_command(page, name)`.
 
 **Each page has its own outgoing queue**, filled synchronously on the loop
 and drained by that page's writer task. So the snapshot always arrives before
@@ -53,6 +56,7 @@ from aiohttp import WSMsgType, web
 
 from dome_viz.goal_point import goal_point_of
 from dome_viz.pictures import picture_wish_of
+from dome_viz.survey_state import command_of
 from dome_viz.teleop import Direction, direction_of
 
 START_TIMEOUT_S = 5.0
@@ -89,6 +93,7 @@ class RobotCallbacks:
     on_drive: Callable[[Page, Direction | None], None] | None = None
     on_stop: Callable[[bool], None] | None = None
     on_goto: Callable[[Page, tuple], None] | None = None
+    on_command: Callable[[Page, str], None] | None = None
 
 
 NO_CONTROLS = RobotCallbacks()
@@ -118,6 +123,8 @@ class WebServer:
             self.message_kinds["release"] = (lambda message: False, self.press_stop)
         if robot.on_goto is not None:
             self.message_kinds["goto"] = (goal_point_of, robot.on_goto)
+        if robot.on_command is not None:
+            self.message_kinds["command"] = (command_of, robot.on_command)
         self.pages: list = []
         self.loop = asyncio.new_event_loop()
         self.runner: web.AppRunner | None = None

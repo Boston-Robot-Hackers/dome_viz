@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_page_look — the map page's wall and frontier look, read from its files (F18)
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-16
 # Updated: 2026-12-16
 # Open Source Under MIT license
@@ -13,6 +13,9 @@ import pathlib
 import re
 
 import pytest
+
+from dome_viz.bridge_node import NO_SURVEY
+from dome_viz.survey_state import COMMANDS
 
 STATIC = pathlib.Path(__file__).resolve().parents[1] / "static"
 THEME_OPENINGS = {
@@ -72,3 +75,49 @@ def test_the_marker_is_drawn_after_the_wall_points():
 def test_the_key_shows_walls_and_clutter_apart_with_styles_defined(key_class):
     assert f'class="{key_class}"' in static_text("index.html")
     assert f".{key_class} {{" in static_text("app.css")
+
+
+def section(html: str, element_id: str) -> str:
+    """The HTML from the element with `element_id` to its section's end."""
+    start = html.index(f'id="{element_id}"')
+    return html[start : html.index("</section>", start)]
+
+
+@pytest.mark.parametrize("button_id", ["startSurvey", "stopSurvey", "goto"])
+def test_the_command_buttons_sit_in_the_commands_panel(button_id):
+    assert f'id="{button_id}"' in section(static_text("index.html"), "commands")
+
+
+def test_go_to_left_the_map_view_buttons():
+    html = static_text("index.html")
+    controls = html[html.index('class="controls"') : html.index('id="sidebar"')]
+    assert 'id="goto"' not in controls
+
+
+def test_the_commands_panel_comes_first_in_the_sidebar():
+    html = static_text("index.html")
+    sidebar = html[html.index('id="sidebar"') :]
+    first = sidebar[
+        sidebar.index("<section") : sidebar.index(">", sidebar.index("<section"))
+    ]
+    assert 'id="commands"' in first
+
+
+def test_the_page_sends_only_commands_the_bridge_reads():
+    sent = set(re.findall(r'name: "([a-z_]+)"', static_text("commands.js")))
+    assert sent == set(COMMANDS)
+
+
+def test_the_page_handles_the_message_the_bridge_sends():
+    assert f"handlers.{NO_SURVEY['type']} =" in static_text("commands.js")
+
+
+def test_commands_js_loads_between_stop_js_and_goto_js():
+    html = static_text("index.html")
+    order = [html.index(f"/static/{name}.js") for name in ["stop", "commands", "goto"]]
+    assert order == sorted(order)
+
+
+@pytest.mark.parametrize("css_class", ["cmd", "cmd-grid", "cmd-body", "run-line"])
+def test_the_command_bank_styles_are_defined(css_class):
+    assert f".{css_class} {{" in static_text("app.css")

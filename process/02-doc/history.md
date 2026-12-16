@@ -312,3 +312,14 @@
   (`#2563eb` / `#60a5fa`), replacing F08's yellow, which would read as a wall.
 - TF18.1–.4 done: `drawWalls`, `app.css`, the Key; new `test_page_look.py`
   (15 tests). Full suite 403 passed on the VM.
+- **F19, the command bank**, asked for by the user: the spec change approved
+  (commands with teleop on, never on replay). TF19.1 checked the explorer's
+  action in the simulator (`results/TF19-results.md`). Mockup
+  `mockup/command_bank.html`, two rounds: **B, a Commands panel first in the
+  sidebar, small buttons**; Go to moves in; a STOP cancels a survey started
+  here; the page follows and can stop any survey; Go to greyed during one.
+- TF19.2–.7 done: `dome_nav_msgs` dependency; `survey.py` and `survey_state.py`;
+  `commands.js`; spec, layout and README. A flaky test found that a late,
+  kept status message could end a live survey: a run now ends only on its own
+  goal's status. 448 passed on the VM. TF19.8 done in the simulator; the robot
+  is left.

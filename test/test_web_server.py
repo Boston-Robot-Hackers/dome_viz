@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_web_server — page, websocket snapshot and broadcast, camera pictures
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-11-14
 # Updated: 2026-12-16
 # Open Source Under MIT license
@@ -427,6 +427,48 @@ def test_without_on_goto_a_goto_is_unexpected(server, logged_warnings):
         async with aiohttp.ClientSession() as session:
             page = await open_page(session, server)
             await page.send_json({"type": "goto", "x": 1, "y": 1})
+            await wait_for(lambda: was_warned(logged_warnings))
+
+    asyncio.run(talk())
+
+
+@pytest.fixture
+def command_server(tmp_path):
+    """A server that was given `on_command`, as the bridge does with teleop on."""
+    (tmp_path / "index.html").write_text("<title>dome_viz</title>")
+    commands = []
+    web_server = WebServer(
+        ServerConfig(tmp_path, HOST, free_port()),
+        on_connect=lambda: SNAPSHOT,
+        on_camera_change=lambda topics: None,
+        robot=RobotCallbacks(on_command=lambda page, name: commands.append(name)),
+    )
+    web_server.commands = commands
+    web_server.start()
+    yield web_server
+    web_server.stop()
+
+
+def test_a_command_reaches_the_bridge_and_an_unknown_one_does_not(
+    command_server, logged_warnings
+):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, command_server)
+            await page.send_json({"type": "command", "name": "self_destruct"})
+            await page.send_json({"type": "command", "name": "start_survey"})
+            await wait_for(lambda: command_server.commands)
+
+    asyncio.run(talk())
+    assert command_server.commands == ["start_survey"]
+    assert was_warned(logged_warnings)
+
+
+def test_without_on_command_a_command_is_unexpected(server, logged_warnings):
+    async def talk():
+        async with aiohttp.ClientSession() as session:
+            page = await open_page(session, server)
+            await page.send_json({"type": "command", "name": "start_survey"})
             await wait_for(lambda: was_warned(logged_warnings))
 
     asyncio.run(talk())

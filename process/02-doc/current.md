@@ -2,15 +2,18 @@
 
 ## Open
 
-### Status when we left off (2026-12-16)
+### Status when we left off (2026-12-16, later)
 
-- **F18 (walls drawn like a highlighter) is built:** ink wall points, a 7 cm
-  yellow marker over the fitted lines, and **frontiers now blue**. 403 tests
-  pass on the VM. Only TF18.5 is left: the user watches a `viz01` replay in
-  both themes.
-- **F12 can be closed:** TF12.5 was checked on the robot on 2026-12-14.
-- **`low6` and `low7` are not on this VM**; only `viz01`, `wed03` and `f36run6`
-  are in `~/.dome/bags/`.
+- **F19 (the command bank) is built and checked in the simulator:** a
+  Commands panel, first in the sidebar with teleop on, with Start survey, Stop
+  survey and Go to (moved from the map's toolbar). 448 tests pass on the VM.
+  Only TF19.8 on the robot is left; **the robot moves**.
+- **F18 is built;** its blue frontiers were seen on a simulator run. TF18.5, a
+  `viz01` replay by the user, is left.
+- **A survey ends only on its own goal's status** (F19): an action server's kept
+  status message from an earlier explorer can arrive late. See `survey_state.py`.
+- **The dome2 rank-file edit is uncommitted** in dome2 (F12's line; F15–F18
+  ranked). F19 is unranked.
 
 ### Next
 
@@ -26,6 +29,8 @@ the robot or at a replay. Order is the rank file's (dome2's `stack/backlog-rank.
 
 **Waiting on something**
 
+- **TF19.8** (the robot, with `dm explore`): Start and Stop survey, then a
+  survey ended by STOP and not resumed on Release.
 - **TF18.5** (the user, a `viz01` replay): the new walls and Key, both themes.
 - **TF09.0** (the user, at the ESP32): unplug, agent-stop and replug timings
   (`results/TF09-results.md`); then **TF09.6**, the live light.
@@ -39,7 +44,8 @@ the robot or at a replay. Order is the rank file's (dome2's `stack/backlog-rank.
 - **Literate docs stale (2026-12-16):** 01, 02, 04, 05, 06, 07, 08, 11, 12, 13,
   14, 17 and X02. No doc yet: `camera_feed`, `depth_picture`, `frontiers`,
   `goal_point`, `go_to`, `local_costmap`, `page_urls`, `pictures`,
-  `robot_controls`, `costmap.js`, `goto.js`, `stop.js`. Run `/literate` when asked.
+  `robot_controls`, `survey`, `survey_state`, and `commands.js`, `costmap.js`,
+  `goto.js`, `stop.js`. Run `/literate` when asked.
 
 ### Later
 
@@ -63,8 +69,6 @@ the robot or at a replay. Order is the rank file's (dome2's `stack/backlog-rank.
 
 ### Watch for
 
-- **Blue frontiers are untried on a live run** (F18): no bag here has
-  `/explore/markers`.
 
 - **The *Camera* age counts frames of any watched picture** (F10). With two
   pages on different pictures it can look fresh on a page whose own stopped.
