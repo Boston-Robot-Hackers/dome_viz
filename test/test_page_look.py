@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# test_page_look — the map page's wall and frontier look, read from its files (F18)
+# test_page_look — the map page's look, read from its files (F18, F19, F20)
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-16
 # Updated: 2026-12-16
 # Open Source Under MIT license
@@ -121,3 +121,70 @@ def test_commands_js_loads_between_stop_js_and_goto_js():
 @pytest.mark.parametrize("css_class", ["cmd", "cmd-grid", "cmd-body", "run-line"])
 def test_the_command_bank_styles_are_defined(css_class):
     assert f".{css_class} {{" in static_text("app.css")
+
+
+def sidebar_html() -> str:
+    html = static_text("index.html")
+    return html[html.index('id="sidebar"') : html.index("</aside>")]
+
+
+def sidebar_panels() -> list[str]:
+    """The opening tag of each panel directly in the sidebar."""
+    return re.findall(r'<(?:section|details) class="panel[^>]*>', sidebar_html())
+
+
+def tab_names() -> list[str]:
+    return re.findall(r'role="tab" data-tab="([a-z]+)"', sidebar_html())
+
+
+def test_every_panel_but_commands_names_a_tab_with_a_button():
+    for tag in sidebar_panels():
+        named = re.search(r'data-tab="([a-z]+)"', tag)
+        if 'id="commands"' in tag:
+            assert named is None, "Commands must show on every tab"
+        else:
+            assert named and named.group(1) in tab_names(), tag
+
+
+def test_every_tab_has_a_panel():
+    named = {
+        re.search(r'data-tab="([a-z]+)"', tag).group(1)
+        for tag in sidebar_panels()
+        if 'id="commands"' not in tag
+    }
+    assert set(tab_names()) == named
+
+
+def test_the_tab_row_comes_right_after_commands():
+    sidebar = sidebar_html()
+    after_commands = sidebar[sidebar.index("</section>") :]
+    assert after_commands.index('id="tabs"') < after_commands.index("<section")
+
+
+def test_the_first_tab_is_run_and_has_a_button():
+    first = re.search(r'FIRST_TAB = "([a-z]+)"', static_text("tabs.js")).group(1)
+    assert first == "run" and first in tab_names()
+
+
+def test_tabs_js_loads_last():
+    html = static_text("index.html")
+    scripts = re.findall(r'<script src="/static/([a-z_]+)\.js"', html)
+    assert scripts[-1] == "tabs"
+
+
+def test_a_panel_off_its_tab_is_not_shown():
+    assert re.search(
+        r"\.sidebar > \.off-tab \{ display: none; \}", static_text("app.css")
+    )
+
+
+def test_the_sidebar_is_460_px_wide():
+    assert re.search(
+        r"\.main \{[^}]*grid-template-columns: 1fr 460px;", static_text("app.css")
+    )
+
+
+def test_the_graphs_sit_two_by_two():
+    assert re.search(
+        r"\.graphs \{[^}]*grid-template-columns: 1fr 1fr;", static_text("app.css")
+    )

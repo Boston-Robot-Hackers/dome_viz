@@ -323,3 +323,11 @@
   kept status message could end a live survey: a run now ends only on its own
   goal's status. 448 passed on the VM. TF19.8 done in the simulator; the robot
   is left.
+- **F20, the sidebar in tabs**, asked for by the user (2026-12-16): first a
+  wider sidebar with the graphs two by two; measured at the user's 1236 × 768,
+  that was still 111 px too tall, so tabs. Mocked up on the real page in the
+  simulator, two rounds: the map may shrink (460 px sidebar); **Commands never
+  disappears**, so it sits above the tabs. Run · Drive · Camera · Objects; Run
+  first, the last tab remembered; the camera keeps sending off its tab.
+  `static/tabs.js`; 8 page tests; 456 passed. Checked on the simulator's page
+  (`results/TF20-results.md`); the user's look is left.

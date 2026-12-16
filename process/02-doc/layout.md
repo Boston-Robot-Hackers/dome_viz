@@ -16,13 +16,20 @@ browser. The mockup itself is the picture; open it to see the layout.
   F05; see Status).
 - **The master stop** in the top bar, between the function lights and the
   status line (added 2026-12-05, F06; see Master stop).
-- **The map fills the rest**, with a **sidebar on the right** (about
-  360 px). Below 760 px wide, the sidebar gives way to floating panels.
-- **Sidebar, top to bottom**: **Navigation**, only while Nav2 has something
-  to say (added 2026-12-02, F04), the camera, **This run** (four small
-  graphs), the objects list, the key, and, only when teleop is on, **Drive**
-  (added 2026-11-30, F03). With teleop on, **Commands** comes first, above
-  Navigation (added 2026-12-16, F19; see Commands).
+- **The map fills the rest**, with a **sidebar on the right** (460 px; 360
+  px before F20). Below 760 px wide, the sidebar gives way to floating panels.
+- **The sidebar fits without scrolling** at the user's 1236 × 768 window, and
+  an iPad in landscape (F20, 2026-12-16): **Commands** at the top, only with
+  teleop on (F19; see Commands), then a **row of tabs**, one showing at a time:
+  - **Run**: **Navigation**, only while Nav2 has something to say (F04), and
+    **This run** (four small graphs, two by two).
+  - **Drive**: the Drive pad, only with teleop on (F03); without teleop the
+    tab is gone.
+  - **Camera**: the camera, its picture the sidebar's width.
+  - **Objects**: the objects list and the key, open.
+- **Run opens first; the page remembers the last tab** across reloads. A tab
+  that has gone (Drive, when teleop goes off) shows Run instead. Switching
+  tabs leaves the camera as its switch says: it keeps sending.
 - **Run ticker** in the top bar after the map name: "Run 7:23", time since
   this run's map started. It stops counting when the robot isn't connected.
 - **Map controls, bottom left**: the scale bar, then zoom + and −, Fit
@@ -94,7 +101,7 @@ browser. The mockup itself is the picture; open it to see the layout.
 
 ## This run (small graphs)
 
-- **Four graphs stacked, each the full sidebar width** and about 84 px
+- **Four graphs, two by two** (F20; stacked before), each about 110 px
   tall: Battery (%, fixed 0–100), Power draw (W), Speed (m/s), Objects found
   (count, a step line). Each spans the run so far. The unit is in the title.
 - **Axes on every graph**: a y scale on the left with rounded tick values
@@ -127,8 +134,8 @@ browser. The mockup itself is the picture; open it to see the layout.
 
 Added 2026-12-02, F04.
 
-- **At the top of the sidebar**, so what the robot is trying to do is the
-  first thing read. **Hidden** while Nav2 is idle and while the robot isn't
+- **At the top of the Run tab**, so what the robot is trying to do is the
+  first thing read there. **Hidden** while Nav2 is idle and while the robot isn't
   connected.
 - **Plain words**: "Exploring" while the explorer drives, then the goal
   line under it: "Heading to the goal · 2.3 m left" (the plan's length),
@@ -145,8 +152,8 @@ Added 2026-11-30 (F03). Not in the mockup.
 
 - **Only there when the bridge was launched with teleop on.** Otherwise the
   panel is absent, not greyed out.
-- **At the foot of the sidebar**, and it stays there: with a long objects
-  list the rest scrolls behind it.
+- **The Drive tab** (F20; it was at the foot of the sidebar), below
+  Commands.
 - **Four arrow pairs around a stop button** (F07, option B of
   `mockup/fast_arrows.html`), in a 3×3 grid of 56 px cells: forward, back,
   turn left, turn right. Each cell holds the single (normal speed) arrow next

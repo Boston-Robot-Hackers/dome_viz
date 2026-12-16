@@ -381,3 +381,8 @@ Measured from the VM on 2026-12-03 (TF05.0), robot standing still:
   with `new Function(src)` in that headless Firefox.
 - **The simulator's own viewer** (`dm sim`, domain 42) runs with teleop on, on
   port 8080: the Commands panel and Go to can be tried there.
+- **To change or measure the live page from a script** (F20): a small aiohttp
+  proxy that forwards `/` and `/ws` to the viewer and serves a wrapper page
+  from the same origin, so the wrapper can reach into the page's iframe
+  (`contentDocument`) to add CSS, click tabs, and read panel heights. It is
+  not kept in the repo; about 30 lines to write again.

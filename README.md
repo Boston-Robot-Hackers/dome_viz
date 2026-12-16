@@ -39,7 +39,7 @@ make drive                                  # or: bl dome_viz remote.launch.py -
 bl dome2 station.launch.py                  # dome2's station turns it on too
 ```
 
-A **Drive** panel appears at the bottom of the sidebar. Hold an arrow to
+A **Drive** tab appears in the sidebar. Hold an arrow to
 move; let go to stop. Each direction has two arrows: the single arrow drives
 at 0.15 m/s or 0.35 rad/s, the smaller double arrow at 0.25 m/s or 0.45 rad/s.
 All four speeds are set in `config/bridge.yaml`, and the panel's legend shows
@@ -54,8 +54,9 @@ them.
 
 ### Commands
 
-With teleop on, a **Commands** panel sits first in the sidebar: buttons that
-ask the robot to do something, apart from the map's own view buttons.
+With teleop on, a **Commands** panel sits first in the sidebar, above its tabs
+and on every one: buttons that ask the robot to do something, apart from the
+map's own view buttons.
 
 - **Start survey** starts the explorer, as `dm explore-start` does. It needs the
   stack `dm explore` starts; the panel says so when the explorer isn't

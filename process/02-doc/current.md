@@ -2,18 +2,15 @@
 
 ## Open
 
-### Status when we left off (2026-12-16, later)
+### Status when we left off (2026-12-16, evening)
 
-- **F19 (the command bank) is built and checked in the simulator:** a
-  Commands panel, first in the sidebar with teleop on, with Start survey, Stop
-  survey and Go to (moved from the map's toolbar). 448 tests pass on the VM.
-  Only TF19.8 on the robot is left; **the robot moves**.
-- **F18 is built;** its blue frontiers were seen on a simulator run. TF18.5, a
-  `viz01` replay by the user, is left.
-- **A survey ends only on its own goal's status** (F19): an action server's kept
-  status message from an earlier explorer can arrive late. See `survey_state.py`.
-- **The dome2 rank-file edit is uncommitted** in dome2 (F12's line; F15–F18
-  ranked). F19 is unranked.
+- **F20 (sidebar tabs) is built and checked on the simulator's page:** the
+  sidebar is 460 px, Commands stays above a row of tabs (Run, Drive, Camera,
+  Objects), and no tab scrolls at the user's 1236 × 768. 456 tests pass. Only
+  the user's own look (TF20.6) is left.
+- **F19 is built;** TF19.8 on the robot is left (**the robot moves**).
+- **The dome2 rank-file edit is still uncommitted** in dome2 (F12's line;
+  F15–F18 ranked). F19 and F20 are unranked.
 
 ### Next
 
@@ -29,6 +26,8 @@ the robot or at a replay. Order is the rank file's (dome2's `stack/backlog-rank.
 
 **Waiting on something**
 
+- **TF20.6** (the user, at the station page after `colcon build` and a hard
+  reload): look at each tab; the camera's picture is unseen (no sim camera).
 - **TF19.8** (the robot, with `dm explore`): Start and Stop survey, then a
   survey ended by STOP and not resumed on Release.
 - **TF18.5** (the user, a `viz01` replay): the new walls and Key, both themes.

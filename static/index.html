@@ -91,12 +91,18 @@
           <div class="run-line" id="surveyLine" aria-live="polite"></div>
         </div>
       </section>
-      <section class="panel" id="navPanel" hidden aria-label="Navigation">
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Sidebar">
+        <button role="tab" data-tab="run">Run</button>
+        <button role="tab" data-tab="drive">Drive</button>
+        <button role="tab" data-tab="camera">Camera</button>
+        <button role="tab" data-tab="objects">Objects</button>
+      </nav>
+      <section class="panel" id="navPanel" hidden data-tab="run" aria-label="Navigation">
         <div class="panel-head"><h2>Navigation</h2></div>
         <div class="nav-body" id="navBody" aria-live="polite"></div>
       </section>
 
-      <section class="panel" aria-label="Camera">
+      <section class="panel" data-tab="camera" aria-label="Camera">
         <div class="panel-head">
           <h2>Camera</h2>
           <label class="switch" for="camToggle">
@@ -107,17 +113,17 @@
         <div class="camera-body" id="cameraBody"></div>
       </section>
 
-      <section class="panel" aria-label="This run">
+      <section class="panel" data-tab="run" aria-label="This run">
         <div class="panel-head"><h2>This run</h2></div>
         <div class="graphs" id="graphs"></div>
       </section>
 
-      <section class="panel" aria-label="Objects found">
+      <section class="panel" data-tab="objects" aria-label="Objects found">
         <div class="panel-head"><h2 id="objectsHead">Objects</h2></div>
         <div class="objects-body" id="objectsBody"></div>
       </section>
 
-      <details class="panel key">
+      <details class="panel key" data-tab="objects" open>
         <summary class="panel-head"><h2>Key</h2></summary>
         <ul class="key-list">
           <li><svg viewBox="0 0 28 20" aria-hidden="true"><circle cx="13" cy="10" r="7" class="k-plate"/><path d="M12 7l4 3-4 3" class="k-robot"/></svg>The robot, to scale, pointing the way it faces</li>
@@ -135,7 +141,7 @@
         </ul>
       </details>
 
-      <section class="panel drive" id="drive" hidden aria-label="Drive the robot">
+      <section class="panel drive" id="drive" hidden data-tab="drive" aria-label="Drive the robot">
         <div class="panel-head">
           <h2>Drive</h2>
           <span class="drive-hint">Hold an arrow to move</span>
@@ -178,5 +184,6 @@
 <script src="/static/nav.js"></script>
 <script src="/static/costmap.js"></script>
 <script src="/static/lights.js"></script>
+<script src="/static/tabs.js"></script>
 </body>
 </html>
