@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 25
+# Version: 26
 # Created: 2026-11-14
-# Updated: 2026-12-16
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -32,8 +32,8 @@ thread the moment a page opens.
   single-threaded executor.
 - **The camera pictures are `camera_feed`'s**, and **everything that drives
   or stops the robot is `robot_controls`'s**, except the Go to button's goals,
-  which are `go_to`'s, and the command bank's survey, `survey`'s (F19). All work
-  on this node, its timers and its lock.
+  which are `go_to`'s, and the command bank's survey, `survey`'s (F19), and Save
+  map, `map_save`'s (F21). All work on this node, its timers and its lock.
 - **`main` handles SIGINT and SIGTERM itself** rather than leaving them to
   `rclpy`, whose handler invalidates the context first: `destroy_node` could
   not then publish the stop it owes a robot that was being driven.
@@ -85,8 +85,10 @@ from dome_viz.class_labels import (
     default_profile_path,
     profiles_by_label,
 )
+from dome_viz.commands import SAVE_MAP
 from dome_viz.function_lights import is_esp32_listed
 from dome_viz.go_to import GoTo
+from dome_viz.map_save import MapSave
 from dome_viz.nav_inputs import (
     explore_state_of,
     frontier_points_of,
@@ -110,6 +112,7 @@ LOCAL_COSTMAP_TOPIC = "/local_costmap/costmap"
 EXPLORE_TOPIC = "/explore/status"
 EXPLORE_MARKERS_TOPIC = "/explore/markers"
 NO_SURVEY = {"type": "survey", "is_on": False}
+NO_MAP_SAVE = {"type": "map_save", "is_on": False}
 VISION_TOPIC = "/oak/detections"  # only its publisher is checked, never received
 POSE_PERIOD_S = 0.1
 TICK_PERIOD_S = 1.0
@@ -148,6 +151,11 @@ class BridgeNode(Node):
         self.survey = (
             Survey(self, self.lock, self.broadcast) if self.controls.can_drive else None
         )
+        self.map_save = (
+            MapSave(self, self.lock, self.broadcast)
+            if self.controls.can_drive
+            else None
+        )
         self.tf_poses = TfPoses(self)
 
         static_dir = Path(get_package_share_directory("dome_viz")) / "static"
@@ -159,7 +167,7 @@ class BridgeNode(Node):
                 self.controls.on_drive if self.controls.can_drive else None,
                 self.controls.on_stop if self.controls.can_stop else None,
                 go_to.on_goto if go_to else None,
-                self.survey.on_command if self.survey else None,
+                self.on_command if self.controls.can_drive else None,
             ),
         )
         self.subscribe()
@@ -225,6 +233,11 @@ class BridgeNode(Node):
 
     def broadcast(self, messages: list) -> None:
         self.server.broadcast(messages)
+
+    def on_command(self, page: object, name: str) -> None:
+        """The server's thread: hand the command to the module it belongs to."""
+        owner = self.map_save if name == SAVE_MAP else self.survey
+        owner.on_command(page, name)
 
     def take_frame(self, topic: str, jpeg: bytes) -> None:
         self.feed(self.view.on_camera)
@@ -358,11 +371,13 @@ class BridgeNode(Node):
             stop_message = self.controls.stop_message()
             pictures = self.camera.message()
             survey = self.survey.message() if self.survey else NO_SURVEY
+            map_save = self.map_save.message() if self.map_save else NO_MAP_SAVE
         return [
             self.controls.teleop_message(),
             stop_message,
             pictures,
             survey,
+            map_save,
             *snapshot,
         ]
 

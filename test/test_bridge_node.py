@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 20
+# Version: 21
 # Created: 2026-11-14
-# Updated: 2026-12-16
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -904,3 +904,29 @@ def test_a_costmap_before_any_map_is_placed_with_odom_standing_in(node):
     node.take_costmap(a_costmap(node.get_clock().now().to_msg()))
     (cell,) = only(node.server, "local_costmap")["cells"]
     assert cell == pytest.approx([0.025, 0.025], abs=0.011)
+
+
+@pytest.mark.parametrize(
+    ("name", "owner"), [("save_map", "map_save"), ("stop_survey", "survey")]
+)
+def test_each_command_goes_to_the_module_it_belongs_to(
+    driving_node, monkeypatch, name, owner
+):
+    taken = []
+    for module in ("map_save", "survey"):
+        monkeypatch.setattr(
+            getattr(driving_node, module),
+            "on_command",
+            lambda page, command, module=module: taken.append((module, command)),
+        )
+    driving_node.on_command(object(), name)
+    assert taken == [(owner, name)]
+
+
+def test_save_map_is_offered_only_with_teleop_on(node, driving_node):
+    def offered(bridge) -> list:
+        told = bridge.server.on_connect()
+        return [each["is_on"] for each in told if each["type"] == "map_save"]
+
+    assert offered(node) == [False]
+    assert offered(driving_node) == [True]

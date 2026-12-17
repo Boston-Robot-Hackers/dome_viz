@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # web_server — serves the page and one websocket on the local network
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-11-14
-# Updated: 2026-12-16
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """aiohttp server for the page, in its own thread with its own asyncio loop.
 
@@ -33,7 +33,7 @@
   `{"type": "goto", "x": n, "y": n}`, calling `on_goto(page, (x, y))`. A page
   closing says nothing here either: the robot drives on.
 - **Only when given `on_command`** (F19) does it accept
-  `{"type": "command", "name": name}`, for a name in `survey_state.COMMANDS`,
+  `{"type": "command", "name": name}`, for a name in `commands.COMMANDS`,
   calling `on_command(page, name)`.
 
 **Each page has its own outgoing queue**, filled synchronously on the loop
@@ -54,9 +54,9 @@ from pathlib import Path
 
 from aiohttp import WSMsgType, web
 
+from dome_viz.commands import command_of
 from dome_viz.goal_point import goal_point_of
 from dome_viz.pictures import picture_wish_of
-from dome_viz.survey_state import command_of
 from dome_viz.teleop import Direction, direction_of
 
 START_TIMEOUT_S = 5.0

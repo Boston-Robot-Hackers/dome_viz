@@ -63,6 +63,7 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 | `/explore/markers` | `visualization_msgs/MarkerArray` | `dome_nav`'s explorer, 1 Hz; only its `frontiers` marker is used (F08) |
 | `/stop` | `std_msgs/Bool` | the master stop's state: this bridge, or anyone (F06) |
 | `/explore_area/_action/status`, `/explore_area/_action/feedback` | `action_msgs/GoalStatusArray`, `ExploreArea` feedback | `dome_nav`'s explorer; teleop on only; every survey's state and its progress at 2 Hz (F19) |
+| `/dome_nav/events` | `std_msgs/String` (JSON) | `dome_nav`'s slam_manager; teleop on only; how each map save ended (F21) |
 
 **The Nav2 and explorer inputs are optional.** With Nav2 not running the page looks as it
 does without them. With teleop on, the viewer can also send Nav2 one goal at a
@@ -76,7 +77,7 @@ Display names and abbrevs for objects come from `dome_semantic`'s
 
 None reach the base directly. Velocities and the stop go to dome2's
 `twist_mux`, the only publisher of `/cmd_vel` (dome2's F14); goals go to Nav2,
-and the command bank's to the explorer:
+the command bank's to the explorer, and its Save map to slam_manager:
 
 | Topic | Type | When |
 |---|---|---|
@@ -88,6 +89,7 @@ and the command bank's to the explorer:
 | `/explore_area` (action goal) | `dome_nav_msgs/ExploreArea` | teleop on, on Start survey (F19) |
 | `/explore_area/_action/cancel_goal` (service call) | `action_msgs/CancelGoal` | teleop on, on Stop survey, and on each `/stop` true while a survey started here runs (F19) |
 | `/explore_area/_action/get_result` (service call) | `ExploreArea` result | teleop on, once per finished survey (F19) |
+| `/dome_nav/save_map` (service call) | `std_srvs/Trigger` | teleop on, on Save map (F21) |
 
 ### Teleop
 
@@ -137,6 +139,11 @@ and the command bank's to the explorer:
   A survey started elsewhere is left to its starter.
 - **Go to is greyed while a survey runs**: its goal would override the
   explorer's.
+- **Save map** (F21): calls slam_manager's `/dome_nav/save_map`, as `dm save-map`
+  does, saving over the map of the same name. The reply says only that the save
+  started; its ending comes on `/dome_nav/events`, so the page shows every save's,
+  whoever asked. Nothing moves, so it also works while stopped and during a survey.
+  Greyed while a save runs or slam_manager isn't answering.
 
 ### The master stop (F06)
 

@@ -177,8 +177,8 @@ the same day.
 
 - **First in the live panel**, left of the map (F20), only with teleop on:
   buttons that ask the robot to do something. The map's view buttons stay at its bottom left.
-- **Small buttons, three to a row** (26 px high), so more commands fit as they
-  are added. *The robot moves* in amber in the panel's head.
+- **Small buttons, all alike, two to a row** (26 px high; three to a row until
+  F21): the survey's two, then Go to and Save map. *The robot moves* in amber in the panel's head.
 - **Start survey** (dark, filled), **Stop survey** (red outline), **Go to**
   (teal while aiming). A greyed button says why on hover.
 - **One line under the buttons** for the survey: "Ready", its progress
@@ -186,6 +186,10 @@ the same day.
   before the explorer's first count, and how the last one ended: done (green),
   stopped, blocked, failed or lost (red). "Started outside this page" when it
   wasn't started here.
+
+- **Save map** (F21, 2026-12-17; plain outline). Its own line, under the survey's,
+  says "Saving the map…", then saved (green) with the map's name, not saved or not
+  confirmed (red), each with the time. No line until there is something to say.
 
 ## Master stop
 

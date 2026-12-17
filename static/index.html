@@ -41,8 +41,10 @@
             <button class="cmd go" id="startSurvey"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Start survey</button>
             <button class="cmd end" id="stopSurvey"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>Stop survey</button>
             <button class="cmd aim" id="goto" aria-pressed="false" title="Then click the map: the robot drives there"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="8" r="1.6"/></svg>Go to</button>
+            <button class="cmd" id="saveMap"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 2h2.4v5h2.6L8 11 4.2 7h2.6zM3 12.2h10V14H3z"/></svg>Save map</button>
           </div>
           <div class="run-line" id="surveyLine" aria-live="polite"></div>
+          <div class="run-line" id="saveLine" aria-live="polite" hidden></div>
         </div>
       </section>
 
@@ -181,6 +183,7 @@
 <script src="/static/teleop.js"></script>
 <script src="/static/stop.js"></script>
 <script src="/static/commands.js"></script>
+<script src="/static/save_map.js"></script>
 <script src="/static/goto.js"></script>
 <script src="/static/nav.js"></script>
 <script src="/static/costmap.js"></script>

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # test_survey_state — the command bank's survey decisions, without ROS (F19)
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-16
-# Updated: 2026-12-16
+# Updated: 2026-12-17
 # Open Source Under MIT license
 
 import pytest
 
+from dome_viz.commands import COMMANDS, command_of
 from dome_viz.survey_state import (
     ABORTED,
     CANCELED,
@@ -17,7 +18,6 @@ from dome_viz.survey_state import (
     STOPPED,
     SUCCEEDED,
     SurveyState,
-    command_of,
 )
 
 
@@ -138,7 +138,7 @@ def test_with_nothing_running_stop_is_not_offered(state):
     assert not state.message(now_s=1.0)["can_stop"]
 
 
-@pytest.mark.parametrize("name", ["start_survey", "stop_survey"])
+@pytest.mark.parametrize("name", COMMANDS)
 def test_a_known_command_is_read(name):
     assert command_of({"type": "command", "name": name}) == name
 

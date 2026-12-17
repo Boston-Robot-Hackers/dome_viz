@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_page_look — the map page's look, read from its files (F18, F19, F20)
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-16
-# Updated: 2026-12-16
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """The page has no browser test harness, so the look itself is checked by eye
 (TF18.5). These check what can be read from the files: every theme defines the
@@ -14,8 +14,8 @@ import re
 
 import pytest
 
-from dome_viz.bridge_node import NO_SURVEY
-from dome_viz.survey_state import COMMANDS
+from dome_viz.bridge_node import NO_MAP_SAVE, NO_SURVEY
+from dome_viz.commands import COMMANDS
 
 STATIC = pathlib.Path(__file__).resolve().parents[1] / "static"
 THEME_OPENINGS = {
@@ -83,7 +83,7 @@ def section(html: str, element_id: str) -> str:
     return html[start : html.index("</section>", start)]
 
 
-@pytest.mark.parametrize("button_id", ["startSurvey", "stopSurvey", "goto"])
+@pytest.mark.parametrize("button_id", ["startSurvey", "stopSurvey", "goto", "saveMap"])
 def test_the_command_buttons_sit_in_the_commands_panel(button_id):
     assert f'id="{button_id}"' in section(static_text("index.html"), "commands")
 
@@ -100,12 +100,17 @@ def test_the_commands_panel_comes_first_in_the_live_panel():
 
 
 def test_the_page_sends_only_commands_the_bridge_reads():
-    sent = set(re.findall(r'name: "([a-z_]+)"', static_text("commands.js")))
+    scripts = static_text("commands.js") + static_text("save_map.js")
+    sent = set(re.findall(r'name: "([a-z_]+)"', scripts))
     assert sent == set(COMMANDS)
 
 
-def test_the_page_handles_the_message_the_bridge_sends():
-    assert f"handlers.{NO_SURVEY['type']} =" in static_text("commands.js")
+@pytest.mark.parametrize(
+    ("message", "script"),
+    [(NO_SURVEY, "commands.js"), (NO_MAP_SAVE, "save_map.js")],
+)
+def test_the_page_handles_the_message_the_bridge_sends(message, script):
+    assert f"handlers.{message['type']} =" in static_text(script)
 
 
 def test_commands_js_loads_between_stop_js_and_goto_js():

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # survey_state — what the command bank knows about the explorer's survey (F19)
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-16
-# Updated: 2026-12-16
+# Updated: 2026-12-17
 # Open Source Under MIT license
 """The survey's state, kept apart from ROS so it can be tested alone.
 
@@ -39,16 +39,6 @@ OUTCOME_NAMES = {
     STOPPED: "stopped",
     NO_TARGETS_BLOCKED: "blocked",
 }
-COMMANDS = ("start_survey", "stop_survey")
-
-
-def command_of(message: dict) -> str:
-    """The command a page's `{"type": "command", "name": ...}` names; raises if
-    it names none of `COMMANDS`."""
-    name = message["name"]
-    if name not in COMMANDS:
-        raise ValueError(f"not a command: {name!r}")
-    return name
 
 
 @dataclass

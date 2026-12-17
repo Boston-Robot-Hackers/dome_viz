@@ -6,8 +6,8 @@ trail, and the camera.
 
 It only watches the robot, apart from a Stop button that is always there and one
 exception you have to ask for: launched with `--teleop True`, the page gains a
-Drive panel and a Commands panel (Start and Stop survey, Go to) that move the
-robot.
+Drive panel and a Commands panel (Start and Stop survey, Go to, which move the
+robot, and Save map).
 
 ## Installation
 
@@ -65,6 +65,9 @@ map's own view buttons.
   is. The panel shows the survey's progress and how it ended.
 - **Go to**: press it, then click the map, and Nav2 drives the robot there.
   Greyed while a survey runs, whose goals it would override.
+- **Save map** saves the map being made, as `dm save-map` does, over the saved one
+  of the same name. Nothing moves. A line says how the last save ended, whoever
+  asked for it. Greyed when no map is being made, as with `dm nav2`.
 - **STOP also ends a survey this page started**, so Release doesn't send the
   robot off again.
 
