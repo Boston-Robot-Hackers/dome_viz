@@ -62,7 +62,7 @@ the tests (TF22.7) for what is built. Order is the rank file's (dome2's `stack/b
 - **Explainers, left for the user:** keep or drop the four `viz01` numbers in
   `placing-sensing-on-the-map.md` (measured without a go); its worked ray gives
   −0.002, not the −0.004 printed; it and the floor plan one run long (about
-  5,500 words). `CLAUDE.md` does not mention `algorithm.md` yet.
+  5,500 words).
 - **`bridge_node.py` is 423 lines**, over the style guide's ~300 again; a split
   needs the user's go.
 
