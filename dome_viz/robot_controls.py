@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # robot_controls — the bridge's only outputs to the robot: drive and master stop
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-16
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """Publishes what `Teleop` and `MasterStop` decide, on the bridge's node.
 
@@ -20,8 +20,12 @@
   a replay. It hears `/stop`, tells every page its value, and `push_stop`, on
   its own timer, publishes what `MasterStop` says is due: `/stop` itself, and
   the zeros on `/cmd_vel_stop`. The server's callback only presses the button
-  under the lock, as with drive. Nothing here releases by itself: a stop holds
-  when the bridge shuts down.
+  under the lock, as with drive. **It releases once, at startup**
+  (`MasterStop.released_at_start`), so the state is known and a lock left by a
+  viewer that died while stopped is cleared. After that nothing here releases
+  by itself: a stop holds when the bridge shuts down.
+- **At shutdown** `stop_if_driving` publishes the zero still owed to a robot
+  that was being driven.
 """
 
 import threading

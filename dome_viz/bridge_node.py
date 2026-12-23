@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 27
+# Version: 28
 # Created: 2026-11-14
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -30,6 +30,8 @@ thread the moment a page opens.
   and retried on the pose timer until TF reaches its stamp; a newer scan
   replaces it. A blocking wait cannot work: the TF listener shares this
   single-threaded executor.
+- **The local costmap (F12) waits the same way**, in `pending_costmap`: it is
+  placed by its own frame and stamp, and retried on the pose timer.
 - **The camera pictures are `camera_feed`'s**, and **everything that drives
   or stops the robot is `robot_controls`'s**, except the Go to button's goals,
   which are `go_to`'s, and the command bank's survey, `survey`'s (F19), and Save

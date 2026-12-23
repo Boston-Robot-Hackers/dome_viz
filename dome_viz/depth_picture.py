@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # depth_picture — colours a depth image so the camera panel can show it (F16)
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-16
-# Updated: 2026-12-16
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """Distances in, a JPEG out, and the key the page draws under it.
 
-Settled on `~/mockups/depth_picture.html`, case A: a rainbow from red at `NEAR_M`
-to blue at `FAR_M`. Anything nearer or farther takes the end colour, and a
-pixel with no reading (0) is black.
+The input is a depth image in millimetres (`16UC1`); any other encoding
+raises. The colours are a rainbow from red at `NEAR_M` to blue at `FAR_M`:
+OpenCV's turbo, reversed, without its near-black ends. Anything nearer or
+farther takes the end colour, and a pixel with no reading (0) is black.
 
 This runs on the viewer VM, so the Pi only sends the distances.
 """

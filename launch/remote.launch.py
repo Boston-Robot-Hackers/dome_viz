@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # remote.launch.py — dome_viz's bridge and web page, on the remote computer
 # Author: Pito Salas and Claude Code
-# Version: 10
+# Version: 11
 # Created: 2026-11-15
-# Updated: 2026-12-10
+# Updated: 2026-12-23
 # Open Source Under MIT license
 #
 # Usage:
@@ -26,7 +26,8 @@ through `params`, which are the two mechanisms observed to work.
 
 **`--teleop True` lets the page drive the robot**, by publishing `/cmd_vel_page`.
 It is off by default because the page has no login: with it on, anyone who
-can open the page can move the robot. dome2's `viz` subsystem turns it on.
+can open the page can move the robot. dome2's `station.launch.py` turns it on,
+when run with its `viz` switch.
 The bridge ignores it with `--replay True`, which `make replay` passes.
 
 **The Drive panel's speeds are in `config/bridge.yaml`**, passed as a

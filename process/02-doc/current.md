@@ -65,6 +65,16 @@ the tests (TF22.7) for what is built. Order is the rank file's (dome2's `stack/b
 - **I03 fixed, unchecked on the robot:** the bridge sends `/stop false` once at
   startup. After a viewer restart the page should not say "stop state unknown".
 
+- **Found while writing the explainers (2026-12-23), none fixed:**
+  - **I04**: after any Go to, STOP cancels every Nav2 goal, the explorer's too.
+  - **I05**: the status reads "live" before a new run has a map.
+  - **I06**: corner snapping makes zero-length walls.
+  - **I07**: walls refitted when they should be held (same map twice; origin
+    moved by part of a cell).
+  - **I08**: a goal or "exploring" can stay shown after Nav2 or the explorer goes.
+  - **I09**: a release not heard back is undone after 1 s (maybe only wording).
+  - **I10**: a joining page can get one trail point twice (harmless).
+
 ### Later
 
 - Measure the Pi's CPU with dome2's `station.launch.py` (TF01's and TF05's

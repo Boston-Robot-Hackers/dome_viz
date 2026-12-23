@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # floor_plan — clean an occupancy grid into a floor, wall segments and clutter
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-11-14
-# Updated: 2026-12-14
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """Turn slam_toolbox's `/map` into what the page draws.
 
@@ -14,7 +14,8 @@ Each update:
    become free; `fill_single_holes`: an unknown cell with three or four free
    neighbours becomes free.
 3. Wall cells -> points at cell centres in `map` metres, fitted to straight
-   lines by `wall_fit`. Points no line uses are clutter.
+   lines by `wall_fit`. The points a line uses go out as
+   the wall cells the page draws under the lines (F18); the rest are clutter.
 
 **Steady walls.** A `FloorPlanner` lives for one run and remembers the last
 fit, so the page doesn't flicker as SLAM refines the map every few seconds:

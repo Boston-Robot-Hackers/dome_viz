@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 # view_state — robot data in, the page's JSON messages out
 # Author: Pito Salas and Claude Code
-# Version: 15
+# Version: 16
 # Created: 2026-11-14
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """Everything the page shows, kept as plain state and sent as JSON messages.
 
 The bridge calls one `on_*` method per incoming message, with the current
-time, and broadcasts what it returns. It calls `tick` about once a second
-(status, and targets whose "lost" flag and age change with time alone), and
-`snapshot` for a page that has just connected. Not thread-safe: the bridge
+time, and broadcasts what it returns. It calls `tick` about once a second:
+the status, the targets and the discovered objects (their ages change with
+time alone), and whatever `nav`, `frontiers`, `local_costmap` and the lights
+then clear or change. It calls `snapshot` for a page that has just connected.
+Not thread-safe: the bridge
 holds a lock around every call.
 
 **A base restart clears the trail.** Odometry starts again at zero, so a pose in
@@ -31,6 +33,9 @@ after every source has been silent for over RUN_GAP_S, starts a new run: a
 fresh floor planner, trail and graph series, and the run ticker restarts.
 `has_run_map` is cleared too: until this run's first map, the bridge places
 the robot with `odom` standing in for `map`.
+**A clock that goes back starts one too.** When a replay restarts, node time
+drops by more than CLOCK_BACK_S and everything heard lies in the future;
+`forget_the_future` drops it, so the next message starts a new run.
 
 Messages, by `type`:
 
