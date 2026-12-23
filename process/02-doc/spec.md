@@ -51,6 +51,7 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 |---|---|---|
 | `/map` | `nav_msgs/OccupancyGrid` | slam_toolbox (`dome_nav`) |
 | `/semantic/targets` | `dome_semantic_msgs/SemanticTargetArray` | `dome_semantic` |
+| `/semantic/discovered` | `dome_semantic_msgs/DiscoveredObjectArray` | `dome_semantic`'s discovery node; every object it holds, with its status (F22) |
 | `/tf`, `/tf_static` (`map → base_footprint`) | `tf2_msgs/TFMessage` | SLAM + `dome2` |
 | `/telemetry/battery` | `dome_telemetry_msgs/BatteryStats` | `dome_telemetry` (2 Hz, when launched with `b`) |
 | `/odom` | `nav_msgs/Odometry` | `dome2` (EKF) |
@@ -156,8 +157,9 @@ the command bank's to the explorer, and its Save map to slam_manager:
 - **The stop holds until released**, even when the page or the bridge goes
   away. While stopped, the bridge republishes it once a second, so a
   restarted twist_mux locks again.
-- **Every Stop on the page is this one** (F15): the top bar's, the Drive
-  panel's and `Esc`. Only the top bar's button releases.
+- **Every Stop on the page is this one** (F15): the top bar's and the Drive
+  panel's. Only the top bar's button releases. No key stops: `Esc` did until
+  2026-12-18, and caused stops nobody meant.
 - **Never on replay**, like teleop.
 
 ## Dependencies

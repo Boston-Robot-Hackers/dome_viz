@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 26
+# Version: 27
 # Created: 2026-11-14
-# Updated: 2026-12-17
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -40,7 +40,9 @@ thread the moment a page opens.
 - **Nav2 (F04)**: the action status, `/plan` and the
   explorer's status feed `view.nav` directly, never `heard`, so a goal
   cannot start a run. `nav_inputs` does the converting. The explorer's
-  markers feed `view.frontiers` the same way (F08).
+  markers feed `view.frontiers` the same way (F08), and dome_semantic's
+  discovered objects `view.discovered` (F22); a list with a schema this
+  viewer was not built for is skipped and logged once.
 - **Function lights (F05) add no subscription.** Evidence the view does not
   already get goes to `view.saw`: a raw `/scan` (before TF places it), a
   fresh `map -> odom` on the pose timer, any explorer status, and, on the
@@ -60,7 +62,7 @@ from pathlib import Path
 import rclpy
 from action_msgs.msg import GoalStatusArray
 from ament_index_python.packages import get_package_share_directory
-from dome_semantic_msgs.msg import SemanticTargetArray
+from dome_semantic_msgs.msg import DiscoveredObjectArray, SemanticTargetArray
 from dome_telemetry_msgs.msg import BatteryStats
 from nav_msgs.msg import OccupancyGrid, Odometry
 from nav_msgs.msg import Path as PlanPath
@@ -96,7 +98,12 @@ from dome_viz.nav_inputs import (
     plan_points_of,
 )
 from dome_viz.robot_controls import RobotControls
-from dome_viz.robot_inputs import occupancy_of, scan_of, targets_of
+from dome_viz.robot_inputs import (
+    discovered_of,
+    occupancy_of,
+    scan_of,
+    targets_of,
+)
 from dome_viz.run_history import Pose2D
 from dome_viz.survey import Survey
 from dome_viz.tf_poses import TfPoses
@@ -109,6 +116,7 @@ ROBOT_FRAME = "base_footprint"
 NAV_STATUS_TOPIC = "/navigate_to_pose/_action/status"
 PLAN_TOPIC = "/plan"
 LOCAL_COSTMAP_TOPIC = "/local_costmap/costmap"
+DISCOVERED_TOPIC = "/semantic/discovered"  # dome_semantic's discovery (F22)
 EXPLORE_TOPIC = "/explore/status"
 EXPLORE_MARKERS_TOPIC = "/explore/markers"
 NO_SURVEY = {"type": "survey", "is_on": False}
@@ -194,6 +202,9 @@ class BridgeNode(Node):
             SemanticTargetArray, "/semantic/targets", self.take_targets, 10
         )
         self.create_subscription(
+            DiscoveredObjectArray, DISCOVERED_TOPIC, self.take_discovered, 10
+        )
+        self.create_subscription(
             BatteryStats, "/telemetry/battery", self.take_battery, 10
         )
         self.create_subscription(Odometry, "/odom", self.take_odom, 10)
@@ -267,6 +278,14 @@ class BridgeNode(Node):
 
     def take_targets(self, array: SemanticTargetArray) -> None:
         self.feed(self.view.on_targets, targets_of(array))
+
+    def take_discovered(self, array: DiscoveredObjectArray) -> None:
+        try:
+            objects = discovered_of(array)
+        except ValueError as error:
+            self.get_logger().warning(f"{DISCOVERED_TOPIC} skipped: {error}", once=True)
+            return
+        self.feed(self.view.discovered.on_objects, objects)
 
     def take_battery(self, stats: BatteryStats) -> None:
         self.feed(self.view.on_battery, stats.percent, stats.power_w)

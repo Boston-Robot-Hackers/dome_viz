@@ -108,7 +108,7 @@
     if (world.plan || world.robot) {
       drawGrid();
       if (world.plan) drawWalls();
-      drawOrigin(); drawLaser(); drawFrontiers(); viz.onDrawCostmap(); drawTrail(); viz.onDrawRoute(); drawRobot();
+      drawOrigin(); drawLaser(); drawFrontiers(); viz.onDrawCostmap(); drawTrail(); viz.onDrawFound(); viz.onDrawRoute(); drawRobot();
     }
     drawScale();
     viz.onDraw();
@@ -196,18 +196,19 @@
   }
 
   // Clutter in grey, wall points in ink, then the fitted lines over the points
-  // as a 7 cm yellow marker (F18). In the light theme the marker multiplies, so
+  // as a 4 cm see-through yellow marker (F18). In the light theme the marker multiplies, so
   // the points show through it.
   function drawWalls() {
     const plan = world.plan;
     const cell = plan.resolution_m * state.scale;
     ctx.globalAlpha = isOffline() ? .55 : 1;
     drawCells(plan.clutter, css("--clutter"), Math.max(1.5, cell * .5));
-    drawCells(plan.wall_cells, css("--wall-point"), Math.max(2, cell * .9));
+    drawCells(plan.wall_cells, css("--wall-point"), Math.max(2, cell * .75));
+    if (!state.showWallLines) { ctx.globalAlpha = 1; return; }
     ctx.save();
     ctx.globalCompositeOperation = css("--wall-blend") === "multiply" ? "multiply" : "source-over";
     ctx.strokeStyle = css("--wall"); ctx.lineCap = "round";
-    ctx.lineWidth = Math.max(3, .07 * state.scale);
+    ctx.lineWidth = Math.max(2, .04 * state.scale);
     ctx.beginPath();
     for (const [x1, y1, x2, y2] of plan.walls) {
       const [a, b] = toScreen(x1, y1), [c, d] = toScreen(x2, y2);

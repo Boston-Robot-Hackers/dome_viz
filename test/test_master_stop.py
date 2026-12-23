@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_master_stop — the stop's rules: state, zeros, release, republish
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-05
-# Updated: 2026-12-05
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """`MasterStop`, with time passed in by hand."""
 
@@ -133,3 +133,14 @@ def test_release_is_not_undone_before_it_is_heard(stop):
     stop.press_release(REPUBLISH_S - 0.05)
     events = run(stop, REPUBLISH_S - 0.05, REPUBLISH_S + 0.5)
     assert stop_values(events) == [False]
+
+
+def test_the_bridge_releases_once_at_startup():
+    """I03: nothing else publishes /stop, so the bridge says false once."""
+    stop = MasterStop.released_at_start(0.0)
+    events = run(stop, 0.0, 5.0)
+    assert stop_values(events) == [False]
+    assert zero_times(events) == []
+    assert stop.state == UNKNOWN  # until its own false is heard
+    stop.on_heard(False, 0.1)
+    assert stop.state == OFF

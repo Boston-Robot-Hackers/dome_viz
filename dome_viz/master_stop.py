@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # master_stop — the rules for the page's Stop and Release, free of ROS
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-05
-# Updated: 2026-12-05
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """Decides what to publish on `/stop` and `/cmd_vel_stop`, and when (F06).
 
@@ -18,6 +18,10 @@ decides what the bridge publishes each time its timer calls `due`:
   twist_mux sends no zero of its own when the lock turns on, so these are
   what halt a moving robot. It works from any state, unknown included.
 - **Release** owes `/stop` false, cancels any zeros still owed, owes none.
+- **At startup the bridge releases** (`released_at_start`, I03): `/stop`
+  false is owed once. Nothing else publishes `/stop`, so without it the state
+  stays unknown, and a lock left by a viewer that died while stopped (the
+  lock never times out) would hold the robot unseen.
 - **While on**, `/stop` true is due whenever nothing has been heard or sent
   on it for `REPUBLISH_S`. A restarted twist_mux starts unlocked; this puts
   the lock back. It also keeps alive a stop that someone else published.
@@ -54,6 +58,13 @@ class MasterStop:
         self.zeros_owed = 0
         self.next_zero_s = 0.0
         self.last_seen_s = -math.inf
+
+    @classmethod
+    def released_at_start(cls, now_s: float) -> "MasterStop":
+        """A stop that owes one `/stop` false: the bridge's startup (I03)."""
+        stop = cls()
+        stop.press_release(now_s)
+        return stop
 
     def on_heard(self, is_stopped: bool, now_s: float) -> bool:
         """A value arrived on `/stop`; returns whether the state changed."""

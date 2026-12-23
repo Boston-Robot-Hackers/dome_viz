@@ -2,28 +2,39 @@
 
 ## Open
 
-### Status when we left off (2026-12-16, night)
+### Status when we left off (2026-12-22)
 
-- **F20 is built as two panels and the user approved the look** (TF20.11): a
-  live panel left of the map (Commands, camera, Drive; 300 px), Run and
-  Objects tabs right of it (360 px), graph time labels at the two ends only.
-  All TF20 steps done; 462 tests pass. **Closed 2026-12-16.**
-- **F12 closed;** its block is deleted from dome2's rank file.
-- **Mockups moved out of the repo** to `~/mockups/` (`notes.md`).
-- **dome2's rank-file edits are uncommitted** in dome2 (F12 deleted; F15–F18
-  ranked). F19 is unranked.
-- **F19 is built;** TF19.8 on the robot is left (**the robot moves**).
+- **F22's map layer and *Found* list are built** (TF22.0–TF22.4), checked on
+  the `f22a` replay: **Found**, **Maybe** and **Rejected** view buttons, a Key
+  entry each, details in the Objects tab. Clicking an object **on the map** is
+  not checked yet, only in the list.
+- **F14 closed, not built** (F22 replaces it). **F23, F24 drafted**, both work
+  in dome_semantic, neither approved.
+- **I03 fixed** (`/stop false` once at startup), not yet seen on the robot.
+  **`Esc` no longer stops the robot.**
+- Wall lines are thinner, see-through and can be hidden; wall points smaller.
+- 492 tests pass.
 
 ### Next
 
-**Approved to start: nothing more to code.** What is left needs the user, at
-the robot or at a replay. Order is the rank file's (dome2's `stack/backlog-rank.md`).
+**Approved to start: F22.** Next: the user's look on the `f22a` replay, then
+the tests (TF22.7) for what is built. Order is the rank file's (dome2's `stack/backlog-rank.md`).
+
+**Approved**
+
+- **F22** (discovered objects on the map and the camera picture): look
+  settled (`results/TF22-results.md`); TF22.2–TF22.4 built. The camera overlay
+  (TF22.5, TF22.6) waits on F23.
 
 **Ready, not approved**
 
+- **F23** (dome_semantic publishes each object's pixel box): draft, filed here,
+  work in dome_semantic.
+- **F24** (dome_semantic sends a rotated footprint): draft, filed here; stage 2
+  of F22's symbols.
 - **F11**: TF11.4's live replay, then close; C (TF11.5) is optional.
-- **F13, F14**: proposed; each needs its look settled, and a choice on where
-  the depth-marks work runs.
+- **F13**: proposed; needs its look settled, and a choice on where the
+  depth-marks work runs (could use F23's message shape).
 
 **Waiting on something**
 
@@ -33,17 +44,26 @@ the robot or at a replay. Order is the rank file's (dome2's `stack/backlog-rank.
 - **TF09.0** (the user, at the ESP32): unplug, agent-stop and replug timings
   (`results/TF09-results.md`); then **TF09.6**, the live light.
 - **TF10.5** (the robot, with `dome_vision` and `floor_clutter`): F10's demo.
+- **TF21.5** (the simulator, then the robot with `dm slam`): the Save map button.
 - **TF15.3, TF16.3, TF17.7** (the robot): the one-stop check; depth's Wi-Fi
   cost; Go to on the robot.
 
 ### Chores
 
 - **Check the dotted trail** after a hard reload (35–90 % opacity).
-- **Literate docs stale (2026-12-16):** 01, 02, 04, 05, 06, 07, 08, 11, 12, 13,
-  14, 17 and X02. No doc yet: `camera_feed`, `depth_picture`, `frontiers`,
-  `goal_point`, `go_to`, `local_costmap`, `page_urls`, `pictures`,
-  `robot_controls`, `survey`, `survey_state`, and `commands.js`, `costmap.js`,
-  `goto.js`, `stop.js`. Run `/literate` when asked.
+- **Literate docs stale (2026-12-22):** 01, 02, 04–09, 11–14, 17, 18, X01, X02
+  and X03. No doc yet: `camera_feed`, `depth_picture`, `discovered`,
+  `frontiers`, `goal_point`, `go_to`, `local_costmap`, `map_save`,
+  `map_save_state`, `page_urls`, `pictures`, `robot_controls`, `survey`,
+  `survey_state`, and `commands.js`, `costmap.js`, `found.js`, `goto.js`,
+  `save_map.js`, `stop.js`, `tabs.js`. Run `/literate` when asked.
+- **`bridge_node.py` is 423 lines**, over the style guide's ~300 again; a split
+  needs the user's go.
+
+### Open issues
+
+- **I03 fixed, unchecked on the robot:** the bridge sends `/stop false` once at
+  startup. After a viewer restart the page should not say "stop state unknown".
 
 ### Later
 
@@ -66,7 +86,6 @@ the robot or at a replay. Order is the rank file's (dome2's `stack/backlog-rank.
   untracked sourced file.
 
 ### Watch for
-
 
 - **The *Camera* age counts frames of any watched picture** (F10). With two
   pages on different pictures it can look fresh on a page whose own stopped.

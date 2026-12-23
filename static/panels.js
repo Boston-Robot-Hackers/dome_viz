@@ -143,7 +143,7 @@
       .sort((a, b) => a.seen_ago_s - b.seen_ago_s);
     const selected = world.targets.find((target) => target.id === state.selected);
     document.getElementById("objectsHead").textContent =
-      `Objects · ${world.targets.length}`;
+      `Can and cup detector · ${world.targets.length}`;
     document.getElementById("objectsBody").innerHTML = [
       selected ? detailBlock(selected) : "",
       '<div class="group-label">In view now</div>',

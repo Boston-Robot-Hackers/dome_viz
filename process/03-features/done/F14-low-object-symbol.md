@@ -1,6 +1,6 @@
 # F14 — A symbol on the map where a low object has been found
 
-**Status: PROPOSED, not approved.**
+**Status: CLOSED, not built (2026-12-22).** Replaced by F22, which draws the low objects dome_semantic F39 publishes on `/semantic/discovered`, so the viewer needs no clustering rule of its own. Closed by the user.
 
 **Priority**: not set (the user's call)
 

@@ -73,7 +73,7 @@ map's own view buttons.
 
 ### Master stop
 
-A red **STOP** sits in the top bar on every page, **teleop on or off**. Press it, or `Esc`, and **nothing drives the robot**: not the pad, the arrows, Nav2 or dome_control's behaviours.
+A red **STOP** sits in the top bar on every page, **teleop on or off**. Press it and **nothing drives the robot**: not the pad, the arrows, Nav2 or dome_control's behaviours.
 
 - **Release** lets them drive again. Whatever is still sending, Nav2 mid-goal for example, drives at once.
 - The stop needs dome2's base, whose `twist_mux` does the blocking. The page publishes `/stop` (`std_msgs/Bool`) and 5 zero velocities on `/cmd_vel_stop`.

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_page_look — the map page's look, read from its files (F18, F19, F20)
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-12-16
-# Updated: 2026-12-17
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """The page has no browser test harness, so the look itself is checked by eye
 (TF18.5). These check what can be read from the files: every theme defines the
@@ -92,6 +92,27 @@ def test_go_to_left_the_map_view_buttons():
     html = static_text("index.html")
     controls = html[html.index('class="controls"') : html.index('id="sidebar"')]
     assert 'id="goto"' not in controls
+
+
+def test_a_view_button_turns_the_wall_lines_on_and_off():
+    html = static_text("index.html")
+    controls = html[html.index('class="controls"') : html.index('id="sidebar"')]
+    assert 'id="wallLines" aria-pressed="true"' in controls
+    body = static_text("map_draw.js").split("function drawWalls()")[1]
+    assert body.index("state.showWallLines") < body.index('css("--wall")')
+
+
+@pytest.mark.parametrize(
+    "button_id, is_on",
+    [("showFound", "true"), ("showMaybe", "true"), ("showRejected", "false")],
+)
+def test_view_buttons_show_each_kind_of_found_object(button_id, is_on):
+    html = static_text("index.html")
+    controls = html[html.index('class="controls"') : html.index('id="sidebar"')]
+    assert f'id="{button_id}"' in controls
+    tag = re.search(rf'<button[^>]*id="{button_id}"[^>]*>', controls).group(0)
+    assert f'aria-pressed="{is_on}"' in tag
+    assert f'"{button_id}"' in static_text("found.js")
 
 
 def test_the_commands_panel_comes_first_in_the_live_panel():
@@ -218,3 +239,9 @@ def test_the_graphs_sit_two_by_two():
     assert re.search(
         r"\.graphs \{[^}]*grid-template-columns: 1fr 1fr;", static_text("app.css")
     )
+
+
+def test_no_key_sends_the_master_stop():
+    """Esc stopped the robot when meant for something else (2026-12-18)."""
+    for name in ("stop.js", "teleop.js", "app.js"):
+        assert '"Escape"' not in static_text(name), name

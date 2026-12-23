@@ -112,6 +112,17 @@ but **not `/map` or the camera image**. For replay, either record new bags
 with `/map` and `/oak/image_annotated_compressed` added, or run `slam_toolbox`
 on the VM against the bag's `/scan`.
 
+**`f22a` (2026-12-22) has all of it**, `/semantic/discovered` included. Replay
+it on its own ROS domain, so its `/tf` and `/map` cannot reach the robot:
+`ROS_DOMAIN_ID=77 make replay BAG=~/.dome/bags/f22a`.
+
+## `DiscoveredObject` changed layout without a new `schema_version`
+
+dome_semantic_msgs `10df697` added `name` and `description` and left
+`schema_version` at 1. A machine built before it reads garbage fields and the
+version check cannot tell. **Rebuild `dome_semantic_msgs` on the VM and the Pi
+together** (F22).
+
 ## The viewer is a VM on the Mac mini
 
 **Decided 2026-11-13.** `dome_viz` runs in an Ubuntu VM in VMware on the Mac

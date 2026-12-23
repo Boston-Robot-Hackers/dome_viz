@@ -15,13 +15,13 @@
 
   const state = {
     scale: 80, cx: 0, cy: 0,       // px per metre, view centre in map metres
-    follow: false, showLaser: true, selected: null, isSquared: true,
+    follow: false, showLaser: true, showWallLines: true, selected: null, isSquared: true,
     isSocketOpen: false, robotState: "not_connected", isTeleopOn: false, teleopSpeeds: undefined,
   };
   const world = {
     plan: null, robot: null, trail: [], trailMax: 2000, laser: null,
     targets: [], series: {}, runMax: 1800, status: null, nav: null, frontiers: [],
-    localCostmap: null,
+    localCostmap: null, discovered: [],
   };
 
   // The seam to the other scripts, which replace these hooks:
@@ -30,7 +30,8 @@
   // `onCameraFrame` are panels.js's, as is `onDraw`, run after every repaint
   // so markers follow pan and zoom; `onDrawRoute`
   // (nav.js) draws on the canvas between the trail and the robot;
-  // `onDrawCostmap` (costmap.js) draws the blocked cells under the trail.
+  // `onDrawCostmap` (costmap.js) draws the blocked cells under the trail;
+  // `onDrawFound` (found.js) draws the discovered objects over the trail.
   const api = {
     world, state, ctx, canvas, stage,
     drawMap: () => {},
@@ -39,6 +40,7 @@
     onDraw: () => {},
     onDrawRoute: () => {},
     onDrawCostmap: () => {},
+    onDrawFound: () => {},
     onCameraFrame: () => {},
     send: (message) => socket?.readyState === WebSocket.OPEN
       && socket.send(JSON.stringify(message)),
@@ -306,6 +308,11 @@
   document.getElementById("laser").onclick = (event) => {
     state.showLaser = !state.showLaser;
     event.currentTarget.setAttribute("aria-pressed", state.showLaser);
+    requestDraw();
+  };
+  document.getElementById("wallLines").onclick = (event) => {
+    state.showWallLines = !state.showWallLines;
+    event.currentTarget.setAttribute("aria-pressed", state.showWallLines);
     requestDraw();
   };
 

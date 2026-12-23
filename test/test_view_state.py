@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 13
+# Version: 14
 # Created: 2026-11-14
-# Updated: 2026-12-14
+# Updated: 2026-12-22
 # Open Source Under MIT license
 
 import base64
@@ -272,6 +272,7 @@ def test_snapshot_has_what_a_new_page_needs():
         "nav",
         "frontiers",
         "local_costmap",
+        "discovered",
         "lights",
         "run",
         "status",

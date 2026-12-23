@@ -1,12 +1,12 @@
-// stop.js — the master stop in the top bar (F06): Stop, Release, and Esc.
+// stop.js — the master stop in the top bar (F06): Stop and Release.
 //
 // The bridge says in a `master_stop` message whether the control exists
 // (never on a replay) and what was last heard on `/stop`: "unknown", "on" or
 // "off". The page draws only that. A click sends `stop` or `release` and waits
 // to hear the result, so every page always shows the robot's real state.
 //
-// STOP is pressable in every state, unknown included. Esc stops from anywhere
-// on the page; nothing on the keyboard releases.
+// STOP is pressable in every state, unknown included. No key stops or
+// releases: Esc did, and stopped the robot when meant for something else.
 //
 // Loaded after panels.js, because it wraps the `onPanels` hook that panels.js
 // installs on `window.domeViz`.
@@ -28,9 +28,6 @@
 
   button.addEventListener("click", () => {
     viz.send({ type: isStopped() ? "release" : "stop" });
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && state.stop.isOn) viz.send({ type: "stop" });
   });
 
   function render() {

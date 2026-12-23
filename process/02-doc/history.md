@@ -340,3 +340,33 @@
   approved the look.
 - **F20 closed** (`/close-feature 20`): 41 page tests pass; task and feature files
   moved to `done/`.
+
+## 2026-12-17
+
+- **F21, the Save map button**, built: `map_save.py`, `map_save_state.py`,
+  `save_map.js`; buttons two to a row. 485 tests passed on the Pi. TF21.5
+  (the simulator, then the robot) is left.
+
+## 2026-12-18
+
+- **I03 fixed:** the bridge sends `/stop false` once at startup, so the page
+  learns the stop's state, and a lock left by a dead viewer is cleared.
+- **`Esc` no longer stops the robot:** it fired when meant for something else.
+
+## 2026-12-22
+
+- **Object view after the can and cup detector goes:** `/oak/image_annotated`
+  and `/semantic/targets` both come from that detector, which is to be
+  deprecated. **F22** (discovered objects from dome_semantic F39 on the map
+  and the camera picture) approved. **F23** drafted: dome_semantic projects
+  each object into the picture, the browser draws it (the user chose this
+  split).
+- **F14 closed, not built:** replaced by F22, since F39 publishes the low
+  objects itself.
+- **F22's map layer and *Found* list built** (TF22.0–TF22.4) and checked on
+  the `f22a` replay: `discovered.py`, `found.js`, and **Found**, **Maybe** and
+  **Rejected** view buttons (`results/TF22-results.md`).
+- **F24** drafted: a rotated footprint for each object, from dome_semantic.
+- **Wall lines** thinner and see-through, with a view button to hide them; wall
+  points smaller. Asked for on the live robot.
+- 492 tests pass on the VM.

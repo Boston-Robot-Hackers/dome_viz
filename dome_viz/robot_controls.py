@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # robot_controls — the bridge's only outputs to the robot: drive and master stop
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-16
-# Updated: 2026-12-16
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """Publishes what `Teleop` and `MasterStop` decide, on the bridge's node.
 
@@ -107,10 +107,13 @@ class RobotControls:
         return Teleop(limits, fast_limits)
 
     def master_stop_if_on(self) -> MasterStop | None:
-        """The stop's rules, or None on a replay, for the reason teleop is off."""
+        """The stop's rules, or None on a replay, for the reason teleop is off.
+
+        It starts by releasing, so the state is known from the first tick (I03).
+        """
         if self.is_replay:
             return None
-        return MasterStop()
+        return MasterStop.released_at_start(time.monotonic())
 
     def teleop_message(self) -> dict:
         """Whether the page may drive, and each arrow's speeds for its legend."""

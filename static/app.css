@@ -5,7 +5,7 @@
 :root {
   --unknown: #e6e8e4;      /* unexplored: the page itself */
   --floor: #fbfbf7;        /* free space */
-  --wall: rgb(255 214 0 / .85);  /* fitted wall lines: a yellow marker (F18) */
+  --wall: rgb(255 214 0 / .55);  /* fitted wall lines: a thin see-through yellow marker (F18) */
   --wall-point: #3d4652;   /* the occupied cells under the walls: ink (F18) */
   --wall-blend: multiply;  /* the marker over the points, like ink on paper */
   --surface: #ffffff;      /* panels */
@@ -20,6 +20,8 @@
   --clutter: #8b939c;
   --can: #c2410c;          /* object classes, from the approved mockup */
   --cup: #6b3fc4;
+  --found: #c2410c;        /* discovered objects (F22): the can's orange */
+  --rejected: #8b939c;     /* ruled-out discoveries: the clutter grey */
   --ok: #2f8f46;
   --warn: #b7791f;
   --bad: #c93c3c;
@@ -29,21 +31,21 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --unknown: #12161b; --floor: #232a33; --wall: rgb(255 222 60 / .80); --surface: #1a2027;
+    --unknown: #12161b; --floor: #232a33; --wall: rgb(255 222 60 / .50); --surface: #1a2027;
     --wall-point: #d9dfe6; --wall-blend: normal; --frontier: #60a5fa;
     --line: #313a45; --fg: #e8ecf0; --muted: #98a2ad; --robot: #3fc6cf; --trail: #f06aa8;
     --grid: rgb(217 223 230 / .10); --axis: #c3cbd4; --clutter: #6c7784;
-    --can: #f0804a; --cup: #a98bf0; --ok: #4fbf6a; --warn: #e0a83c; --bad: #ee6a6a;
+    --can: #f0804a; --cup: #a98bf0; --found: #f0804a; --rejected: #6c7784; --ok: #4fbf6a; --warn: #e0a83c; --bad: #ee6a6a;
     --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .35);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --unknown: #12161b; --floor: #232a33; --wall: rgb(255 222 60 / .80); --surface: #1a2027;
+  --unknown: #12161b; --floor: #232a33; --wall: rgb(255 222 60 / .50); --surface: #1a2027;
   --wall-point: #d9dfe6; --wall-blend: normal; --frontier: #60a5fa;
   --line: #313a45; --fg: #e8ecf0; --muted: #98a2ad; --robot: #3fc6cf; --trail: #f06aa8;
   --grid: rgb(217 223 230 / .10); --axis: #c3cbd4; --clutter: #6c7784;
-  --can: #f0804a; --cup: #a98bf0; --ok: #4fbf6a; --warn: #e0a83c; --bad: #ee6a6a;
+  --can: #f0804a; --cup: #a98bf0; --found: #f0804a; --rejected: #6c7784; --ok: #4fbf6a; --warn: #e0a83c; --bad: #ee6a6a;
   --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .35);
   color-scheme: dark;
 }
@@ -244,9 +246,13 @@ canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: b
 .k-blocked { fill: var(--bad); fill-opacity: .6; stroke: none; }
 .k-route { fill: none; stroke: var(--robot); stroke-width: 1.8; stroke-dasharray: 3 2.5; }
 .k-flag { fill: var(--robot); stroke: var(--robot); stroke-width: 1.4; stroke-linejoin: round; }
-.k-wall { stroke: var(--wall); stroke-width: 3.5; stroke-linecap: round; mix-blend-mode: var(--wall-blend); }
+.k-wall { stroke: var(--wall); stroke-width: 2.5; stroke-linecap: round; mix-blend-mode: var(--wall-blend); }
 .k-wall-point { fill: var(--wall-point); }
 .k-cell { fill: var(--clutter); }
+.k-found { fill: var(--found); }
+.k-maybe { fill: none; stroke: var(--found); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.k-ruled-out { fill: none; stroke: var(--rejected); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.k-ruled-out-cross { stroke: var(--rejected); stroke-width: 1.3; }
 .k-ray { stroke: var(--robot); stroke-width: 1; opacity: .35; }
 .k-hit { fill: var(--robot); opacity: .6; }
 .k-axis { fill: none; stroke: var(--axis); stroke-width: 2; }
@@ -270,6 +276,12 @@ canvas#map { position: absolute; inset: 0; width: 100%; height: 100%; display: b
 .obj .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .obj .when { font-family: var(--font-data); font-size: 11px; color: var(--muted); }
 .obj[data-lost="true"] .id, .obj[data-lost="true"] .name { opacity: .6; }
+.obj.found { --cls: var(--found); grid-template-columns: 20px 40px 1fr auto; }
+.obj .swatch { width: 16px; height: 16px; }
+.obj .when { white-space: nowrap; }
+.group-label .count { font-family: var(--font-data); }
+.detail.found { --cls: var(--found); }
+.detail .why { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
 
 .detail {
   margin: 4px 6px 8px; padding: 10px 12px; border-radius: 8px;

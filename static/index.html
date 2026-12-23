@@ -24,7 +24,7 @@
     <div class="lights" id="lights" hidden aria-label="Robot functions"></div>
     <div class="mstop-box" id="mstopBox" hidden>
       <span class="mstop-state" id="mstopState"></span>
-      <button class="mstop" id="mstop" data-stop="unknown" title="Esc also stops"></button>
+      <button class="mstop" id="mstop" data-stop="unknown"></button>
     </div>
     <div class="state" id="state" data-state="offline">
       <button class="status-line" id="statusLine" aria-expanded="false" aria-controls="statusDetails"></button>
@@ -130,7 +130,11 @@
           <button class="btn" id="fit">Fit map</button>
           <button class="btn" id="follow" aria-pressed="false">Follow robot</button>
           <button class="btn" id="laser" aria-pressed="true" title="Show what the laser sees right now">Laser</button>
+          <button class="btn" id="wallLines" aria-pressed="true" title="Show the straightened yellow lines drawn along the walls">Wall lines</button>
           <button class="btn" id="costmap" aria-pressed="false" title="Show the cells Nav2 treats as blocked near the robot">Costmap</button>
+          <button class="btn" id="showFound" data-kind="found" aria-pressed="true" title="Show the objects discovery is sure of">Found</button>
+          <button class="btn" id="showMaybe" data-kind="maybe" aria-pressed="true" title="Show the objects seen, but not yet from enough places">Maybe</button>
+          <button class="btn" id="showRejected" data-kind="rejected" aria-pressed="false" title="Show what discovery ruled out: seen through, on a wall, or where the laser never saw">Rejected</button>
           <button class="btn" id="square" aria-pressed="true" title="Turn the view so the room's walls run straight across and down">Square up</button>
         </div>
       </div>
@@ -151,8 +155,13 @@
         <div class="graphs" id="graphs"></div>
       </section>
 
-      <section class="panel" data-tab="objects" aria-label="Objects found">
-        <div class="panel-head"><h2 id="objectsHead">Objects</h2></div>
+      <section class="panel" data-tab="objects" aria-label="Objects discovery found">
+        <div class="panel-head"><h2 id="foundHead">Objects</h2></div>
+        <div class="objects-body" id="foundBody"></div>
+      </section>
+
+      <section class="panel" data-tab="objects" aria-label="Objects the can and cup detector confirmed">
+        <div class="panel-head"><h2 id="objectsHead">Can and cup detector</h2></div>
         <div class="objects-body" id="objectsBody"></div>
       </section>
 
@@ -167,6 +176,9 @@
           <li><svg viewBox="0 0 28 20" aria-hidden="true"><rect x="4" y="8" width="4" height="4" class="k-wall-point"/><rect x="9" y="8.5" width="4" height="4" class="k-wall-point"/><rect x="14" y="8" width="4" height="4" class="k-wall-point"/><rect x="19" y="7.5" width="4" height="4" class="k-wall-point"/><path d="M4 10 H24" class="k-wall"/></svg>A wall: the map's wall cells, with the straight line fitted to them</li>
           <li><svg viewBox="0 0 28 20" aria-hidden="true"><rect x="6" y="9" width="3" height="3" class="k-cell"/><rect x="13" y="6" width="3" height="3" class="k-cell"/><rect x="19" y="11" width="3" height="3" class="k-cell"/></svg>Clutter: occupied cells that are not a wall</li>
           <li><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M3 10 L24 3 M3 10 L25 10 M3 10 L24 17" class="k-ray"/><circle cx="24" cy="3" r="1.6" class="k-hit"/><circle cx="25" cy="10" r="1.6" class="k-hit"/><circle cx="24" cy="17" r="1.6" class="k-hit"/></svg>What the laser sees right now</li>
+          <li><svg viewBox="0 0 28 20" aria-hidden="true"><rect x="7.5" y="3.5" width="13" height="13" rx="3" class="k-found"/></svg>An object the robot found, to scale, with its number</li>
+          <li><svg viewBox="0 0 28 20" aria-hidden="true"><rect x="7.5" y="3.5" width="13" height="13" rx="3" class="k-maybe"/></svg>Maybe an object: seen, not yet from enough places</li>
+          <li><svg viewBox="0 0 28 20" aria-hidden="true"><rect x="7.5" y="3.5" width="13" height="13" rx="3" class="k-ruled-out"/><path d="M11 7l6 6M17 7l-6 6" class="k-ruled-out-cross"/></svg>Ruled out: seen through, on a wall, or where the laser never saw (press Rejected)</li>
           <li><span class="marker key-marker" style="--cls: var(--can)"><span class="pin"></span><span class="chip"><svg aria-hidden="true"><use href="#ic-can"/></svg>CN1</span></span>An object, with its class and ID</li>
           <li><span class="marker key-marker" data-lost="true" style="--cls: var(--can)"><span class="pin"></span><span class="chip"><svg aria-hidden="true"><use href="#ic-can"/></svg>CN1</span></span>An object not seen recently</li>
           <li><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M6 14 H24 M6 14 V2" class="k-axis"/><circle cx="6" cy="14" r="3" class="k-origin"/></svg>The map's origin, 0, 0, and its x and y axes</li>
@@ -187,6 +199,7 @@
 <script src="/static/goto.js"></script>
 <script src="/static/nav.js"></script>
 <script src="/static/costmap.js"></script>
+<script src="/static/found.js"></script>
 <script src="/static/lights.js"></script>
 <script src="/static/tabs.js"></script>
 </body>
