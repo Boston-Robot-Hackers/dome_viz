@@ -2,17 +2,19 @@
 
 ## Open
 
-### Status when we left off (2026-12-22)
+### Status when we left off (2026-12-23)
 
-- **F22's map layer and *Found* list are built** (TF22.0–TF22.4), checked on
-  the `f22a` replay: **Found**, **Maybe** and **Rejected** view buttons, a Key
-  entry each, details in the Objects tab. Clicking an object **on the map** is
-  not checked yet, only in the list.
-- **F14 closed, not built** (F22 replaces it). **F23, F24 drafted**, both work
-  in dome_semantic, neither approved.
-- **I03 fixed** (`/stop false` once at startup), not yet seen on the robot.
-  **`Esc` no longer stops the robot.**
-- Wall lines are thinner, see-through and can be hidden; wall points smaller.
+- **Five explainers written** under `.claude/algorithm.md`, in
+  `process/06-algorithms/`: floor plan, placing on the map, the master stop,
+  navigation state, and run, status and lights. Checked against `45631d4`:
+  all 72 pseudocode listings match their functions, step for step. **The
+  prose, stage tables and worked examples are not checked.**
+- **Seven issues found while writing them, I04 to I10, none fixed** (see
+  *Open issues*). I04 (STOP cancels every Nav2 goal) and I07 (walls refitted)
+  matter most.
+- **Seven module docstrings corrected** to match the code.
+- **F22** is where it was: map layer and *Found* list built (TF22.0–TF22.4);
+  clicking an object on the map is still unchecked.
 - 492 tests pass.
 
 ### Next
@@ -57,6 +59,10 @@ the tests (TF22.7) for what is built. Order is the rank file's (dome2's `stack/b
   `map_save_state`, `page_urls`, `pictures`, `robot_controls`, `survey`,
   `survey_state`, and `commands.js`, `costmap.js`, `found.js`, `goto.js`,
   `save_map.js`, `stop.js`, `tabs.js`. Run `/literate` when asked.
+- **Explainers, left for the user:** keep or drop the four `viz01` numbers in
+  `placing-sensing-on-the-map.md` (measured without a go); its worked ray gives
+  −0.002, not the −0.004 printed; it and the floor plan one run long (about
+  5,500 words). `CLAUDE.md` does not mention `algorithm.md` yet.
 - **`bridge_node.py` is 423 lines**, over the style guide's ~300 again; a split
   needs the user's go.
 

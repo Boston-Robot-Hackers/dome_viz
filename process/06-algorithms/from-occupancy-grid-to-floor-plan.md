@@ -1,12 +1,12 @@
 ---
 system: "One Occupancy Grid after another from the mapper goes in; for each, a Floor Plan comes out: straight Lines along the walls, the Wall Cells under them, the Clutter, and the room's Direction"
-version: 1
-last_update: 2026-12-22
+version: 2
+last_update: 2026-12-23
 ---
 
 # From Occupancy Grid to Floor Plan
 
-*Version 1. Last updated 2026-12-22.*
+*Version 2. Last updated 2026-12-23.*
 
 ## Abstract
 
@@ -256,10 +256,12 @@ Squaring is what rewards concentration: 10 points in one strip score
 - **In:** *points*, (N, 2) m; *resolution_m*, m
 - **Out:** an angle, rad, 0 to π/2
 
-1. *mask* ← a grid of *resolution_m* cells covering *points* with a
-   margin of 0.5 m, 1 in each cell that holds a point and 0 elsewhere
+1. *mask* ← a grid of *resolution_m* cells covering *points*, with a
+   margin of 0.5 m on the low side of each axis and about 2 cells on the
+   high side, 1 in each cell that holds a point and 0 elsewhere
 2. blur *mask* 3 times, each time averaging every cell with its two
-   neighbors along the rows and then along the columns
+   neighbors along the rows and then along the columns; at an edge the
+   neighbor is the cell at the opposite edge
 3. *grad_x*, *grad_y* ← the slope of *mask* along x and along y at each
    cell
 4. *weight* ← √(*grad_x*² + *grad_y*²)

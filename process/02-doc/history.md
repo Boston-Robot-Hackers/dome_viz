@@ -370,3 +370,16 @@
 - **Wall lines** thinner and see-through, with a view button to hide them; wall
   points smaller. Asked for on the live robot.
 - 492 tests pass on the VM.
+
+## 2026-12-23
+
+- **Module docstrings audited:** seven corrected (`robot_controls`,
+  `view_state`, `bridge_node`, `depth_picture`, `floor_plan`,
+  `remote.launch.py`, `__init__`).
+- **`.claude/algorithm.md` added** (the guide for Mechanism explainers) and
+  **five explainers written** in `process/06-algorithms/`, by five parallel
+  writers; pictures from `viz01`. All 72 pseudocode listings then checked
+  against the code at `45631d4`; three explainers corrected in small ways
+  (version 2).
+- **Issues I04 to I10 filed** from what the writers found; each confirmed by
+  reading the code or by running the planner over `viz01` and `f22a`.

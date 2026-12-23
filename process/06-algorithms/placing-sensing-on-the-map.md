@@ -1,12 +1,12 @@
 ---
 system: "Stamped Transforms between the robot's frames, lidar Scans and the navigation Costmap Window go in; the robot's Pose, its Trail, the lidar's Hits and the Blocked Cells, all in map coordinates, come out"
-version: 1
-last_update: 2026-12-22
+version: 2
+last_update: 2026-12-23
 ---
 
 # Placing What the Robot Senses on the Map
 
-*Version 1. Last updated 2026-12-22.*
+*Version 2. Last updated 2026-12-23.*
 
 ## Abstract
 
@@ -250,7 +250,7 @@ From the two `viz01` Poses above: `x` −3.572, `y` 0.815, `yaw` 1.422.
    - *yaw_rad* ← *parent.yaw_rad* + *child.yaw_rad*
 
 **PUSH-POSE.** Every 0.1 s: place what is waiting, then the robot
-(`bridge_node.py:364`).
+(`bridge_node.py:364`). Only this Mechanism's steps are listed.
 
 - **In:** nothing; it reads the Transform Store
 - **Out:** the calls below
@@ -265,7 +265,9 @@ From the two `viz01` Poses above: `x` −3.572, `y` 0.815, `yaw` 1.422.
    Pose this time
 7. ON-POSE(*robot_in_odom*, *map_from_odom*)
 
-**ON-POSE.** Record one Pose of the robot (`view_state.py:187`).
+**ON-POSE.** Record one Pose of the robot (`view_state.py:187`). Only this
+Mechanism's steps are listed: the arrival is first recorded as a sign of
+life, which belongs to another Mechanism.
 
 - **In:** *robot_in_odom*, *map_from_odom*, two Poses
 - **Out:** the robot record, and any Trail records
@@ -514,7 +516,9 @@ at (1.367, −0.004).
 5. ON-SCAN(*lidar_in_map*, *scan*)
 
 **ON-SCAN.** Turn a placed Scan into a laser record, at most five a
-second (`view_state.py:216`).
+second (`view_state.py:216`). Only this
+Mechanism's steps are listed: the arrival is first recorded as a sign of
+life, which belongs to another Mechanism.
 
 - **In:** *lidar_in_map*, a Pose; *scan*; *now_s*, the present time
 - **Out:** a laser record, or nothing

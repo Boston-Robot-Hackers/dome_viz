@@ -1,12 +1,12 @@
 ---
 system: "The navigation system's list of Goals with their states, its Plans and the Explorer's state go in; one summary of where the robot is going, how far it has left and how its last Goal ended comes out"
-version: 1
-last_update: 2026-12-22
+version: 2
+last_update: 2026-12-23
 ---
 
 # Inferring What Navigation Is Doing
 
-*Version 1. Last updated 2026-12-22.*
+*Version 2. Last updated 2026-12-23.*
 
 ## Abstract
 
@@ -363,6 +363,11 @@ points (task record).
    to *kept*
 5. **return** *kept*
 
+The last point is appended outside the spacing test because the test
+compares with the last kept point: a Goal 4 cm past a kept point would
+fail it and the Route would stop short of the Goal. Checked with a
+two-point path 1 cm long: both points are kept.
+
 **PATH-LENGTH-M.** The length of a path (`nav_state.py:69`).
 
 - **In:** *points*, a list of (x, y) in m
@@ -371,11 +376,6 @@ points (task record).
 
 1. **return** the sum, over each pair of neighboring points *start* and
    *end*, of the distance from *start* to *end*
-
-The last point is appended outside the spacing test because the test
-compares with the last kept point: a Goal 4 cm past a kept point would
-fail it and the Route would stop short of the Goal. Checked with a
-two-point path 1 cm long: both points are kept.
 
 ### Tunable constants
 
