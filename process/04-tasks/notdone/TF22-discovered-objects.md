@@ -72,7 +72,8 @@ for each status, the selected highlight. Changed with the user until settled.
 
 ## TF22.6 — The robot's boxes over the camera picture
 
-**Description**: the default picture becomes `/oak/image/compressed`.
+**Description**: the default picture is already `/oak/image/compressed`
+(done by F25, TF25.1).
 Subscribe to the pixel-box topic only while a page shows the camera, as
 `camera_feed` does. The page draws the boxes matched to the picture by stamp,
 behind **Show objects**, and links them with the selection both ways.

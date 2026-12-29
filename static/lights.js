@@ -13,8 +13,8 @@
   const viz = window.domeViz;
   const NAMES = {
     esp32: "ESP32", base: "Base", lidar: "Lidar", localized: "Localized",
-    nav2: "Nav2", explore: "Explore", vision: "Vision", objects: "Objects",
-    battery: "Battery",
+    nav2: "Nav2", explore: "Explore", vision: "Vision",
+    detection: "Detection", discovery: "Discovery", objects: "Objects", battery: "Battery",
   };
   const WORDING = {
     working: "working", stopped: "stopped", not_seen: "not seen this run",

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 14
+# Version: 15
 # Created: 2026-11-14
-# Updated: 2026-12-22
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
 import base64
@@ -335,11 +335,13 @@ def test_a_source_quiet_past_quiet_s_turns_stopped():
 
 def test_saw_evidence_lights_its_function():
     state = ViewState(PROFILES)
-    for evidence in ("scan", "localized", "explore", "nav2", "vision"):
+    evidence_names = ("scan", "localized", "explore", "nav2")
+    evidence_names += ("vision", "detection", "discovery")
+    for evidence in evidence_names:
         state.saw(evidence, 0.0)
     states = lights_in(state.tick(1.0))
     lit = {light for light, light_state in states.items() if light_state == WORKING}
-    assert lit == {"lidar", "localized", "explore", "nav2", "vision"}
+    assert lit == {"lidar", *evidence_names[1:]}
 
 
 def test_the_esp32_light_goes_grey_green_red_while_base_stays_green():

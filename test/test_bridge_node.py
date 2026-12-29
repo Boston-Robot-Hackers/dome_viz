@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 21
+# Version: 22
 # Created: 2026-11-14
-# Updated: 2026-12-17
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """The bridge with a fake web server in place of the real one.
 
@@ -35,6 +35,7 @@ from visualization_msgs.msg import Marker, MarkerArray
 from dome_viz import bridge_node
 from dome_viz.bridge_node import NAV_STATUS_TOPIC, BridgeNode
 from dome_viz.class_labels import default_profile_path
+from dome_viz.function_lights import NOT_SEEN, STOPPED, WORKING
 from dome_viz.robot_controls import CMD_VEL_TOPIC, STOP_TOPIC, STOP_ZEROS_TOPIC
 from dome_viz.teleop import Direction
 from dome_viz.tf_poses import TF_STALE_S, WRONG_CLOCK_S
@@ -726,6 +727,46 @@ def test_tick_takes_graph_publishers_as_evidence(node, monkeypatch):
     node.push_tick()
     assert "nav2" in node.view.saw_s
     assert "vision" not in node.view.saw_s
+
+
+def light_after_tick(node, monkeypatch, *published: str) -> dict:
+    """One 1 s tick with publishers on `published` only; each light's state."""
+    monkeypatch.setattr(node, "count_publishers", lambda topic: int(topic in published))
+    # Evidence is dated by the clock; drop the earlier tick's, as QUIET_S would.
+    node.view.saw_s.clear()
+    node.push_tick()
+    return dict(node.view.lights.states)
+
+
+def test_vision_follows_the_cameras_image_publisher(node, monkeypatch):
+    states = light_after_tick(node, monkeypatch, "/oak/image/compressed")
+    assert states["vision"] == WORKING
+    assert light_after_tick(node, monkeypatch)["vision"] == STOPPED
+
+
+def test_the_detectors_topic_alone_is_detection_not_vision(node, monkeypatch):
+    states = light_after_tick(node, monkeypatch, "/oak/detections")
+    assert (states["vision"], states["detection"]) == (NOT_SEEN, WORKING)
+    assert light_after_tick(node, monkeypatch)["detection"] == STOPPED
+
+
+def test_discovery_follows_its_objects_publisher(node, monkeypatch):
+    states = light_after_tick(node, monkeypatch, "/semantic/discovered")
+    assert states["discovery"] == WORKING
+    assert light_after_tick(node, monkeypatch)["discovery"] == STOPPED
+
+
+def test_the_three_camera_lights_change_independently(node, monkeypatch):
+    def three(*published: str) -> tuple:
+        states = light_after_tick(node, monkeypatch, *published)
+        return states["vision"], states["detection"], states["discovery"]
+
+    camera, boxes = "/oak/image/compressed", "/oak/detections"
+    objects = "/semantic/discovered"
+    assert three(camera) == (WORKING, NOT_SEEN, NOT_SEEN)
+    assert three(camera, boxes) == (WORKING, WORKING, NOT_SEEN)
+    assert three(camera, objects) == (WORKING, STOPPED, WORKING)
+    assert three(boxes) == (STOPPED, WORKING, STOPPED)
 
 
 class FakeBoolPublisher:

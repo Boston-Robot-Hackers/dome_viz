@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # function_lights — which robot functions work, as the page's `lights` message
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-03
-# Updated: 2026-12-13
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """One light per key robot function, in three states (F05).
 
@@ -35,6 +35,8 @@ LIGHTS = (
     "nav2",
     "explore",
     "vision",
+    "detection",
+    "discovery",
     "objects",
     "battery",
 )

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # test_pictures — the list of camera pictures, and reading a page's pick
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-13
-# Updated: 2026-12-16
+# Updated: 2026-12-29
 # Open Source Under MIT license
+
+from pathlib import Path
 
 import pytest
 
@@ -39,7 +41,13 @@ def test_a_wish_names_its_topic():
 
 
 def test_a_wish_without_a_topic_means_the_default():
-    assert picture_wish_of({"type": "camera", "is_on": True}) == DEFAULT_PICTURE
+    wish = {"type": "camera", "is_on": True}
+    assert picture_wish_of(wish) == "/oak/image/compressed"
+
+
+def test_the_page_opens_on_the_same_default_as_the_bridge():
+    page = (Path(__file__).parent.parent / "static" / "panels.js").read_text()
+    assert f'const DEFAULT_PICTURE = "{DEFAULT_PICTURE}";' in page
 
 
 def test_the_camera_off_is_no_picture_whatever_the_topic():

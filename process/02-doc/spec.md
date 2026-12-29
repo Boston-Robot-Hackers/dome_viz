@@ -56,7 +56,7 @@ Everything is **cleaned up and less detailed than the raw topics** RViz shows.
 | `/telemetry/battery` | `dome_telemetry_msgs/BatteryStats` | `dome_telemetry` (2 Hz, when launched with `b`) |
 | `/odom` | `nav_msgs/Odometry` | `dome2` (EKF) |
 | `/scan` | `sensor_msgs/LaserScan` | lidar driver (`dome2`); already published, no extra Pi load |
-| any compressed picture being published; `/oak/image_annotated/compressed` by default | `sensor_msgs/CompressedImage` | `dome_vision`, `dome_nav` and others; each only while a page with its camera panel on has picked it (F10) |
+| any compressed image being published; `/oak/image/compressed` (the camera image with nothing drawn on it) by default (F25) | `sensor_msgs/CompressedImage` | `dome_vision`, `dome_nav` and others; each only while a page with its camera panel on has picked it (F10) |
 | `/oak/depth_small`, `/oak/depth` | `sensor_msgs/Image` | `dome_vision`; each only while a page has picked it; coloured here, on the VM (F16) |
 | `/plan` | `nav_msgs/Path` | Nav2 planner (`dome_nav`), only while navigating |
 | `/navigate_to_pose/_action/status` | `action_msgs/GoalStatusArray` | Nav2 `bt_navigator` |
@@ -161,6 +161,23 @@ the command bank's to the explorer, and its Save map to slam_manager:
   panel's. Only the top bar's button releases. No key stops: `Esc` did until
   2026-12-18, and caused stops nobody meant.
 - **Never on replay**, like teleop.
+
+## Function lights (F05)
+
+Each light is green (working), red (worked earlier in this run, not now) or
+grey (not seen in this run). Three are judged only from whether a topic has a
+publisher on the ROS graph, with no subscription added for them (F26):
+
+| Light | Green while | So green means |
+|---|---|---|
+| *Vision* | `/oak/image/compressed` has a publisher | the camera package `dome_vision` is running, can/cup detector on or off |
+| *Detection* | `/oak/detections` has a publisher | dome_vision's can/cup detector is running |
+| *Discovery* | `/semantic/discovered` has a publisher | dome_semantic's discovery node is running |
+
+A publisher shows that the node is up, not that messages are arriving. The
+bridge reads the graph on the viewer VM, so these add no work for the Pi. The
+full list of lights is in
+`process/03-features/done/F05-function-lights.md`.
 
 ## Dependencies
 

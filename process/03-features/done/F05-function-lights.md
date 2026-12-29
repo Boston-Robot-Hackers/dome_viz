@@ -28,7 +28,9 @@ that evidence is already at hand.
 | **Localized** | something is placing the robot on the map: SLAM, AMCL or slam_toolbox localization | `map -> odom` fresh in TF (20 Hz), already received |
 | **Navigation (Nav2)** | ready to take a goal, driving or idle | the navigator's action status has a publisher on the ROS graph |
 | **Exploring** | the explorer is alive | `/explore/status` fresh (about 1 Hz), already subscribed by F04 |
-| **Object detection** | the detector is up | `/oak/detections` has a publisher on the ROS graph |
+| **Vision** (changed by F26) | the camera package, `dome_vision`, is running, can/cup detector on or off | `/oak/image/compressed` has a publisher on the ROS graph |
+| **Detection** (added by F26) | `dome_vision`'s can/cup detector is running | `/oak/detections` has a publisher on the ROS graph |
+| **Discovery** (added by F26) | the discovery node of `dome_semantic` is running | `/semantic/discovered` has a publisher on the ROS graph |
 | **Object memory** | `dome_semantic` is keeping targets | `/semantic/targets` fresh (about 2 Hz, steady while still; TF05.0), already subscribed |
 | **Battery** | telemetry is fresh | `/telemetry/battery`, already subscribed |
 
@@ -54,9 +56,9 @@ A new run starts every light grey. User's call, 2026-12-02.
 is judged from topics the bridge already receives, or from the ROS graph,
 which the VM discovers anyway; reading it sends nothing to the Pi.
 
-- **Object detection is therefore presence only**: the detector publishing
-  at all, not detections arriving. Subscribing to `/oak/detections`, every
-  camera frame, would add Wi-Fi traffic from the Pi.
+- **Vision, Detection and Discovery are therefore presence only** (F26): the node has
+  a publisher, not that messages are arriving. Subscribing to the camera
+  image, every frame, would add Wi-Fi traffic from the Pi.
 - **Navigation is presence by nature**: Nav2 publishes nothing while idle.
 
 ## Not in scope

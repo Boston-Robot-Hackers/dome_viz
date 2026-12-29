@@ -6,18 +6,17 @@
 
 | Step | Title | Status |
 |---|---|---|
-| TF25.0 | Settle D1 to D3 with the user | not done |
-| TF25.1 | The default view is the plain image | not done |
-| TF25.2 | A stored *Labelled* pick | not done |
-| TF25.3 | Spec | not done |
-| TF25.4 | Tests | not done |
-| TF25.5 | Demo on the robot | not done |
+| TF25.0 | Settle D32 to D34 with the user | done: settled by the user, 2026-12-29 (D17) |
+| TF25.1 | The default view is the plain image | done (2026-12-29) |
+| TF25.2 | A stored *Labelled* pick | done (2026-12-29) |
+| TF25.3 | Spec | done (2026-12-29) |
+| TF25.4 | Tests | done (2026-12-29) |
+| TF25.5 | Demo on the robot | not done: needs the robot and the viewer |
 
-## TF25.0 — Settle D1 to D3 with the user
+## TF25.0 — Settle D32 to D34 with the user
 
-**Description**: the user answers F25's decisions. The only visible change is
-which existing view opens, so no prototype is needed unless the user chooses
-D1b.
+**Description**: settled by the user, 2026-12-29 (D17): D32a, D33a, D34a. The
+only visible change is which existing view opens, so no prototype.
 
 **Test**: none; a decision.
 
@@ -27,14 +26,15 @@ D1b.
 `dome_viz/pictures.py` and `static/panels.js`. Note in TF22.6 that this part
 is done.
 
-**Test** will check: a camera wish with no topic gives
-`/oak/image/compressed`.
+**Test** checks: a camera wish with no topic gives
+`/oak/image/compressed`, and `panels.js` has the same default.
 
 ## TF25.2 — A stored *Labelled* pick
 
-**Description**: with D3a, when the stored pick is
+**Description**: when the stored pick is
 `/oak/image_annotated/compressed` and the `pictures` message does not list it,
-drop the stored pick and use the default. Skip with D3b.
+drop the stored pick and use the default (D34). It waits until the message
+lists `/oak/image/compressed`: an empty list says nothing about the detector.
 
 **Test**: none automated; the repo has no browser test for `panels.js`.
 Checked by hand in TF25.5.

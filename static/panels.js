@@ -176,7 +176,9 @@
     "/oak/depth": "Depth, full size",
   };
   const pictureName = (topic) => PICTURE_NAMES[topic] ?? topic;
-  const DEFAULT_PICTURE = "/oak/image_annotated/compressed";
+  const DEFAULT_PICTURE = "/oak/image/compressed";
+  // Published only with dome_vision's can/cup detector on (F25).
+  const LABELLED_PICTURE = "/oak/image_annotated/compressed";
   let pictures = [];            // the topics being published now
   let depth = { topics: [], key: null };   // which are depth, and their scale (F16)
   let picked = DEFAULT_PICTURE;
@@ -194,13 +196,29 @@
   const sendCamera = () =>
     viz.send({ type: "camera", is_on: cameraToggle.checked, topic: picked });
 
+  // Asks for the picked image and takes down the one shown.
+  function showPick() {
+    sendCamera();
+    document.getElementById("picture")?.replaceChildren();
+    forgetFrame();
+  }
+
   function pick(topic) {
     picked = topic;
     try { localStorage.setItem("domeViz.picture", topic); } catch {}
-    sendCamera();
-    document.getElementById("picture").replaceChildren();   // not the old one
-    forgetFrame();
+    showPick();
     renderCamera();
+  }
+
+  // A stored *Labelled* pick would leave the panel empty with the detector
+  // off (F25). Dropped only once the plain image is listed: an empty list
+  // says nothing about the detector.
+  function dropLabelledPick() {
+    if (picked !== LABELLED_PICTURE || pictures.includes(LABELLED_PICTURE)) return;
+    if (!pictures.includes(DEFAULT_PICTURE)) return;
+    picked = DEFAULT_PICTURE;
+    try { localStorage.removeItem("domeViz.picture"); } catch {}
+    showPick();
   }
 
   function renderPictureList() {
@@ -262,6 +280,7 @@
   viz.handlers.pictures = (message) => {
     pictures = message.topics;
     depth = { topics: message.depth_topics, key: message.depth_key };
+    dropLabelledPick();
   };
   viz.handlers.camera = (message) => { arriving = message.topic; };
 

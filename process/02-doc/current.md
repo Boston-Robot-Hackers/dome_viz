@@ -27,6 +27,9 @@ the tests (TF22.7) for what is built. Order is the rank file's (dome2's `stack/b
 - **F22** (discovered objects on the map and the camera picture): look
   settled (`results/TF22-results.md`); TF22.2–TF22.4 built. The camera overlay
   (TF22.5, TF22.6) waits on F23.
+- **F25** (the camera panel opens on the plain image) and **F26** (*Vision*,
+  *Detection* and *Discovery* lights): built and tested (2026-12-29); the robot demos are
+  owed (TF25.5, TF26.5).
 
 **Ready, not approved**
 

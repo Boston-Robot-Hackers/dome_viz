@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 28
+# Version: 29
 # Created: 2026-11-14
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """ROS 2 node that turns the robot's topics into messages for the web page.
 
@@ -48,9 +48,10 @@ thread the moment a page opens.
 - **Function lights (F05) add no subscription.** Evidence the view does not
   already get goes to `view.saw`: a raw `/scan` (before TF places it), a
   fresh `map -> odom` on the pose timer, any explorer status, and, on the
-  1 s tick, a publisher on the graph for Nav2's status or `/oak/detections`
-  and the ESP32's node on the graph (F09). Reading the graph sends nothing to
-  the Pi.
+  1 s tick, a publisher on the graph for Nav2's status, the camera's
+  `/oak/image/compressed` (*Vision*), `/oak/detections` (*Detection*) or
+  `/semantic/discovered` (*Discovery*, F26), and the ESP32's node on the graph
+  (F09). Reading the graph sends nothing to the Pi.
 - Pushes are rate-limited inside `ViewState` already (the laser to ~5 Hz, the
   run graphs to ~1 point per 2 s) and it returns nothing when there is
   nothing new, so a fast topic cannot flood the browser.
@@ -123,7 +124,8 @@ EXPLORE_TOPIC = "/explore/status"
 EXPLORE_MARKERS_TOPIC = "/explore/markers"
 NO_SURVEY = {"type": "survey", "is_on": False}
 NO_MAP_SAVE = {"type": "map_save", "is_on": False}
-VISION_TOPIC = "/oak/detections"  # only its publisher is checked, never received
+VISION_TOPIC = "/oak/image/compressed"  # for the Vision light: publisher only
+DETECTION_TOPIC = "/oak/detections"  # for the Detection light: publisher only
 POSE_PERIOD_S = 0.1
 TICK_PERIOD_S = 1.0
 
@@ -377,7 +379,12 @@ class BridgeNode(Node):
         self.feed(self.view.on_pose, robot_in_odom, map_from_odom)
 
     def push_tick(self) -> None:
-        for light, topic in (("nav2", NAV_STATUS_TOPIC), ("vision", VISION_TOPIC)):
+        for light, topic in (
+            ("nav2", NAV_STATUS_TOPIC),
+            ("vision", VISION_TOPIC),
+            ("detection", DETECTION_TOPIC),
+            ("discovery", DISCOVERED_TOPIC),
+        ):
             if self.count_publishers(topic):
                 self.feed(self.view.saw, light)
         if is_esp32_listed(self.get_node_names_and_namespaces()):

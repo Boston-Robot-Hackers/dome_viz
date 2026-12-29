@@ -374,7 +374,8 @@ Measured from the VM on 2026-12-03 (TF05.0), robot standing still:
 - **`/explore/status`**: about 1 Hz, also while `IDLE`.
 - **Nav2 and vision**: one publisher each on
   `/navigate_to_pose/_action/status` and `/oak/detections` while up, none
-  when stopped.
+  when stopped. Since F26 *Vision* is judged from `/oak/image/compressed`
+  and `/oak/detections` judges *Detection*.
 - `ros2 topic hz` lost its output when stopped by `timeout`; count messages
   with a short script instead.
 

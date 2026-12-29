@@ -1,12 +1,12 @@
 ---
 system: "The time each kind of robot data last arrived goes in; where a Run starts, whether the robot is connected, and one three-state Light per robot function come out"
-version: 1
-last_update: 2026-12-22
+version: 2
+last_update: 2026-12-29
 ---
 
 # From Arrival Times to Run, Status and Lights
 
-*Version 1. Last updated 2026-12-22.*
+*Version 2. Last updated 2026-12-29.*
 
 ## Abstract
 
@@ -31,10 +31,10 @@ from "never seen in this Run".
 
 **Inputs and outputs.** The inputs are the arrivals of seven Sources (the
 map, the object list, the robot's pose, the laser scan, a camera picture,
-the battery reading, the odometry), six kinds of Evidence gathered by the
+the battery reading, the odometry), eight kinds of Evidence gathered by the
 viewer itself, and the clock. The outputs are the moment a Run starts,
 which empties everything the other Mechanisms have accumulated; the
-Status, sent to the page once a second; and the nine Lights, sent when one
+Status, sent to the page once a second; and the eleven Lights, sent when one
 changes.
 
 ## The stages
@@ -99,7 +99,7 @@ The seven Sources (`SOURCES`), with what counts as an arrival:
 | `battery` | a battery reading | 2 a second |
 | `odom` | an odometry reading, from the filter that fuses wheel and inertial data | 19.6 a second (measured) |
 
-The six kinds of Evidence, with how each is noted:
+The eight kinds of Evidence, with how each is noted:
 
 | Evidence | Noted when | Checked |
 |---|---|---|
@@ -107,12 +107,14 @@ The six kinds of Evidence, with how each is noted:
 | `localized` | a current transform from the map to the odometry frame is found | 10 times a second |
 | `explore` | the exploration software reports its state, which it does also while idle | on each report, about 1 a second (measured) |
 | `nav2` | the network's directory lists a program offering navigation's goal status | once a second |
-| `vision` | the directory lists a program offering the detector's output; the output itself is never received | once a second |
+| `vision` | the network's directory lists a program offering the camera image; the image itself is not received for this | once a second |
+| `detection` | the directory lists a program offering the can/cup detector's output; the output itself is never received | once a second |
+| `discovery` | the directory lists a program offering the label-free discovery object list | once a second |
 | `esp32` | the directory's list of running programs has the motor controller's program, `gendrv` | once a second |
 
 ### The algorithms
 
-**SAW.** Note one Evidence (`view_state.py:169`).
+**SAW.** Note one Evidence (`view_state.py:170`).
 
 - **In:** *evidence*, an Evidence name
 - **In:** *now_s*, the clock, s
@@ -178,7 +180,7 @@ empty ones. Those belong to other Mechanisms.
 ### The algorithms
 
 **HEARD.** Record one Source arrival and start a Run if it follows a
-quiet gap (`view_state.py:134`).
+quiet gap (`view_state.py:135`).
 
 - **In:** *source*, a Source name
 - **In:** *now_s*, the clock, s
@@ -197,7 +199,7 @@ quiet gap (`view_state.py:134`).
 8. return the emptied state
 
 **FORGET-THE-FUTURE.** Drop every recorded time when the clock has gone
-back (`view_state.py:160`).
+back (`view_state.py:161`).
 
 - **In:** *now_s*, the clock, s
 - **Out:** none; *heard_s*, *saw_s* and *run* may be emptied
@@ -209,7 +211,7 @@ back (`view_state.py:160`).
    sent ← none
 
 **LAST-SIGN-OF-LIFE-S.** The newest Sign of Life
-(`view_state.py:269`).
+(`view_state.py:270`).
 
 - **Out:** the largest time in *heard_s* and *saw_s* together, s; none
   when both are empty
@@ -270,7 +272,7 @@ Values from the hand-built example below, at the tick at 15 s: `state`
 
 ### The algorithms
 
-**STATUS-MESSAGE.** Build the Status (`view_state.py:246`).
+**STATUS-MESSAGE.** Build the Status (`view_state.py:247`).
 
 - **In:** *now_s*, the clock, s
 - **Out:** the Status
@@ -315,7 +317,7 @@ stays in it across a Run start made by HEARD.
 
 ### The idea
 
-Each of nine functions gets a Light in one of three states. Whether the
+Each of eleven functions gets a Light in one of three states. Whether the
 function works now is the same freshness test as the Status, applied to
 the one Source or Evidence that stands for it. The third state needs
 memory: a function that is not working is `stopped` if it worked earlier
@@ -344,7 +346,9 @@ Which Sign of Life stands for each Light (`LIGHT_EVIDENCE`):
 | `localized` | the robot is placed on the map | `localized` | Evidence |
 | `nav2` | navigation | `nav2` | Evidence |
 | `explore` | exploration | `explore` | Evidence |
-| `vision` | the object detector | `vision` | Evidence |
+| `vision` | the camera package | `vision` | Evidence |
+| `detection` | the can/cup detector | `detection` | Evidence |
+| `discovery` | label-free discovery | `discovery` | Evidence |
 | `objects` | the object list | `targets` | Source |
 | `battery` | battery readings | `battery` | Source |
 
@@ -358,13 +362,13 @@ the motor controller itself.
 | Field | Kind | Unit | Holds |
 |---|---|---|---|
 | `times_s` | mapping from name to scalar | s | `heard_s` and `saw_s` merged; a name in both takes the `saw_s` time. No Source and Evidence share a name today |
-| `is_working_by_light` | mapping from each of the nine Lights to boolean | none | whether that Light's Sign of Life is at most 5 s old |
-| `states` | mapping from each of the nine Lights to one of `working`, `stopped`, `not_seen` | none | the Lights; the output. Every Light is `not_seen` in a new Run |
+| `is_working_by_light` | mapping from each of the eleven Lights to boolean | none | whether that Light's Sign of Life is at most 5 s old |
+| `states` | mapping from each of the eleven Lights to one of `working`, `stopped`, `not_seen` | none | the Lights; the output. Every Light is `not_seen` in a new Run |
 
 ### The algorithms
 
 **IS-FRESH.** Whether one named time is recent enough
-(`view_state.py:108`).
+(`view_state.py:109`).
 
 - **In:** *heard_s*, a mapping from name to time, s
 - **In:** *name*, a Source or Evidence name
@@ -374,7 +378,7 @@ the motor controller itself.
 1. return true **if** *name* is in *heard_s* **and** *now_s* −
    *heard_s*[*name*] ≤ 5 s; otherwise false
 
-**LIGHTS-EVIDENCE.** One yes or no per Light (`view_state.py:274`).
+**LIGHTS-EVIDENCE.** One yes or no per Light (`view_state.py:275`).
 
 - **In:** *now_s*, the clock, s
 - **Out:** *is_working_by_light*
@@ -385,12 +389,12 @@ the motor controller itself.
       *now_s*)
 
 **UPDATE.** Apply one round of yes and no to the Lights
-(`function_lights.py:57`).
+(`function_lights.py:58`).
 
-- **In:** *is_working_by_light*; it must name exactly the nine Lights
+- **In:** *is_working_by_light*; it must name exactly the eleven Lights
 - **Out:** *states* for the page when any Light changed; otherwise nothing
 
-1. **if** the Lights named are not exactly the nine **then** stop with an
+1. **if** the Lights named are not exactly the eleven **then** stop with an
    error
 2. *changed* ← false
 3. **for each** *light*, *is_working* in *is_working_by_light* **do**
@@ -399,7 +403,7 @@ the motor controller itself.
    3. *states*[*light*] ← *state*
 4. return *states* **if** *changed*; otherwise nothing
 
-**NEXT-STATE.** The three-state rule (`function_lights.py:72`).
+**NEXT-STATE.** The three-state rule (`function_lights.py:73`).
 
 - **In:** *state*, the Light's present state
 - **In:** *is_working*, a boolean
@@ -409,7 +413,7 @@ the motor controller itself.
 2. **if** *state* = `not_seen` **then** return `not_seen`
 3. return `stopped`
 
-**TICK.** Once a second (`view_state.py:281`); only the steps of this
+**TICK.** Once a second (`view_state.py:282`); only the steps of this
 Mechanism are listed.
 
 - **In:** *now_s*, the clock, s
@@ -422,7 +426,7 @@ Mechanism are listed.
 ### A worked example
 
 Hand-built, not from a recording: the times below were fed to the
-Mechanism's own code, and the Status and three of the nine Lights read
+Mechanism's own code, and the Status and three of the eleven Lights read
 back. Before 44.5 s the clock runs forward; then it goes back, as when a
 recording is restarted.
 
@@ -456,7 +460,7 @@ because the clock going back emptied `heard_s`.
 ### What it gets wrong on its own
 
 - **A Light turns `stopped` 5 to 6 s after its last Sign of Life**, the
-  5 s plus the wait for the next tick. For the three Lights judged from
+  5 s plus the wait for the next tick. For the five Lights judged from
   the network's directory, add the time a dead program stays listed, which
   is unmeasured for the motor controller.
 - **A Sign of Life slower than once in 5 s would make its Light flicker.**

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # pictures — which camera pictures exist, and what a page may ask for (F10)
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-13
-# Updated: 2026-12-16
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """The pictures on the network, and a page's pick of one.
 
@@ -25,7 +25,7 @@ from collections.abc import Callable
 
 from dome_viz.depth_picture import depth_key
 
-DEFAULT_PICTURE = "/oak/image_annotated/compressed"
+DEFAULT_PICTURE = "/oak/image/compressed"
 PICTURE_TYPE = "sensor_msgs/msg/CompressedImage"
 DEPTH_PICTURES = ("/oak/depth_small", "/oak/depth")
 DEPTH_TYPE = "sensor_msgs/msg/Image"

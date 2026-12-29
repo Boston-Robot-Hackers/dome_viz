@@ -1,6 +1,7 @@
 # F25 — The camera panel shows a live image with the can/cup detector off
 
-**Status: DRAFT, not approved.**
+**Status: approved by the user, 2026-12-29 (D17). Built; the robot demo is
+owed (TF25.5).**
 
 **Priority**: not set (the user's call)
 
@@ -10,9 +11,9 @@
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: The camera panel's default view must show an image when the
 fixed-class can/cup detector is off, and the objects drawn over it must come
@@ -32,7 +33,7 @@ Asked for by the user on 2026-12-29 (decision D8: b).
   images, with no list of classes, and publishes them in the SLAM `map`
   frame.
 
-## Today
+## Before this feature
 
 - The default view is the annotated image: `dome_viz/pictures.py:28` and
   `static/panels.js:179` (`DEFAULT_PICTURE`), type
@@ -71,9 +72,11 @@ F22 is approved and already says that the default view becomes
 `/oak/image/compressed`. That change is made in TF22.6, which waits on F23.
 This feature makes the default change now, so the panel does not wait.
 
-## Decisions for the user
+## Decisions
 
-**D1. What the default view shows until discovery's boxes exist.**
+All three settled by the user, 2026-12-29 (D17), each as recommended (a).
+
+**D32. What the default view shows until discovery's boxes exist.**
 
 - **a. The plain image (recommended).** A small change in this repo only.
   F22 and F23 add the boxes later.
@@ -82,14 +85,14 @@ This feature makes the default change now, so the panel does not wait.
   browser draws.
 - c. Nothing until F22's boxes are built. The panel stays empty by default.
 
-**D2. Where the boxes are built.**
+**D33. Where the boxes are built.**
 
 - **a. In F22 and F23, as filed (recommended).** One place for one piece of
   work. F25 closes on the default view alone.
 - b. Move TF22.5, TF22.6 and F23 under F25. F25 is then not done until the
   boxes work.
 
-**D3. A browser that stored *Labelled* as its pick** (`static/panels.js:187`).
+**D34. A browser that stored *Labelled* as its pick** (`static/panels.js:187`).
 
 - **a. Forget that one stored pick when the annotated image is not being
   published, and show the plain image (recommended).** Otherwise that browser
@@ -115,7 +118,7 @@ viewer VM, `make view`.
 3. Open the view list.
 
 **Expected output**: step 1 shows the live plain image with no pick made.
-Step 2 does the same (with D3a). The list has no *Labelled* entry while the
+Step 2 does the same (D34). The list has no *Labelled* entry while the
 detector is off.
 
 ## Process Gate

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # view_state — robot data in, the page's JSON messages out
 # Author: Pito Salas and Claude Code
-# Version: 16
+# Version: 17
 # Created: 2026-11-14
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """Everything the page shows, kept as plain state and sent as JSON messages.
 
@@ -65,8 +65,8 @@ Messages, by `type`:
 - `lights`: see `function_lights`. Each light is working while its evidence
   is under QUIET_S old (LIGHT_EVIDENCE). Evidence the bridge has besides
   SOURCES — `map -> odom` found, a raw scan, the explorer's status, a
-  publisher on the graph for Nav2 or vision, and the ESP32's node on the
-  graph — is noted with `saw`, which never starts a run.
+  publisher on the graph for Nav2, vision, detection or discovery, and the
+  ESP32's node on the graph — is noted with `saw`, which never starts a run.
 """
 
 import math
@@ -100,6 +100,8 @@ LIGHT_EVIDENCE = {
     "nav2": "nav2",
     "explore": "explore",
     "vision": "vision",
+    "detection": "detection",
+    "discovery": "discovery",
     "objects": "targets",
     "battery": "battery",
 }
