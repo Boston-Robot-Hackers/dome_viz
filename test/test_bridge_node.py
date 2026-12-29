@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_bridge_node — topic callbacks, TF-less pose, camera subscription life
 # Author: Pito Salas and Claude Code
-# Version: 22
+# Version: 23
 # Created: 2026-11-14
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -19,7 +19,12 @@ import pytest
 import rclpy
 import yaml
 from action_msgs.msg import GoalStatus, GoalStatusArray
-from dome_semantic_msgs.msg import SemanticTarget, SemanticTargetArray
+from dome_semantic_msgs.msg import (
+    DiscoveredObject,
+    DiscoveredObjectArray,
+    SemanticTarget,
+    SemanticTargetArray,
+)
 from dome_telemetry_msgs.msg import BatteryStats
 from geometry_msgs.msg import Point, PoseStamped, TransformStamped
 from nav_msgs.msg import OccupancyGrid, Odometry
@@ -971,3 +976,64 @@ def test_save_map_is_offered_only_with_teleop_on(node, driving_node):
 
     assert offered(node) == [False]
     assert offered(driving_node) == [True]
+
+
+def a_discovered(status: int, schema_version: int = 1) -> DiscoveredObjectArray:
+    found = DiscoveredObject()
+    found.schema_version = schema_version
+    found.status = status
+    found.object_id = 12
+    found.center.x = 1.5
+    found.center.y = -0.5
+    found.size_m = 0.25
+    found.height_m = 0.5
+    found.sighting_count = 6
+    found.viewpoint_count = 3
+    found.hit_frames = 20
+    found.miss_frames = 4
+    found.name = "stool"
+    array = DiscoveredObjectArray()
+    array.objects = [found]
+    return array
+
+
+@pytest.mark.parametrize(
+    ("status", "word"),
+    [
+        (DiscoveredObject.STATUS_CANDIDATE, "candidate"),
+        (DiscoveredObject.STATUS_PROMOTED, "promoted"),
+        (DiscoveredObject.STATUS_DROPPED, "dropped"),
+        (DiscoveredObject.STATUS_WALL, "wall"),
+        (DiscoveredObject.STATUS_UNKNOWN, "unknown"),
+    ],
+)
+def test_discovered_objects_become_a_discovered_message(node, status, word):
+    node.take_discovered(a_discovered(status))
+    (entry,) = only(node.server, "discovered")["objects"]
+    assert (entry["id"], entry["status"], entry["name"]) == (12, word, "stool")
+    assert (entry["x"], entry["y"]) == (1.5, -0.5)
+    assert (entry["size_m"], entry["height_m"]) == (0.25, 0.5)
+    assert (entry["sightings"], entry["viewpoints"]) == (6, 3)
+    assert (entry["hits"], entry["misses"]) == (20, 4)
+
+
+@pytest.mark.parametrize(
+    "unreadable",
+    [
+        a_discovered(DiscoveredObject.STATUS_PROMOTED, schema_version=2),
+        a_discovered(status=99),
+    ],
+    ids=["another schema", "a status with no name"],
+)
+def test_a_discovered_list_the_bridge_cannot_read_is_skipped(
+    node, monkeypatch, unreadable
+):
+    """The objects already shown stay; the skip is said in the log."""
+    logger = FakeLogger()
+    monkeypatch.setattr(node, "get_logger", lambda: logger)
+    node.take_discovered(a_discovered(DiscoveredObject.STATUS_PROMOTED))
+    node.server.messages.clear()
+    node.take_discovered(unreadable)
+    assert [m for m in node.server.messages if m["type"] == "discovered"] == []
+    assert len(logger.warnings) == 1
+    assert [found.object_id for found in node.view.discovered.objects] == [12]

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_page_look — the map page's look, read from its files (F18, F19, F20)
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-12-16
-# Updated: 2026-12-22
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """The page has no browser test harness, so the look itself is checked by eye
 (TF18.5). These check what can be read from the files: every theme defines the
@@ -41,40 +41,66 @@ def light_and(theme: str) -> dict:
     return theme_vars(THEME_OPENINGS["light"]) | theme_vars(THEME_OPENINGS[theme])
 
 
-@pytest.mark.parametrize("theme", THEME_OPENINGS)
-def test_wall_points_have_their_own_colour_apart_from_clutter(theme):
-    colours = light_and(theme)
-    assert colours["--wall-point"] != colours["--clutter"]
-
-
 @pytest.mark.parametrize("theme", ["dark, from the system", "dark, chosen"])
-def test_each_dark_theme_sets_its_own_wall_frontier_and_blend(theme):
+def test_each_dark_theme_sets_its_own_occupied_and_frontier_colours(theme):
     own = theme_vars(THEME_OPENINGS[theme])
-    for name in ["--wall", "--wall-point", "--wall-blend", "--frontier"]:
+    for name in ["--occupied", "--frontier"]:
         assert name in own, name
 
 
 @pytest.mark.parametrize("theme", THEME_OPENINGS)
-def test_the_marker_blend_is_one_the_canvas_and_the_key_both_take(theme):
-    assert light_and(theme)["--wall-blend"] in {"multiply", "normal"}
+def test_frontiers_are_no_longer_the_old_yellow(theme):
+    assert light_and(theme)["--frontier"] != "#e8c400"
 
 
 @pytest.mark.parametrize("theme", THEME_OPENINGS)
-def test_frontiers_are_no_longer_the_old_yellow_nor_the_wall_colour(theme):
+def test_occupied_cells_stand_out_from_the_floor(theme):
     colours = light_and(theme)
-    assert colours["--frontier"] not in {"#e8c400", colours["--wall"]}
+    assert colours["--occupied"] != colours["--floor"]
 
 
-def test_the_marker_is_drawn_after_the_wall_points():
-    source = static_text("map_draw.js")
-    body = source[source.index("function drawWalls()") :]
-    assert body.index('css("--wall-point")') < body.index('css("--wall")')
+def test_the_map_draws_occupied_cells_only_with_no_lines_or_sorting():
+    """F27: no wall lines, no wall and clutter split, no Square up."""
+    html = static_text("index.html")
+    for gone in ['id="wallLines"', 'id="square"', 'class="k-wall"', 'class="k-cell"']:
+        assert gone not in html, gone
+    drawing = static_text("map_draw.js")
+    assert "plan.occupied" in drawing
+    for gone in ["plan.walls", "plan.wall_cells", "plan.clutter"]:
+        assert gone not in drawing, gone
+    for theme in THEME_OPENINGS:
+        assert not {"--wall", "--wall-point", "--clutter"} & set(light_and(theme))
 
 
-@pytest.mark.parametrize("key_class", ["k-wall", "k-wall-point", "k-cell"])
-def test_the_key_shows_walls_and_clutter_apart_with_styles_defined(key_class):
+def test_the_key_shows_an_occupied_cell_with_its_style_defined():
+    assert 'class="k-occupied"' in static_text("index.html")
+    assert ".k-occupied {" in static_text("app.css")
+
+
+def test_the_view_is_fixed_with_x_up_and_y_left():
+    """A quarter turn; `angle_rad` and the Square up setting are gone."""
+    source = static_text("app.js")
+    assert "const VIEW_ROT = Math.PI / 2;" in source
+    assert "isSquared" not in source
+    assert "angle_rad" not in source
+
+
+@pytest.mark.parametrize("key_class", ["k-found", "k-maybe", "k-ruled-out"])
+def test_the_key_shows_each_kind_of_found_object_with_styles_defined(key_class):
     assert f'class="{key_class}"' in static_text("index.html")
     assert f".{key_class} {{" in static_text("app.css")
+
+
+@pytest.mark.parametrize("theme", THEME_OPENINGS)
+def test_found_and_ruled_out_objects_have_colours_apart(theme):
+    colours = light_and(theme)
+    assert colours["--found"] != colours["--rejected"]
+
+
+def test_found_js_takes_the_discovered_message_and_loads_after_app_js():
+    html = static_text("index.html")
+    assert "handlers.discovered =" in static_text("found.js")
+    assert html.index("/static/app.js") < html.index("/static/found.js")
 
 
 def section(html: str, element_id: str) -> str:
@@ -92,14 +118,6 @@ def test_go_to_left_the_map_view_buttons():
     html = static_text("index.html")
     controls = html[html.index('class="controls"') : html.index('id="sidebar"')]
     assert 'id="goto"' not in controls
-
-
-def test_a_view_button_turns_the_wall_lines_on_and_off():
-    html = static_text("index.html")
-    controls = html[html.index('class="controls"') : html.index('id="sidebar"')]
-    assert 'id="wallLines" aria-pressed="true"' in controls
-    body = static_text("map_draw.js").split("function drawWalls()")[1]
-    assert body.index("state.showWallLines") < body.index('css("--wall")')
 
 
 @pytest.mark.parametrize(

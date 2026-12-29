@@ -1,5 +1,8 @@
 # TF11 Wall lines follow each wall's own angle, for Feature F11
 
+> **Superseded by F27 (2026-12-29).** The map no longer fits or draws wall
+> lines, so there is nothing for this feature to change. Kept for the record.
+
 **Status: version B approved by the user 2026-12-14; TF11.1 to TF11.4 built. C (TF11.5) is not approved.**
 
 **Date Created:** 2026-12-14

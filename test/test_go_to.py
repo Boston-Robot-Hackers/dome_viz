@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_go_to — goals sent and refused, and the cancel on a stop
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-16
-# Updated: 2026-12-16
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """`GoTo` alone, with its publisher and cancel client swapped for recorders.
 
@@ -28,6 +28,7 @@ from std_msgs.msg import Bool
 from dome_viz import bridge_node, go_to
 from dome_viz.bridge_node import BridgeNode
 from dome_viz.go_to import CANCEL_SERVICE, GOAL_TOPIC, IN_FLIGHT_S, GoTo
+from dome_viz.nav_state import ACTIVE, GoalData
 from dome_viz.run_history import Pose2D
 
 PAGE = object()
@@ -148,6 +149,60 @@ def test_an_empty_answer_for_an_old_goal_ends_the_cancelling(goer, monkeypatch):
 def test_a_stop_leaves_goals_that_were_not_ours(goer):
     goer.take_stop(Bool(data=True))
     assert not goer.canceller.answers
+
+
+def stops_cancelled(goer: GoTo) -> int:
+    goer.take_stop(Bool(data=True))
+    return len(goer.canceller.answers)
+
+
+def test_a_stop_after_our_goal_has_ended_cancels_nothing(goer):
+    """I04: the cancel means every goal, so it would end the explorer's."""
+    send(goer)
+    goer.on_goals([GoalData("ours", 5.0, ACTIVE)])
+    goer.on_goals([GoalData("ours", 5.0, "succeeded")])
+    goer.on_goals([GoalData("ours", 5.0, "succeeded"), GoalData("its", 9.0, ACTIVE)])
+    assert stops_cancelled(goer) == 0
+
+
+def test_a_stop_while_our_goal_runs_still_cancels_it(goer):
+    send(goer)
+    goer.on_goals([GoalData("ours", 5.0, ACTIVE)])
+    goer.on_goals([GoalData("ours", 5.0, ACTIVE)])
+    assert stops_cancelled(goer) == 1
+
+
+def test_a_goal_that_replaced_ours_is_not_cancelled(goer):
+    goer.on_goals([GoalData("old", 1.0, "succeeded")])
+    send(goer)
+    goer.on_goals([GoalData("old", 1.0, "succeeded"), GoalData("ours", 5.0, ACTIVE)])
+    goer.on_goals([GoalData("ours", 5.0, "aborted"), GoalData("its", 9.0, ACTIVE)])
+    assert stops_cancelled(goer) == 0
+
+
+def test_a_goal_running_before_ours_is_not_taken_for_ours(goer):
+    """The explorer's goal is still listed when ours goes out, then ends."""
+    goer.on_goals([GoalData("its", 1.0, ACTIVE)])
+    send(goer)
+    goer.on_goals([GoalData("its", 1.0, "aborted")])
+    assert stops_cancelled(goer) == 1
+
+
+def test_our_second_goal_is_cancelled_though_the_first_has_ended(goer):
+    send(goer)
+    goer.on_goals([GoalData("first", 5.0, ACTIVE)])
+    send(goer, (2.0, 2.0))
+    goer.on_goals([GoalData("first", 5.0, "aborted"), GoalData("second", 6.0, ACTIVE)])
+    assert stops_cancelled(goer) == 1
+
+
+def test_a_goal_nav2_never_listed_is_not_cancelled_later(goer, monkeypatch):
+    """Sent with Nav2 away: the goal listed long after is another's."""
+    send(goer)
+    later_s = time.monotonic() + IN_FLIGHT_S
+    monkeypatch.setattr(go_to, "time", SimpleNamespace(monotonic=lambda: later_s))
+    goer.on_goals([GoalData("its", 9.0, ACTIVE)])
+    assert stops_cancelled(goer) == 0
 
 
 def test_a_release_cancels_nothing(goer):

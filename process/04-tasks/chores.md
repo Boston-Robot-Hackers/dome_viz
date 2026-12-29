@@ -38,3 +38,4 @@ Running log of simple fixes and refactors (no spec or behavior change). `- [ ] <
 - [x] Wall lines: thinner (4 cm, min 2 px) and see-through (.55 light, .50 dark), and a "Wall lines" view button to hide them; asked for on the live robot, 2026-12-22.
 - [x] Wall points drawn at 75% of a map cell (was 90%), about 3.75 cm on a side; asked for on the live robot, 2026-12-22.
 - [x] Module docstrings brought in line with the code (2026-12-22): `robot_controls` (the startup release, I03), `view_state` (`tick`, a clock that goes back), `bridge_node` (the costmap waits for TF), `depth_picture` (a deleted mockup), `floor_plan` (wall cells), `remote.launch.py` (dome2's `station.launch.py`), and a docstring for `__init__`.
+- [x] I04 fixed (2026-12-29): a stop cancels Nav2's goals only while a Go to sent from the page is running; `go_to.py` follows its goal in Nav2's status list. Six tests.

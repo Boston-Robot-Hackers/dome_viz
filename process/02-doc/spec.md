@@ -120,8 +120,7 @@ the command bank's to the explorer, and its Save map to slam_manager:
 ### The command bank (F19)
 
 - **A bank of buttons that ask the robot to do something**, apart from the
-  map's own toolbar, which only changes the view (Square up, fit and the
-  layers). Commands are added one at a time; each is listed here.
+  map's own toolbar, which only changes the view (fit and the layers). Commands are added one at a time; each is listed here.
 - **Only with teleop on, and never on replay**, for Go to's reasons: the page
   has no login, and a command can make the robot move with nobody holding a
   control.

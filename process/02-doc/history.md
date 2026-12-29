@@ -383,3 +383,16 @@
   (version 2).
 - **Issues I04 to I10 filed** from what the writers found; each confirmed by
   reading the code or by running the planner over `viz01` and `f22a`.
+
+## 2026-12-29
+
+- **F25 and F26 built and tested** (commit `20898b7`): the plain camera view,
+  and the *Vision*, *Detection* and *Discovery* lights. Robot demos owed.
+- **F22:** the user's look on the `f22a` replay; 23 tests written for
+  TF22.2–TF22.4 (`test_discovered.py` is new).
+- **I04 fixed:** `GoTo.on_goals` follows the page's goal in Nav2's status
+  list, so a stop after it has ended sends no cancel. Six tests.
+- **F27 built:** the yellow wall lines, the wall and clutter split and Square
+  up removed; every occupied cell drawn; the view fixed with x up and y left.
+  `wall_fit.py` and `FloorPlanner` deleted.
+- **Closed as moot:** I06 and I07. **Superseded, in `deferred/`:** F11, F18.

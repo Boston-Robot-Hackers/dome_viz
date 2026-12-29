@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # view_state — robot data in, the page's JSON messages out
 # Author: Pito Salas and Claude Code
-# Version: 17
+# Version: 18
 # Created: 2026-11-14
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -30,7 +30,7 @@ such a restart new points can head in a wrong direction until SLAM corrects it.
 
 **Run start is a quiet gap.** The first robot message ever, or the first one
 after every source has been silent for over RUN_GAP_S, starts a new run: a
-fresh floor planner, trail and graph series, and the run ticker restarts.
+fresh trail and graph series, and the run ticker restarts.
 `has_run_map` is cleared too: until this run's first map, the bridge places
 the robot with `odom` standing in for `map`.
 **A clock that goes back starts one too.** When a replay restarts, node time
@@ -40,10 +40,8 @@ drops by more than CLOCK_BACK_S and everything heard lies in the future;
 Messages, by `type`:
 
 - `floor_plan`: `floor` is the grid as base64 bytes (row-major, row 0 at the
-  lowest y; 0 unknown, 1 free), plus wall segments, the wall cells under
-  them and the leftover clutter cells, all in `map` metres, and `angle_rad`,
-  the room's wall direction wrapped to plus or minus pi/4, which the page
-  turns the view by to square the walls up.
+  lowest y; 0 unknown, 1 free), plus `occupied`, the centre of every
+  occupied cell in `map` metres.
 - `targets`, `robot`, `laser`: positions in `map` metres. A target also
   carries its raw `label` — the detector's class, e.g. "can", *not* the
   profile's canonical "soda can" — which the page needs to choose that
@@ -72,7 +70,7 @@ Messages, by `type`:
 import math
 
 from dome_viz.discovered import Discovered
-from dome_viz.floor_plan import FloorPlanner, OccupancyData
+from dome_viz.floor_plan import OccupancyData, floor_plan_of
 from dome_viz.frontiers import Frontiers
 from dome_viz.function_lights import FunctionLights
 from dome_viz.local_costmap import LocalCostmap
@@ -118,7 +116,6 @@ class ViewState:
         self.profiles = profiles
         self.heard_s: dict = {}
         self.saw_s: dict = {}
-        self.planner = FloorPlanner()
         self.trail = Trail()
         self.nav = NavState()
         self.frontiers = Frontiers()
@@ -141,7 +138,7 @@ class ViewState:
         self.heard_s[source] = now_s
         if last_s is not None and now_s - last_s <= RUN_GAP_S:
             return []
-        self.planner, self.trail, self.run = FloorPlanner(), Trail(), RunSeries(now_s)
+        self.trail, self.run = Trail(), RunSeries(now_s)
         self.nav = NavState()
         self.frontiers = Frontiers()
         self.local_costmap = LocalCostmap()
@@ -176,7 +173,7 @@ class ViewState:
     def on_map(self, occupancy: OccupancyData, now_s: float) -> list:
         messages = self.heard("map", now_s)
         self.has_run_map = True
-        self.floor_plan = floor_plan_message(self.planner.update(occupancy))
+        self.floor_plan = floor_plan_message(floor_plan_of(occupancy))
         return [*messages, self.floor_plan]
 
     def on_targets(self, targets: list, now_s: float) -> list:

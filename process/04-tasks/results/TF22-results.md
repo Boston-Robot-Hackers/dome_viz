@@ -100,3 +100,29 @@ buttons, **Found**, **Maybe** and **Rejected** (off by default).
   leaves `textAlign` at "center".
 - **Not yet checked:** clicking an object on the map (only the list was
   clicked), and a schema mismatch on a live robot (unit-checked only).
+
+## TF22.2–TF22.4 — The user's look on the `f22a` replay (2026-12-29)
+
+- Replayed on ROS domain 77. The user was asked to check clicking an object
+  on the map, the **Found**, **Maybe** and **Rejected** view buttons,
+  selecting from the list, and the Key entry.
+- **The user's verdict: "it looks fine."** No changes asked for.
+- **Still not checked:** a schema mismatch on a live robot (unit-checked only).
+
+## TF22.7 — Tests for TF22.2–TF22.4 (2026-12-29)
+
+- **23 new tests; the suite is 520, all passing.**
+- `test_discovered.py` (new): the page message's values and ages, the newest
+  list replacing the last, the tick.
+- `test_bridge_node.py`: each of the five statuses becomes its word; a list
+  with another schema, or a status with no name, is skipped, warned about,
+  and leaves the shown objects as they were.
+- `test_view_state.py`: the snapshot carries the objects; they stay while
+  discovery is quiet; a new run empties them.
+- `test_page_look.py`: the three Key entries and their styles; found and
+  ruled-out colours differ in every theme; `found.js` takes the message.
+- **Not tested, and why:** the *Found* list's order and groups, the detail's
+  counts and a click on the map are all in `found.js`, and there is no
+  browser or JavaScript test harness (no `node` on the VM). They were checked
+  by eye on the replay.
+- **Still to write:** TF22.6's tests, once the overlay exists (waits on F23).

@@ -1,4 +1,4 @@
-// map_draw.js — paints the map canvas: floor, grid, walls, laser, frontiers, costmap, trail, robot.
+// map_draw.js — paints the map canvas: floor, grid, occupied cells, laser, frontiers, costmap, trail, robot.
 //
 // The expensive part of drawing is the floor raster, so it is built once per
 // map into an offscreen canvas and only rebuilt when a new `floor_plan`
@@ -21,7 +21,7 @@
   const PX_MAX = 8, PX_MIN = 2, RASTER_SIDE_MAX = 2048;
   const SMOOTH = { passes: 3, threshold: 0.42, edge: 0.05 };
   let px = PX_MAX, raster = null, rasterPlan = null, rasterTheme = "";
-  const themeKey = () => css("--floor") + css("--wall");
+  const themeKey = () => css("--floor") + css("--occupied");
 
   function boxBlur(src, w, h, passes) {
     let a = Float32Array.from(src), b = new Float32Array(w * h);
@@ -91,7 +91,7 @@
     if (state.follow && world.robot) { state.cx = world.robot.x; state.cy = world.robot.y; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    // Before the first map only the floor and walls are missing: the robot,
+    // Before the first map only the floor and its occupied cells are missing: the robot,
     // trail and laser show from the first odometry (TF01.16).
     document.getElementById("empty").hidden = Boolean(world.plan || world.robot);
     if (world.plan) {
@@ -107,7 +107,7 @@
     }
     if (world.plan || world.robot) {
       drawGrid();
-      if (world.plan) drawWalls();
+      if (world.plan) drawOccupied();
       drawOrigin(); drawLaser(); drawFrontiers(); viz.onDrawCostmap(); drawTrail(); viz.onDrawFound(); viz.onDrawRoute(); drawRobot();
     }
     drawScale();
@@ -195,27 +195,12 @@
     }
   }
 
-  // Clutter in grey, wall points in ink, then the fitted lines over the points
-  // as a 4 cm see-through yellow marker (F18). In the light theme the marker multiplies, so
-  // the points show through it.
-  function drawWalls() {
+  // Every occupied cell of the map, as the map has it (F27).
+  function drawOccupied() {
     const plan = world.plan;
     const cell = plan.resolution_m * state.scale;
     ctx.globalAlpha = isOffline() ? .55 : 1;
-    drawCells(plan.clutter, css("--clutter"), Math.max(1.5, cell * .5));
-    drawCells(plan.wall_cells, css("--wall-point"), Math.max(2, cell * .75));
-    if (!state.showWallLines) { ctx.globalAlpha = 1; return; }
-    ctx.save();
-    ctx.globalCompositeOperation = css("--wall-blend") === "multiply" ? "multiply" : "source-over";
-    ctx.strokeStyle = css("--wall"); ctx.lineCap = "round";
-    ctx.lineWidth = Math.max(2, .04 * state.scale);
-    ctx.beginPath();
-    for (const [x1, y1, x2, y2] of plan.walls) {
-      const [a, b] = toScreen(x1, y1), [c, d] = toScreen(x2, y2);
-      ctx.moveTo(a, b); ctx.lineTo(c, d);
-    }
-    ctx.stroke();
-    ctx.restore();
+    drawCells(plan.occupied, css("--occupied"), Math.max(2, cell * .75));
     ctx.globalAlpha = 1;
   }
 

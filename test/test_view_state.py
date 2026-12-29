@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 15
+# Version: 16
 # Created: 2026-11-14
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -12,6 +12,7 @@ import math
 import pytest
 from dome_semantic.class_profiles import TargetClassProfile, parse_class_profiles
 
+from dome_viz.discovered import DiscoveredData
 from dome_viz.floor_plan import OccupancyData
 from dome_viz.frontiers import STALE_S
 from dome_viz.function_lights import NOT_SEEN, STOPPED, WORKING
@@ -23,7 +24,6 @@ from dome_viz.page_messages import (
     TargetData,
     name_and_id,
     target_entry,
-    view_angle_rad,
 )
 from dome_viz.run_history import Pose2D
 from dome_viz.view_state import (
@@ -244,13 +244,15 @@ def test_floor_plan_message_encodes_floor():
     (plan,) = by_type(state.on_map(occupancy, 0.0), "floor_plan")
     assert (plan["width"], plan["height"], plan["origin"]) == (3, 1, [1.0, 2.0])
     assert list(base64.b64decode(plan["floor"])) == [0, 1, 1]
-    assert plan["angle_rad"] == 0.0
 
 
-def test_view_angle_is_the_smallest_turn():
-    assert view_angle_rad(math.radians(10)) == pytest.approx(math.radians(10))
-    assert view_angle_rad(math.radians(80)) == pytest.approx(math.radians(-10))
-    assert view_angle_rad(math.pi / 4) == pytest.approx(math.pi / 4)
+def test_the_floor_plan_message_sends_every_occupied_cell_and_nothing_fitted():
+    """F27: no wall lines, no wall and clutter split, no angle to turn by."""
+    state = ViewState(PROFILES)
+    occupancy = OccupancyData(3, 1, 0.05, (1.0, 2.0), [-1, 100, 0])
+    (plan,) = by_type(state.on_map(occupancy, 0.0), "floor_plan")
+    assert plan["occupied"] == [[1.075, 2.025]]
+    assert not {"walls", "wall_cells", "clutter", "angle_rad"} & set(plan)
 
 
 def test_targets_feed_objects_series():
@@ -470,6 +472,39 @@ def test_a_new_run_clears_the_local_costmap():
     messages = state.on_speed(0.0, RUN_GAP_S + 1.0)
     (costmap,) = by_type(messages, "local_costmap")
     assert costmap["cells"] == []
+
+
+def a_found_object() -> DiscoveredData:
+    return DiscoveredData(
+        4, "promoted", "", "", 1.0, 2.0, 0.3, 0.1, 5, 3, 9, 1, 0.0, 0.0
+    )
+
+
+def test_the_snapshot_carries_the_discovered_objects():
+    state = ViewState(PROFILES)
+    state.discovered.on_objects([a_found_object()], 0.0)
+    (discovered,) = by_type(state.snapshot(0.5), "discovered")
+    assert [entry["id"] for entry in discovered["objects"]] == [4]
+
+
+def test_the_discovered_objects_stay_when_discovery_goes_quiet():
+    """They are the run's findings; other sources keep the run going."""
+    state = ViewState(PROFILES)
+    state.on_speed(0.0, 0.0)
+    state.discovered.on_objects([a_found_object()], 0.0)
+    state.on_speed(0.0, RUN_GAP_S - 1.0)
+    state.on_speed(0.0, 2 * RUN_GAP_S - 2.0)
+    (discovered,) = by_type(state.tick(2 * RUN_GAP_S), "discovered")
+    assert [entry["id"] for entry in discovered["objects"]] == [4]
+
+
+def test_a_new_run_empties_the_discovered_objects():
+    state = ViewState(PROFILES)
+    state.on_speed(0.0, 0.0)
+    state.discovered.on_objects([a_found_object()], 0.0)
+    state.on_speed(0.0, RUN_GAP_S + 1.0)
+    (discovered,) = by_type(state.snapshot(RUN_GAP_S + 2.0), "discovered")
+    assert discovered["objects"] == []
 
 
 def test_a_costmap_that_stops_coming_is_cleared_on_the_tick():

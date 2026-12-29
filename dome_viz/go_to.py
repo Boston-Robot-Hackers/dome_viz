@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # go_to — sends a page's Go to click to Nav2, and cancels it on a stop
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-16
-# Updated: 2026-12-16
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """Publishes a clicked point on `/goal_pose`, on the bridge's node (F17).
 
@@ -16,8 +16,15 @@
   placed in it.
 - **A stop cancels the goal**, whoever pressed it. twist_mux only holds the wheels:
   without the cancel, Nav2 drives on to the goal after Release (seen in the sim,
-  2026-12-14). Only a goal sent from here is cancelled, so a stop leaves the
-  explorer as it was.
+  2026-12-14).
+- **Only while our goal runs.** The cancel request is empty, which means every
+  goal, so it must not go out once ours has ended, or a stop would end the
+  explorer's goal too (I04). `/goal_pose` gives no id back, so ours is found in
+  Nav2's status list: the newest goal not listed before we sent, seen within
+  `IN_FLIGHT_S`. When that goal is no longer active there is nothing of ours
+  to cancel; nor if no new goal showed in that time. **With no status heard
+  the stop cancels as before**: one cancel too many is safer than a robot
+  that drives on.
 - **The cancel is repeated** at each `/stop` true heard, about once a second while
   stopped, until Nav2 answers that it cancelled something. So one lost, or one
   that overtook its goal on the way to Nav2, is made good. An empty answer ends
@@ -38,6 +45,7 @@ from rclpy.node import Node
 from std_msgs.msg import Bool
 
 from dome_viz.goal_point import heading_towards
+from dome_viz.nav_state import ACTIVE
 from dome_viz.robot_controls import STOP_TOPIC
 
 GOAL_TOPIC = "/goal_pose"
@@ -65,6 +73,9 @@ class GoTo:
         self.wanted_xy: tuple | None = None
         self.is_stopped = False
         self.sent_s: float | None = None  # when our goal went out; None: none to cancel
+        self.goal_id: str | None = None  # our goal in Nav2's status, once seen there
+        self.listed_ids: set = set()  # Nav2's goals at the last status
+        self.ids_before: set = set()  # and when our goal went out
         self.publisher = node.create_publisher(PoseStamped, GOAL_TOPIC, 10)
         self.canceller = node.create_client(CancelGoal, CANCEL_SERVICE)
         node.create_subscription(Bool, STOP_TOPIC, self.take_stop, 10)
@@ -88,6 +99,7 @@ class GoTo:
             self.node.get_logger().warning(f"ignoring a Go to: {why}")
             return
         self.sent_s = time.monotonic()
+        self.goal_id, self.ids_before = None, self.listed_ids
         self.publisher.publish(goal_pose(goal_xy, heading_towards(goal_xy, robot_xy)))
         self.node.get_logger().info(f"a page sent the robot to {goal_xy}")
 
@@ -104,6 +116,25 @@ class GoTo:
         # An empty request, zero id and zero stamp, means every goal.
         answer = self.canceller.call_async(CancelGoal.Request())
         answer.add_done_callback(self.take_cancel_answer)
+
+    def on_goals(self, goals: list) -> None:
+        """Nav2's status list, as `GoalData`: drop our goal once it has ended."""
+        self.listed_ids = {goal.goal_id for goal in goals}
+        if self.sent_s is None:
+            return
+        if self.goal_id is None:
+            new = [goal for goal in goals if goal.goal_id not in self.ids_before]
+            if time.monotonic() - self.sent_s >= IN_FLIGHT_S:
+                self.sent_s = None  # ours never showed; a new goal now is another's
+                return
+            if not new:
+                return
+            self.goal_id = max(new, key=lambda goal: goal.stamp_s).goal_id
+        is_running = any(
+            goal.goal_id == self.goal_id and goal.state == ACTIVE for goal in goals
+        )
+        if not is_running:
+            self.sent_s = None
 
     def take_cancel_answer(self, answer) -> None:
         if self.sent_s is None:

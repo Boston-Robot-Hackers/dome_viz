@@ -24,3 +24,9 @@ length.
 
 * A 0.5 m line crossed at its middle keeps a length above zero.
 * An end 0.2 m short of a crossing wall is still moved onto it.
+
+## Resolution (2026-12-29)
+
+**Moot, not fixed.** F27 removed the wall fitting (`wall_fit.py`, and
+`FloorPlanner` in `floor_plan.py`), so the code this issue is in no longer
+exists. The map now draws every occupied cell as the map has it.

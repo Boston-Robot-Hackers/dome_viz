@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # bridge_node — ROS adapter that feeds the dome_viz web page
 # Author: Pito Salas and Claude Code
-# Version: 29
+# Version: 30
 # Created: 2026-11-14
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -157,7 +157,7 @@ class BridgeNode(Node):
         self.camera = CameraFeed(self, self.lock, self.broadcast, self.take_frame)
         self.controls = RobotControls(self, self.lock, self.broadcast, is_replay)
 
-        go_to = (
+        self.go_to = (
             GoTo(self, self.lock, self.robot_xy) if self.controls.can_drive else None
         )
         self.survey = (
@@ -178,7 +178,7 @@ class BridgeNode(Node):
             RobotCallbacks(
                 self.controls.on_drive if self.controls.can_drive else None,
                 self.controls.on_stop if self.controls.can_stop else None,
-                go_to.on_goto if go_to else None,
+                self.go_to.on_goto if self.go_to else None,
                 self.on_command if self.controls.can_drive else None,
             ),
         )
@@ -295,7 +295,10 @@ class BridgeNode(Node):
         self.feed(self.view.on_battery, stats.percent, stats.power_w)
 
     def take_nav_status(self, array: GoalStatusArray) -> None:
-        self.feed(self.view.nav.on_status, goals_of(array))
+        goals = goals_of(array)
+        self.feed(self.view.nav.on_status, goals)
+        if self.go_to:
+            self.go_to.on_goals(goals)
 
     def take_plan(self, path: PlanPath) -> None:
         points = plan_points_of(path)

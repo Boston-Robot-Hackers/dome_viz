@@ -13,7 +13,7 @@
 | TF22.4 | The *Found* group on the Objects tab | done (2026-12-22): checked on the `f22a` replay |
 | TF22.5 | Camera overlay prototype, settled with the user | not done |
 | TF22.6 | The robot's boxes over the camera picture | not done |
-| TF22.7 | Tests | not done |
+| TF22.7 | Tests | part done (2026-12-29): TF22.2–TF22.4's written, 520 pass; TF22.6's wait on F23 |
 | TF22.8 | Demo on a replay, then on the robot | not done |
 
 ## TF22.0 — A recording with discovered objects

@@ -1,5 +1,9 @@
 # F18 — Walls drawn like a highlighter over clear wall points
 
+> **Superseded by F27 (2026-12-29).** The yellow lines and the wall point and
+> clutter split it added are removed; every occupied cell is now drawn the
+> same. Its blue frontiers stay. TF18.5 was never run. Kept for the record.
+
 **Status: approved and built 2026-12-16; TF18.5, the check on a replay, is left.**
 
 **Priority**: not set (the user's call)

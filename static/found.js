@@ -9,8 +9,8 @@
 // - ruled out (dropped, wall, unknown): grey, dashed, crossed.
 // The Found, Maybe and Rejected view buttons show or hide each kind; found and
 // maybe start shown, rejected hidden.
-// Squares stay level on the screen whatever Square up does: the message has
-// no orientation, so turning them would claim one (F24 adds it).
+// Squares stay level on the screen: the message has no orientation, so
+// turning them would claim one (F24 adds it).
 //
 // Chips that would overlap one already drawn are left out, as the targets'
 // are, except the selected one's. Selection is this file's own, apart from

@@ -39,3 +39,9 @@ Run offline over the bags' maps with `FloorPlanner`.
 
 * The same map twice gives the same lines.
 * A map moved by half a cell, otherwise the same, keeps its lines.
+
+## Resolution (2026-12-29)
+
+**Moot, not fixed.** F27 removed the wall fitting (`wall_fit.py`, and
+`FloorPlanner` in `floor_plan.py`), so the code this issue is in no longer
+exists. The map now draws every occupied cell as the map has it.

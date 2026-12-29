@@ -34,3 +34,27 @@ Read from the code; **not reproduced** in the simulator or on the robot.
 
 * A stop after a Go to that has finished sends no cancel.
 * A stop while the Go to's goal runs still cancels it.
+
+## Resolution (2026-12-29)
+
+The first option, in `dome_viz/go_to.py`:
+
+* `GoTo.on_goals` takes Nav2's status list from the bridge
+  (`take_nav_status`). Our goal is the newest one not listed before we sent,
+  seen within `IN_FLIGHT_S`.
+* When that goal is no longer active, `sent_s` is cleared, so a later stop
+  sends no cancel.
+* If no new goal shows within `IN_FLIGHT_S`, ours never reached Nav2, and
+  `sent_s` is cleared at the next status heard.
+* **With no status heard at all, a stop cancels as before.** One cancel too
+  many is safer than a robot that drives on after Release.
+* The cancel request is still empty (every goal); it now goes out only while
+  our goal runs.
+
+Tests, in `test/test_go_to.py`: the two the issue names, and four more (a
+goal that replaced ours, a goal listed before ours, our second goal, a goal
+Nav2 never listed).
+
+**Not yet seen in the simulator or on the robot.** To check: `dm explore`,
+one Go to that arrives, a survey started, then STOP and Release; the survey
+should carry on to the goal it had.

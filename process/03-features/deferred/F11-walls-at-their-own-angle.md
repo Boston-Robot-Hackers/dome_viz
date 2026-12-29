@@ -1,5 +1,8 @@
 # F11 — Wall lines follow each wall's own angle
 
+> **Superseded by F27 (2026-12-29).** The map no longer fits or draws wall
+> lines, so there is nothing for this feature to change. Kept for the record.
+
 **Status: version B (step 1) approved and built 2026-12-14; step 2 (C) is not approved.**
 
 **Priority**: not set (the user's call)

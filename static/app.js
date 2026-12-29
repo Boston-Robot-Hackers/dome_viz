@@ -15,7 +15,7 @@
 
   const state = {
     scale: 80, cx: 0, cy: 0,       // px per metre, view centre in map metres
-    follow: false, showLaser: true, showWallLines: true, selected: null, isSquared: true,
+    follow: false, showLaser: true, selected: null,
     isSocketOpen: false, robotState: "not_connected", isTeleopOn: false, teleopSpeeds: undefined,
   };
   const world = {
@@ -64,9 +64,11 @@
   }
 
   // ---- view transform -----------------------------------------------------
-  // The view turns by -angle_rad when squared up, so the room's walls run
-  // across and down the screen; map coordinates themselves never change.
-  const viewRot = () => (state.isSquared && world.plan ? -world.plan.angle_rad : 0);
+  // The view is turned a fixed quarter turn: the map's x points up the screen
+  // and y to the left, ROS's forward and left (F27). Map coordinates
+  // themselves never change.
+  const VIEW_ROT = Math.PI / 2;
+  const viewRot = () => VIEW_ROT;
   const toScreen = (x, y) => {
     const rot = viewRot(), c = Math.cos(rot), s = Math.sin(rot);
     const dx = x - state.cx, dy = y - state.cy;
@@ -308,22 +310,6 @@
   document.getElementById("laser").onclick = (event) => {
     state.showLaser = !state.showLaser;
     event.currentTarget.setAttribute("aria-pressed", state.showLaser);
-    requestDraw();
-  };
-  document.getElementById("wallLines").onclick = (event) => {
-    state.showWallLines = !state.showWallLines;
-    event.currentTarget.setAttribute("aria-pressed", state.showWallLines);
-    requestDraw();
-  };
-
-  // A per-viewer preference, so browser storage; the view works without it.
-  const squareButton = document.getElementById("square");
-  try { state.isSquared = localStorage.getItem("domeViz.isSquared") !== "false"; } catch {}
-  squareButton.setAttribute("aria-pressed", state.isSquared);
-  squareButton.onclick = () => {
-    state.isSquared = !state.isSquared;   // turns about the centre, so it stays put
-    squareButton.setAttribute("aria-pressed", state.isSquared);
-    try { localStorage.setItem("domeViz.isSquared", state.isSquared); } catch {}
     requestDraw();
   };
 
