@@ -39,3 +39,4 @@ Running log of simple fixes and refactors (no spec or behavior change). `- [ ] <
 - [x] Wall points drawn at 75% of a map cell (was 90%), about 3.75 cm on a side; asked for on the live robot, 2026-12-22.
 - [x] Module docstrings brought in line with the code (2026-12-22): `robot_controls` (the startup release, I03), `view_state` (`tick`, a clock that goes back), `bridge_node` (the costmap waits for TF), `depth_picture` (a deleted mockup), `floor_plan` (wall cells), `remote.launch.py` (dome2's `station.launch.py`), and a docstring for `__init__`.
 - [x] I04 fixed (2026-12-29): a stop cancels Nav2's goals only while a Go to sent from the page is running; `go_to.py` follows its goal in Nav2's status list. Six tests.
+- [x] Import `class_profiles` from `dome_semantic.tracker` (2026-12-30): dome_semantic/F44 moved the module, so the viewer died at startup and three test files could not import. Fixed in `class_labels.py`, `test_end_to_end.py` and `test_view_state.py`.

@@ -2,21 +2,19 @@
 
 ## Open
 
-### Status when we left off (2026-12-29)
+### Status when we left off (2026-12-30)
 
-- **F27 built: the map shows the map's own cells.** Every occupied cell is one
-  dot; no wall lines, no wall and clutter split, no Square up. The view is
-  fixed with x up and y left. `wall_fit.py` is deleted. **The page's drawing
-  has not been seen**: the user's look (TF27.4) and Go to in the simulator
-  (TF27.5) are owed.
-- **I04 fixed** (a STOP cancels Nav2's goals only while the page's own Go to
-  runs); unit-tested, not tried in the simulator or on the robot.
-- **F22:** the user looked at the `f22a` replay ("it looks fine") and the
-  tests for TF22.2–TF22.4 are written. It now waits on F23.
-- **F23 stays a draft:** the user chose to keep to dome_viz-only work, to
-  avoid conflicts with dome_semantic/F39.
-- **Closed as moot by F27:** I06, I07; F11 and F18 moved to `deferred/`.
-- 489 tests pass (fewer than before: the fitting's tests went with it).
+- **F27 closed.** The user looked at the drawing and tried Go to on the
+  simulator's page (`dm sim`) and confirmed both (TF27.4, TF27.5). The feature
+  and task files are in `done/`.
+- **Import fixed:** dome_semantic/F44 moved `class_profiles` into
+  `dome_semantic/tracker/`, and the viewer died at startup. Three import lines
+  changed (`chores.md`).
+- **I04's fix** was not checked in the simulator this session; still owed on
+  the robot.
+- **F22** waits on F23, which stays a draft (dome_viz-only work, to avoid
+  conflicts with dome_semantic/F39).
+- 489 tests pass.
 
 ### Next
 
@@ -31,11 +29,6 @@
 - **F25** (the camera panel opens on the plain image) and **F26** (*Vision*,
   *Detection* and *Discovery* lights): built and tested (2026-12-29); the robot demos are
   owed (TF25.5, TF26.5).
-
-- **F27** (the map shows the map's own cells: no wall lines, no wall and
-  clutter split, no Square up; x up, y left): built and tested (2026-12-29).
-  Owed: the user's look on a replay (TF27.4) and Go to in the simulator
-  (TF27.5). F11 and F18 are superseded, in `deferred/`.
 
 **Ready, not approved**
 
@@ -60,8 +53,8 @@
 ### Chores
 
 - **Check the dotted trail** after a hard reload (35–90 % opacity).
-- **Literate docs stale (2026-12-29):** 02, 04–09, 11–14, 16–18, X01, X02
-  and X03. **01 covers `wall_fit`, which is deleted.** No doc yet: `camera_feed`, `depth_picture`, `discovered`,
+- **Literate docs stale (2026-12-30):** 02, 04–09, 11–14, 16–18, X01, X02,
+  X03 and X04 (2026-12-30: its import line). **01 covers `wall_fit`, which is deleted.** No doc yet: `camera_feed`, `depth_picture`, `discovered`,
   `frontiers`, `goal_point`, `go_to`, `local_costmap`, `map_save`,
   `map_save_state`, `page_urls`, `pictures`, `robot_controls`, `survey`,
   `survey_state`, and `commands.js`, `costmap.js`, `found.js`, `goto.js`,

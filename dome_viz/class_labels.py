@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # class_labels — finds dome_semantic's class profiles and keys them by label
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-03
-# Updated: 2026-12-03
+# Updated: 2026-12-30
 # Open Source Under MIT license
 """Where an object's readable name comes from: "can" to "soda can", "CN".
 
@@ -17,7 +17,7 @@ from ament_index_python.packages import (
     PackageNotFoundError,
     get_package_share_directory,
 )
-from dome_semantic.class_profiles import build_label_map, load_class_profiles
+from dome_semantic.tracker.class_profiles import build_label_map, load_class_profiles
 
 # dome_semantic owns the class names and abbreviations, and the camera image
 # reads them from the same file, so the viewer cannot drift from either.

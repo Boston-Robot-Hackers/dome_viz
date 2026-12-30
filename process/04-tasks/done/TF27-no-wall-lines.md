@@ -10,8 +10,8 @@
 | TF27.1 | Every occupied cell, unsorted; the fitting removed | done (2026-12-29) |
 | TF27.2 | A fixed view, x up and y left; Square up removed | done (2026-12-29) |
 | TF27.3 | Tests | done (2026-12-29): 489 pass |
-| TF27.4 | The user's look on a replay | not done |
-| TF27.5 | Go to lands where it is clicked, in the simulator | not done |
+| TF27.4 | The user's look on a replay | done (2026-12-30): on the simulator's page; the `f22a` replay checked from screenshots |
+| TF27.5 | Go to lands where it is clicked, in the simulator | done (2026-12-30): confirmed by the user |
 
 ## TF27.0 — Take the wall lines off the page
 

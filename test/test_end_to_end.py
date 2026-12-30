@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_end_to_end — fake messages in at the ROS side, JSON out at a websocket
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-11-15
-# Updated: 2026-12-16
+# Updated: 2026-12-30
 # Open Source Under MIT license
 """The one test that exercises the whole chain with nothing faked in between.
 
@@ -26,7 +26,7 @@ import time
 import aiohttp
 import pytest
 import rclpy
-from dome_semantic.class_profiles import TargetClassProfile
+from dome_semantic.tracker.class_profiles import TargetClassProfile
 from dome_semantic_msgs.msg import SemanticTarget, SemanticTargetArray
 from geometry_msgs.msg import TransformStamped, Twist
 from nav_msgs.msg import OccupancyGrid

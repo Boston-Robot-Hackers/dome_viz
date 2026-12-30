@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # test_view_state — labels, lost targets, status, run start, laser, floor plan
 # Author: Pito Salas and Claude Code
-# Version: 16
+# Version: 17
 # Created: 2026-11-14
-# Updated: 2026-12-29
+# Updated: 2026-12-30
 # Open Source Under MIT license
 
 import base64
 import math
 
 import pytest
-from dome_semantic.class_profiles import TargetClassProfile, parse_class_profiles
+from dome_semantic.tracker.class_profiles import (
+    TargetClassProfile,
+    parse_class_profiles,
+)
 
 from dome_viz.discovered import DiscoveredData
 from dome_viz.floor_plan import OccupancyData

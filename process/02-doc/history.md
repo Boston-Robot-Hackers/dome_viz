@@ -396,3 +396,11 @@
   up removed; every occupied cell drawn; the view fixed with x up and y left.
   `wall_fit.py` and `FloorPlanner` deleted.
 - **Closed as moot:** I06 and I07. **Superseded, in `deferred/`:** F11, F18.
+
+## 2026-12-30
+
+- **F27 closed:** the user confirmed the drawing (TF27.4) and Go to in the
+  simulator (TF27.5), both on the simulator's page.
+- **Import fix:** `class_profiles` is now imported from
+  `dome_semantic.tracker`, after dome_semantic/F44 moved it; the viewer had
+  stopped starting.
