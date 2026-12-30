@@ -1,8 +1,11 @@
 # F23 — dome_semantic publishes where each discovered object falls in the camera picture
 
 **Status: DRAFT, not approved.** Filed in dome_viz by the user
-(2026-12-22); the work is in dome_semantic and dome_semantic_msgs. F22's
-camera overlay (TF22.5, TF22.6) waits on it.
+(2026-12-22); the topic's work is in dome_semantic and dome_semantic_msgs.
+
+**The camera overlay that uses the topic is part of this feature since
+2026-12-30 (D8):** TF23.7 to TF23.10, in dome_viz, moved from F22 (TF22.5,
+TF22.6). Its behaviour is described in F22, under *On the camera panel*.
 
 **Priority**: not set (the user's call)
 

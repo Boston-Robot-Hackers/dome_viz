@@ -35,6 +35,10 @@ compressed pictures were on the network at the time:
   only while some page with its panel on has picked it.
 - **A picked topic that goes away stays picked,** shown as not available, and
   its picture returns when the topic does.
+- **Except *Labelled*.** When the annotated image stops being published, also
+  in mid-session, a *Labelled* choice is dropped and the panel goes back to
+  the default picture (F25). **Corrected 2026-12-30 (D7):** the page already
+  did this, and the rule above said otherwise.
 
 ## Not included
 

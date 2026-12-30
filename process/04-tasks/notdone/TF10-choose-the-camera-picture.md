@@ -43,6 +43,10 @@ and kept, shown as not available, and subscribed only once it is published as a
 (a picked topic that goes away stays picked) after a page reload. A malformed
 pick is still rejected.
 
+**Corrected 2026-12-30 (D7)**: *Labelled* is the exception. Its choice is
+dropped when the annotated image stops being published (F25), and F10 now
+says so.
+
 **Test**: two pages on two topics get only their own frames; a topic is dropped
 when its last page leaves; a topic that is not in the list is kept and
 subscribed only when it appears; a malformed pick is rejected.

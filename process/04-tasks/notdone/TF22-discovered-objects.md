@@ -11,9 +11,9 @@
 | TF22.2 | The bridge receives `/semantic/discovered` | done (2026-12-22): checked on the `f22a` replay |
 | TF22.3 | Discovered objects on the map | done (2026-12-22): checked on the `f22a` replay |
 | TF22.4 | The *Found* group on the Objects tab | done (2026-12-22): checked on the `f22a` replay |
-| TF22.5 | Camera overlay prototype, settled with the user | not done |
-| TF22.6 | The robot's boxes over the camera picture | not done |
-| TF22.7 | Tests | part done (2026-12-29): TF22.2–TF22.4's written, 520 pass; TF22.6's wait on F23 |
+| TF22.5 | Camera overlay prototype, settled with the user | moved to TF23.7 (D8, 2026-12-30) |
+| TF22.6 | The robot's boxes over the camera picture | moved to TF23.8 (D8, 2026-12-30) |
+| TF22.7 | Tests | part done (2026-12-29): TF22.2–TF22.4's written, 520 pass. TF22.6's moved to TF23.9 (D8) |
 | TF22.8 | Demo on a replay, then on the robot | not done |
 
 ## TF22.0 — A recording with discovered objects
@@ -62,35 +62,21 @@ it on the map.
 **Test** will check: rows are sorted and grouped as settled, and a selected
 object's details show its counts.
 
-## TF22.5 — Camera overlay prototype, settled with the user
+## TF22.5, TF22.6 — moved to F23
 
-**Description**: **Waits on F23, dome_semantic's pixel-box topic** (see F22,
-*Source*). With it recorded, a hand-made overlay on real pictures: box style
-for each status, the selected highlight. Changed with the user until settled.
-
-**Test**: none; it is the user's approval.
-
-## TF22.6 — The robot's boxes over the camera picture
-
-**Description**: the default picture is already `/oak/image/compressed`
-(done by F25, TF25.1).
-Subscribe to the pixel-box topic only while a page shows the camera, as
-`camera_feed` does. The page draws the boxes matched to the picture by stamp,
-behind **Show objects**, and links them with the selection both ways.
-
-**Test** will check: the topic is subscribed only while a camera page is
-open; a box message becomes the expected page message; the default picture
-is the plain one.
+**Moved 2026-12-30 (D8)** to TF23.7 and TF23.8, with their tests (TF23.9),
+so that F22 can close after its tests and demo.
 
 ## TF22.7 — Tests
 
-**Description**: write the tests named in TF22.2 to TF22.6, once the
+**Description**: write the tests named in TF22.2 to TF22.4, once the
 behaviour has settled.
 
 **Test**: the whole suite passes.
 
 ## TF22.8 — Demo on a replay, then on the robot
 
-**Description**: F22's *How to Demo*. On the robot, **the robot moves**.
+**Description**: F22's *How to Demo*, without step 4 (the camera, now
+TF23.10). On the robot, **the robot moves**.
 
 **Test**: none; checked by the user.

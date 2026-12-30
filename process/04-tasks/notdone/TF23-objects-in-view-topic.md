@@ -16,6 +16,10 @@ The code is in dome_semantic and dome_semantic_msgs, and follows their
 | TF23.4 | Measure the cost on the Pi | not done |
 | TF23.5 | Tests | not done |
 | TF23.6 | Check on the robot | not done |
+| TF23.7 | Camera overlay prototype, settled with the user (dome_viz) | not done |
+| TF23.8 | The robot's boxes over the camera picture (dome_viz) | not done |
+| TF23.9 | Tests of the overlay (dome_viz) | not done |
+| TF23.10 | Demo of the overlay on a replay, then on the robot | not done |
 
 ## TF23.0 — The colour picture's geometry and stamps
 
@@ -68,5 +72,40 @@ behaviour has settled, in dome_semantic's test folder.
 ## TF23.6 — Check on the robot
 
 **Description**: F23's *How to Demo*. **The robot moves.**
+
+**Test**: none; checked by the user.
+
+## TF23.7 — Camera overlay prototype, settled with the user
+
+**Description**: in dome_viz; moved from TF22.5 (D8, 2026-12-30). **Waits on
+TF23.3.** With the pixel-box topic recorded, a hand-made overlay on real pictures: box style
+for each status, the selected highlight. Changed with the user until settled.
+
+**Test**: none; it is the user's approval.
+
+## TF23.8 — The robot's boxes over the camera picture
+
+**Description**: in dome_viz; moved from TF22.6 (D8, 2026-12-30). The
+behaviour is F22's *On the camera panel*. The default picture is already `/oak/image/compressed`
+(done by F25, TF25.1).
+Subscribe to the pixel-box topic only while a page shows the camera, as
+`camera_feed` does. The page draws the boxes matched to the picture by stamp,
+behind **Show objects**, and links them with the selection both ways.
+
+**Test** will check: the topic is subscribed only while a camera page is
+open; a box message becomes the expected page message; the default picture
+is the plain one.
+
+## TF23.9 — Tests of the overlay
+
+**Description**: write the tests named in TF23.8 once the behaviour has
+settled, in dome_viz's test folder.
+
+**Test**: dome_viz's suite passes.
+
+## TF23.10 — Demo of the overlay on a replay, then on the robot
+
+**Description**: step 4 of F22's *How to Demo* and its expected output. On
+the robot, **the robot moves**.
 
 **Test**: none; checked by the user.

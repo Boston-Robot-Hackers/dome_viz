@@ -1,6 +1,6 @@
 # F22 — Show discovered objects on the map and on the camera picture
 
-**Status: APPROVED (the user, 2026-12-22).** The camera overlay (TF22.5, TF22.6) waits on F23, the pixel-box topic.
+**Status: APPROVED (the user, 2026-12-22).** **The camera overlay moved to F23 (TF23.7 to TF23.10) on 2026-12-30 (D8),** so this feature closes on the map and the Objects tab. The camera passages below stay as the overlay's description; step 4 of *How to Demo* and its expected output are now F23's.
 
 **Priority**: not set (the user's call)
 

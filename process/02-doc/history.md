@@ -404,3 +404,11 @@
 - **Import fix:** `class_profiles` is now imported from
   `dome_semantic.tracker`, after dome_semantic/F44 moved it; the viewer had
   stopped starting.
+- **Decisions get ids:** `decisions.md` holds the questions asked of the
+  user, and the rule is in `.claude/process.md`.
+- **D7:** F10 and TF10 corrected: a *Labelled* choice is dropped when the
+  annotated image stops being published.
+- **D8:** the camera overlay moved from F22 (TF22.5, TF22.6) to F23 (TF23.7
+  to TF23.10). TF22.7, F22's tests, done.
+- **D9:** `test/test_page_scripts.py`: `lights.js` names every light the
+  bridge sends, and every `static/*.js` parses in headless Firefox. 492 pass.

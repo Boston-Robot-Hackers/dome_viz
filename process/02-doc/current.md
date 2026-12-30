@@ -4,28 +4,28 @@
 
 ### Status when we left off (2026-12-30)
 
-- **F27 closed.** The user looked at the drawing and tried Go to on the
-  simulator's page (`dm sim`) and confirmed both (TF27.4, TF27.5). The feature
-  and task files are in `done/`.
-- **Import fixed:** dome_semantic/F44 moved `class_profiles` into
-  `dome_semantic/tracker/`, and the viewer died at startup. Three import lines
-  changed (`chores.md`).
-- **I04's fix** was not checked in the simulator this session; still owed on
-  the robot.
-- **F22** waits on F23, which stays a draft (dome_viz-only work, to avoid
-  conflicts with dome_semantic/F39).
-- 489 tests pass.
+- **D7, D8 and D9 answered;** no question is open (`decisions.md`; the next
+  id is D11).
+- **D7:** F10 now says a *Labelled* choice is dropped when the annotated image
+  stops. The page already did this.
+- **D8:** the camera overlay moved from F22 to F23 (TF23.7 to TF23.10). **F22
+  waits only on its robot demo (TF22.8);** then `/close-feature`.
+- **D9:** `test/test_page_scripts.py` checks the page's JavaScript. Its syntax
+  check needs Firefox and geckodriver, and its skip on the Pi is untested.
+- **F23 stays a draft** (dome_viz-only work, to avoid conflicts with
+  dome_semantic/F39).
+- 492 tests pass.
 
 ### Next
 
-**Approved to start: F22, which now waits on F23.** The user's look on the
+**Approved to start: F22, of which only the robot demo (TF22.8) is left.** The user's look on the
 `f22a` replay and the tests for what is built are done (2026-12-29). Order is the rank file's (dome2's `stack/backlog-rank.md`).
 
 **Approved**
 
 - **F22** (discovered objects on the map and the camera picture): look
   settled (`results/TF22-results.md`); TF22.2–TF22.4 built, looked at and
-  tested. The camera overlay (TF22.5, TF22.6) and its tests wait on F23.
+  tested. The camera overlay moved to F23 (D8); TF22.8's robot demo is owed.
 - **F25** (the camera panel opens on the plain image) and **F26** (*Vision*,
   *Detection* and *Discovery* lights): built and tested (2026-12-29); the robot demos are
   owed (TF25.5, TF26.5).
@@ -33,7 +33,8 @@
 **Ready, not approved**
 
 - **F23** (dome_semantic publishes each object's pixel box): draft, filed here,
-  work in dome_semantic.
+  work in dome_semantic. Since D8 it also holds the camera overlay
+  (TF23.7 to TF23.10, in dome_viz).
 - **F24** (dome_semantic sends a rotated footprint): draft, filed here; stage 2
   of F22's symbols.
 - **F13**: proposed; needs its look settled, and a choice on where the
